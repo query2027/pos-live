@@ -82,19 +82,13 @@ export default function OwnerHome() {
     [rows, ledger.data, data?.month],
   );
 
-  // The ledger-driven parts (setup checklist, per-property progress, forecast, week strip) used to
-  // appear one by one after the first paint and push the page down. Their requests now start with the
-  // dashboard's, and the skeleton stays up briefly until they settle, so the page lands in one piece.
   useEffect(() => {
     if (data && !data.hasProperties) return;
     prefetch("/api/ledger");
     if (features.automations) prefetch("/api/reminders");
     if (!readSetupDone(uid)) prefetch("/api/tenants");
-    // Only on mount: later dashboard refreshes don't need to restart these.
   }, []);
   const [waited, setWaited] = useState(false);
-  // The checklist's tenant list from the launch snapshot can be out of date (a tenant joined since),
-  // which drew the checklist and then removed it a frame later (CLS 0.37), so wait for fresh tenants too.
   const settling =
     !!data?.hasProperties &&
     !waited &&
@@ -171,8 +165,6 @@ export default function OwnerHome() {
   const overdue = (data.overdue ?? []).map((c) => ({ ...c, balance: Math.max(0, c.balance - (c.pending ?? 0)) })).filter((c) => c.balance > 0);
   const awaiting = data.awaiting ?? [];
   const awaitingCount = ledger.data ? awaitingRows.length : awaiting.length;
-  // A failed refresh keeps the last figures on screen, so say so here unless a screen-wide banner
-  // already does (offline bar, or the "Couldn't refresh · updated …" notice for old saved data).
   const bannerCovers = !online || !!oldSnapshot?.failed;
   const ledgerFailure = ledger.error ?? (bannerCovers ? undefined : ledger.refreshError);
   const remindersFailure = reminders.error ?? (bannerCovers ? undefined : reminders.refreshError);
@@ -801,8 +793,6 @@ function CollectSheet({
   );
 }
 
-// Per account, so another owner signing in on this device still gets their own checklist.
-// The old device-wide key (set by "Hide" in earlier versions) is still honoured.
 const SETUP_DONE_KEY = "pos.setupDone";
 function readSetupDone(uid?: string): boolean {
   try {
@@ -871,10 +861,9 @@ function SetupChecklist({
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const complete = doneCount === steps.length;
-  // Remember a finished setup so later launches never wait on, or flash, the checklist.
   useEffect(() => {
     if (complete && !hidden) onComplete();
-  }, [complete, hidden]); // onComplete is a fresh closure each render; only the transition matters.
+  }, [complete, hidden]);
   if (hidden || ledgerRows === null || (needTenants && tenants.loading) || complete) return null;
   const dismiss = onHide;
   return (

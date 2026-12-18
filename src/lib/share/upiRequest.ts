@@ -1,5 +1,6 @@
 import { monthLabel, rupees } from "../format";
 import { rentUpiNote, upiLink, upiRequestText, whatsappLink } from "../links";
+import { payRef } from "../../../shared/payRef.ts";
 import { C, FONT, canvasToPng, drawQr, fit, loadFonts, loadImage, roundRect } from "./canvas";
 import { canShareImage, copyImage, download } from "./whatsappReceipt";
 
@@ -28,6 +29,7 @@ export async function renderUpiCard(d: UpiRequestData): Promise<File> {
     name: d.payee.name,
     amount: d.amount,
     note,
+    ref: payRef("R", d.chargeId),
   });
   const payee = d.payee.name.trim() || "Owner";
 
@@ -150,6 +152,7 @@ const upiRequestMessage = (d: UpiRequestData) =>
       month: d.month,
       amount: d.amount,
       unitLabel: d.unitLabel,
+      ref: payRef("R", d.chargeId),
     },
     d.payee,
     d.payUrl,

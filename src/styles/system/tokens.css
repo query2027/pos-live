@@ -1,13 +1,4 @@
-/*
- * pOS design system: tokens.
- *
- * This file is the single source of truth for colour, type, shape, depth,
- * materials and motion. It loads after global.css, so these values replace the
- * older, repeatedly redefined tokens there. Components read only these names.
- */
-
 :root {
-  /* Palette: porcelain surfaces, ink labels, cobalt accent with a violet edge. */
   --ink: #0b0d12;
   --accent: #2448e6;
   --accent-press: #1c3bc4;
@@ -59,16 +50,12 @@
   --yellow: #ffc700;
   --mint: #00bfb3;
   --brown: #a2845e;
-
-  /* Ambient halo behind every screen: static, cheap, two soft washes. */
   --halo-a: rgba(47, 91, 255, 0.13);
   --halo-b: rgba(125, 85, 245, 0.09);
   --aurora-a: var(--halo-a);
   --aurora-b: var(--halo-b);
   --aurora-c: transparent;
   --aurora-d: transparent;
-
-  /* Shape: one continuous radius scale. 3xs/2xs are for bars, badges and small chips. */
   --r-3xs: 3px;
   --r-2xs: 6px;
   --r-xs: 10px;
@@ -79,8 +66,6 @@
   --r-2xl: 32px;
   --r-sheet: 36px;
   --r-pill: 999px;
-
-  /* Spacing: 4pt grid. */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -90,8 +75,6 @@
   --s-8: 32px;
   --gap: 16px;
   --tabbar-h: 62px;
-
-  /* Depth: hairline, resting, floating, modal. */
   --ring-hairline: inset 0 0 0 0.5px rgba(20, 26, 46, 0.07);
   --e1: 0 0 0 0.5px rgba(20, 26, 46, 0.06), 0 1px 2px rgba(20, 26, 46, 0.04), 0 8px 24px -14px rgba(20, 26, 46, 0.14);
   --e2: 0 0 0 0.5px rgba(20, 26, 46, 0.06), 0 2px 6px rgba(20, 26, 46, 0.05), 0 18px 40px -16px rgba(20, 26, 46, 0.22);
@@ -100,8 +83,6 @@
   --card-shadow-hover: var(--e2);
   --card-edge: inset 0 0 0 0 transparent;
   --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 52%);
-
-  /* Materials. Chrome is the only translucent layer; sheets are opaque. */
   --mat-chrome: rgba(248, 249, 252, 0.74);
   --mat-chrome-solid: rgba(248, 249, 252, 0.98);
   --mat-blur: blur(18px) saturate(1.7);
@@ -123,15 +104,12 @@
   --lg-sheen: var(--sheen);
   --lg-tint: color-mix(in srgb, var(--accent-fill) 14%, transparent);
   --scrim: rgba(10, 12, 20, 0.3);
-  /* Small highlights and materials for tinted surfaces (buttons, icon tiles, brand cards). */
   --tint-hilite: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
   --on-tint-veil: color-mix(in srgb, var(--on-tint) 16%, transparent);
   --device-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   --blur-chip: blur(12px);
   --app-icon-shadow: 0 10px 24px rgba(30, 20, 70, 0.28);
   --receipt-shadow: drop-shadow(0 8px 18px rgba(20, 8, 52, 0.12)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
-
-  /* Motion: durations and physically modelled springs (see AGENTS.md). */
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-med: 360ms;
@@ -147,8 +125,6 @@
   --spring-bouncy: cubic-bezier(0.34, 1.35, 0.64, 1);
   --spring-gentle: cubic-bezier(0.32, 0.72, 0, 1);
   --spring: var(--spring-snappy);
-
-  /* Type scale. Px values; the Text size setting scales them through body zoom. */
   --fs-large: 34px;
   --lh-large: 40px;
   --fs-title1: 28px;
@@ -169,8 +145,6 @@
   --lh-foot: 18px;
   --fs-caption: 12px;
   --lh-caption: 16px;
-
-  /* Controls: three heights, one row height, one icon tile. */
   --control-lg: 52px;
   --control-md: 44px;
   --control-sm: 34px;
@@ -183,16 +157,12 @@
   --seg-thumb: #ffffff;
   --seg-thumb-shadow: 0 0 0 0.5px rgba(20, 26, 46, 0.06), 0 3px 8px rgba(20, 26, 46, 0.12);
   --target-min: 44px;
-
-  /* Semantic aliases used by older screen styles. Keep them pointing at the palette, never at raw colours. */
   --ios-indigo: var(--indigo);
   --row-press: var(--press-fill);
   --hairline: 0.5px solid var(--separator);
   --surface: var(--bg-elevated);
   --surface-inset: var(--bg-inset);
   --on-tint: #ffffff;
-
-  /* Feature surfaces: chat bubbles, the rent wallet hero, AI-suggestion edge. */
   --bubble-in: var(--bg-tertiary);
   --bubble-in-text: var(--label);
   --bubble-out: linear-gradient(180deg, color-mix(in srgb, var(--accent-fill) 86%, #fff) 0%, var(--accent-fill) 100%);
@@ -211,8 +181,6 @@
   --ai-violet: #a46bff;
   --ai-rose: #ff6fa8;
   --ai-edge: linear-gradient(120deg, #3d8bff, var(--ai-violet) 40%, var(--ai-rose) 75%, #ffa24a);
-
-  /* Ink that sits on the wallet heroes (always light on the coloured gradient). */
   --hero-ink: #ffffff;
   --hero-accent-press: #e8f1fb;
   --hero-on-accent: #0b4fb4;
@@ -220,13 +188,9 @@
   --hero-meter: linear-gradient(90deg, #7cf0a4, #34c759);
   --paid-check-ink: #17733d;
   --paid-check-fill: linear-gradient(180deg, #5fdc7f, #28a745);
-
-  /* Paper surfaces that stay white in every theme (QR codes must be scannable, switch knobs). */
   --paper: #ffffff;
   --paper-ink: #1c1c1e;
   --knob: #ffffff;
-
-  /* Theme previews in Settings: fixed light and dark scenes, whatever the current theme. */
   --preview-light-bg: #f3f4f8;
   --preview-light-card: #ffffff;
   --preview-light-ink: #1c1c1e;
@@ -235,8 +199,6 @@
   --preview-dark-card: #18191d;
   --preview-dark-ink: #f2f2f7;
   --preview-dark-ink-2: #3a3b41;
-
-  /* Info-card / tile tones: a bright tone for art and a deep tone for text on light surfaces. */
   --tone-blue: #2f7cf6;
   --tone-blue-deep: #0057c2;
   --tone-indigo: #6b6bf0;
@@ -255,8 +217,6 @@
   --tone-gray-deep: #55555c;
   --tone-pink: #ff5c93;
   --tone-pink-deep: #c81e63;
-
-  /* Receipt / pay-link brand (public pages). */
   --v-paper: #ffffff;
   --v-brand: #4b2c8f;
   --v-brand-2: #ff8466;
@@ -267,11 +227,8 @@
   --brand-whatsapp-text: #0a6b33;
   --brand-whatsapp-fill: #117f43;
   --brand-rose: #e8578f;
-  /* Chart series: income follows the accent, expenses a warm amber that holds 3:1 on both themes. */
   --series-1: var(--accent-fill);
   --series-2: #c45a00;
-
-  /* Always-dark surfaces: toasts, photo overlays, the meter and scanner viewfinders. */
   --toast-bg: rgba(14, 15, 20, 0.94);
   --toast-ok: #30d158;
   --toast-alert: #ff6961;
@@ -286,8 +243,6 @@
   --device-beam: #7cff9a;
   --device-alert: #ff8f70;
 }
-
-/* Layout tokens that change with the viewport. */
 @media (max-width: 360px) {
   :root {
     --gap: 12px;
@@ -306,7 +261,6 @@
 
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
-    /* Damping 0.86, response ~0.36s. Default for navigation and controls. */
     --spring-snappy: linear(
       0,
       0.011 1.9%,
@@ -334,7 +288,6 @@
       1.004 86%,
       1
     );
-    /* Critically damped: no overshoot. Sheets, large surfaces. */
     --spring-smooth: linear(
       0,
       0.012 1.9%,
@@ -363,7 +316,6 @@
       0.996 89.5%,
       1
     );
-    /* Damping 0.64: one visible overshoot. Badges, toggles, success marks. */
     --spring-bouncy: linear(
       0,
       0.016 1.9%,
@@ -421,8 +373,6 @@
     );
   }
 }
-
-/* Dark: deep graphite, lifted surfaces with a top highlight instead of shadows. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ink: #f5f6f8;
@@ -577,8 +527,6 @@
   --series-2: #e07a12;
   --brand-whatsapp-text: #4ade80;
 }
-
-/* Lite mode and reduced transparency: every material becomes solid. */
 :root[data-perf="lite"] {
   --mat-chrome: var(--mat-chrome-solid);
   --glass-bg: var(--mat-chrome-solid);
@@ -601,8 +549,6 @@
 :root[data-theme="dark"]:not([data-contrast="more"]) {
   --separator: rgba(255, 255, 255, 0.1);
 }
-
-/* Higher contrast: restated after the palette so it always wins. */
 :root[data-contrast="more"] {
   --label-2: rgba(16, 18, 28, 0.86);
   --label-3: rgba(16, 18, 28, 0.6);

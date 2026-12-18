@@ -209,10 +209,8 @@ export function useApi<T>(key: string | null) {
   return {
     data: entry?.data as T | undefined,
     error: entry?.data === undefined ? entry?.error : undefined,
-    /** The last refresh failed while older data is still shown (`error` stays empty so screens keep their content). */
     refreshError: entry?.data !== undefined ? entry?.error : undefined,
     loading: !!key && entry?.data === undefined && !entry?.error,
-    /** Data came from the saved launch snapshot and a fresh copy is still on its way. */
     restored: !!key && !!entry?.restored && !entry?.error,
     reload,
   };

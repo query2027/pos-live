@@ -1,14 +1,3 @@
-/*
- * pOS design system: motion.
- *
- * One choreography for the whole app. Rules of thumb:
- *  - Only transform and opacity animate (compositor-only, no filter/clip-path/blur).
- *  - Navigation uses --spring-snappy, large surfaces --spring-smooth,
- *    small confirmations --spring-bouncy.
- *  - Lite mode keeps opacity only; Reduce Motion becomes a short crossfade.
- */
-
-/* ---------- Ambient background: static halo, no animation. ---------- */
 body::before {
   inset: 0;
   background:
@@ -19,8 +8,6 @@ body::before {
 :root[data-perf="lite"] body::before {
   background: radial-gradient(120vmax 60vmax at 0% -10%, var(--halo-a), transparent 60%);
 }
-
-/* ---------- Page transitions ---------- */
 .page[data-enter] {
   animation-fill-mode: backwards;
 }
@@ -80,8 +67,6 @@ body::before {
     transform: translate3d(0, 8px, 0);
   }
 }
-
-/* Content choreography: on push and first paint, sections arrive in a short cascade. */
 :root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :is(.section, .tiles-wrap, .set-hero, .set-grid) {
   animation: pos-rise 0.5s var(--spring-smooth) backwards;
 }
@@ -103,8 +88,6 @@ body::before {
     transform: translate3d(0, 12px, 0);
   }
 }
-
-/* Side rail layouts: navigation moves vertically, pushes are a short glide. */
 @media (min-width: 768px) and (min-height: 500px) {
   .page[data-enter="push"] {
     animation-name: pos-push-wide;
@@ -152,9 +135,6 @@ body::before {
     opacity: 0;
   }
 }
-
-/* ---------- Scroll-linked navigation bar ---------- */
-/* The bar gains its material and compact title as the large title scrolls away. */
 .navbar::before {
   background: var(--mat-chrome);
   -webkit-backdrop-filter: var(--mat-blur);
@@ -221,8 +201,6 @@ body::before {
 .large-title {
   transform-origin: 0 100%;
 }
-
-/* ---------- Sheets ---------- */
 .sheet {
   animation: pos-sheet-up 0.52s var(--spring-smooth) both;
 }
@@ -250,7 +228,6 @@ body::before {
     opacity: 0;
   }
 }
-/* Sheet content settles a beat after the panel. */
 :root:not([data-perf="lite"]) .sheet:not(.closing) .sheet-body > * {
   animation: pos-rise 0.5s var(--spring-smooth) 60ms backwards;
 }
@@ -274,8 +251,6 @@ body::before {
     }
   }
 }
-
-/* ---------- Toasts ---------- */
 .toast {
   animation: pos-toast-in 0.5s var(--spring-bouncy) both;
 }
@@ -294,8 +269,6 @@ body::before {
     transform: translate3d(0, -18px, 0) scale(0.96);
   }
 }
-
-/* ---------- Tab bar lens: travels on a spring and stretches in flight ---------- */
 .tab-lens {
   transition:
     transform 0.5s var(--spring-bouncy),
@@ -347,8 +320,6 @@ body::before {
     opacity: 0;
   }
 }
-
-/* ---------- Press feedback: one scale per element class ---------- */
 :is(.btn, .circle-btn, .pill-btn, .chip, .mini-btn, .tab-orb, .menu-picker, .set-tile, .set-chip, .theme-swatch) {
   transition:
     transform 0.38s var(--spring-bouncy),
@@ -373,13 +344,9 @@ body::before {
 :is(button.row, a.row, .row.tap):active {
   transition-duration: 0s;
 }
-
-/* Expanding panels (details/summary) open on a spring. */
 details.disclose > :not(summary) {
   animation: pos-rise 0.4s var(--spring-smooth) backwards;
 }
-
-/* Skeleton shimmer: a single moving highlight, paused in lite mode. */
 .sk {
   background: linear-gradient(100deg, var(--fill-3) 30%, color-mix(in srgb, var(--fill-3) 40%, var(--bg-elevated)) 50%, var(--fill-3) 70%) 0 0 / 300% 100%;
   animation: pos-shimmer 1.6s var(--ease-in-out) infinite;
@@ -395,8 +362,6 @@ details.disclose > :not(summary) {
 :root[data-perf="lite"] .sk {
   animation: none;
 }
-
-/* Success states draw their check mark. */
 .state-check path {
   stroke-dasharray: 30;
   animation: pos-draw 0.5s var(--ease-out) 0.12s backwards;
@@ -406,8 +371,6 @@ details.disclose > :not(summary) {
     stroke-dashoffset: 30;
   }
 }
-
-/* ---------- Reduce Motion: crossfades only ---------- */
 @media (prefers-reduced-motion: reduce) {
   .page[data-enter],
   .page[data-enter] > *,
@@ -436,25 +399,17 @@ details.disclose > :not(summary) {
 :root[data-motion="reduce"] .nav-title {
   animation: none !important;
 }
-
-/* ---------- Loading → loaded ---------- */
-/* Route placeholders stay invisible for a beat, so fast loads never flash a skeleton. */
 .route-fallback {
   animation: pos-opacity 0.24s var(--ease-out) 140ms backwards;
 }
-/* Content that replaces a placeholder fades in instead of snapping. */
 .section > :is(.list, .card, .empty, .ic-stack) {
   animation: pos-opacity 0.26s var(--ease-out) backwards;
 }
-
-/* ---------- Theme changes crossfade (View Transitions, where supported) ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.32s;
   animation-timing-function: var(--ease-out);
 }
-
-/* ---------- Success marks ---------- */
 .done-mark {
   animation: pos-pop 0.46s var(--spring-bouncy) both;
 }

@@ -793,9 +793,11 @@ interface QrUnit {
   propertyName: string;
   tenantName: string;
   code: string;
+  payCode: string;
 }
 export interface QrResponse {
   units: QrUnit[];
+  payee?: { name: string; upiId: string };
 }
 
 export interface ScanResponse {
@@ -856,4 +858,46 @@ const BACKUP_REMINDER_DAYS = 30;
 export function backupIsStale(s: BackupStatus | undefined, now = Date.now()): boolean {
   if (!s || s.canRestore) return false;
   return !s.lastBackupAt || now - Date.parse(s.lastBackupAt) > BACKUP_REMINDER_DAYS * 86400000;
+}
+
+export interface UnitReceipt {
+  id: number;
+  unitId: number;
+  tenancyId: number | null;
+  purpose: "deposit" | "maintenance" | "other";
+  amount: number;
+  method: "upi" | "cash" | "bank" | "cheque";
+  utr: string;
+  ref: string;
+  paidOn: string;
+  note: string;
+  status: "confirmed" | "void";
+  voidReason: string;
+  voidedAt: string | null;
+  createdAt: string;
+}
+
+export interface UnitReceiptsResponse {
+  receipts: UnitReceipt[];
+  deposit: { tenancyId: number; agreed: number; received: number; left: number } | null;
+  refs: { deposit: string; maintenance: string; other: string };
+}
+
+export type StatementTarget =
+  | { type: "charge"; chargeId: number; tenancyId: number; month: string; due: number; tenantName: string; unitLabel: string; propertyName: string }
+  | { type: "tenancy"; tenancyId: number; due: number; months: number; tenantName: string; unitLabel: string; propertyName: string }
+  | { type: "unit"; unitId: number; purpose: UnitReceipt["purpose"]; unitLabel: string; propertyName: string; tenantName: string };
+
+export interface StatementMatchLine {
+  row: number;
+  date: string | null;
+  amount: number;
+  text: string;
+  utr: string;
+  method: "upi" | "bank";
+  ref: string;
+  purpose: string;
+  target: StatementTarget | null;
+  recordedOn: string | null;
+  unknownRef: boolean;
 }

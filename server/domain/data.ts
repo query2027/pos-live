@@ -11,6 +11,7 @@ import {
   activityLog,
   leaseTerms,
   profiles,
+  unitReceipts,
   inTransaction,
   lockRows,
   transaction,
@@ -379,7 +380,14 @@ function usesOf(ownerId: string, keys: string[]) {
 export async function earlierUtrUse(ownerId: string, utr: string): Promise<{ id: number; paidOn: string } | null> {
   if (!utr) return null;
   const [first] = await usesOf(ownerId, [utr]).limit(1);
-  return first ? { id: first.id, paidOn: first.paidOn } : null;
+  if (first) return { id: first.id, paidOn: first.paidOn };
+  const key = utr.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const [other] = await db
+    .select({ id: unitReceipts.id, paidOn: unitReceipts.paidOn })
+    .from(unitReceipts)
+    .where(and(eq(unitReceipts.ownerId, ownerId), eq(unitReceipts.status, "confirmed"), sql`${sql.raw(UTR_SQL_KEY(`"unit_receipts"."utr"`))} = ${key}`))
+    .limit(1);
+  return other ? { id: other.id, paidOn: other.paidOn } : null;
 }
 
 async function duplicateUtrDates(ownerId: string, rows: { id: number; utr: string; batchId: number | null }[]): Promise<Map<number, string>> {

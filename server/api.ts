@@ -16,7 +16,7 @@ import { registerDocumentRoutes, registerPublicDocumentRoutes } from "./routes/d
 import { registerExportRoutes } from "./routes/exports.ts";
 import { registerSmartRoutes } from "./routes/smart.ts";
 import { registerCollectionRoutes } from "./routes/collections.ts";
-import { verifySignature, pgErrorOf, APP_VERSION } from "./core/util.ts";
+import { verifySignature, pgErrorOf, APP_VERSION, NotConfiguredError } from "./core/util.ts";
 import { registerSessionRoutes } from "./routes/session.ts";
 import { registerWorkspaceRoutes } from "./routes/workspace.ts";
 import { registerTenantRoutes } from "./routes/tenants.ts";
@@ -25,6 +25,7 @@ import { registerRequestRoutes } from "./routes/requests.ts";
 import { registerExpenseRoutes } from "./routes/expenses.ts";
 import { registerInviteRoutes, registerPublicInviteRoutes } from "./routes/invites.ts";
 import { registerPayLinkRoutes, registerPublicPayRoutes } from "./routes/payLinks.ts";
+import { registerUnitReceiptRoutes } from "./routes/unitReceipts.ts";
 
 const api = new Hono<Env>().basePath("/api");
 
@@ -93,12 +94,17 @@ registerToolRoutes(api);
 registerPaymentRoutes(api);
 registerPayLinkRoutes(api);
 registerProofRoutes(api);
+registerUnitReceiptRoutes(api);
 
 api.notFound((c) => c.json({ error: "Not found" }, 404));
 
 const BAD_INPUT_CODES = new Set(["22P02", "22003", "22021", "22P05", "22007", "22008"]);
 
 api.onError((err, c) => {
+  if (err instanceof NotConfiguredError) {
+    console.error(err.message);
+    return c.json({ error: "pOS isn't connected to its server yet.", code: "backend_unavailable" }, 503);
+  }
   const code = pgErrorOf(err)?.code;
   if (code && BAD_INPUT_CODES.has(code)) {
     console.warn("refused a value the database can't store", code);

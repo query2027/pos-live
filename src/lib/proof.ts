@@ -13,6 +13,7 @@ export interface ProofRead {
   method: "upi" | "bank" | "cash" | null;
   status: "success" | "pending" | "failed" | "unknown";
   chatContact: string;
+  remark: string;
   confidence: number;
   note: string;
 }

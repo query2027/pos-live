@@ -23,6 +23,7 @@ import {
   tenancies,
   tenancyAddons,
   tenancyCredits,
+  unitReceipts,
   tenants,
   units,
 } from "../db/index.ts";
@@ -73,6 +74,7 @@ async function buildBackup(ownerId: string) {
     addonRows,
     creditRows,
     followUpRows,
+    unitReceiptRows,
   ] = await db.batch([
     db
       .select({
@@ -110,6 +112,7 @@ async function buildBackup(ownerId: string) {
     db.select().from(tenancyAddons).where(eq(tenancyAddons.ownerId, ownerId)).orderBy(tenancyAddons.id),
     db.select().from(tenancyCredits).where(eq(tenancyCredits.ownerId, ownerId)).orderBy(tenancyCredits.id),
     db.select().from(collectionNotes).where(eq(collectionNotes.ownerId, ownerId)).orderBy(collectionNotes.id),
+    db.select().from(unitReceipts).where(eq(unitReceipts.ownerId, ownerId)).orderBy(unitReceipts.id),
   ]);
 
   return {
@@ -140,6 +143,7 @@ async function buildBackup(ownerId: string) {
     tenancyAddons: addonRows,
     tenancyCredits: creditRows,
     collectionNotes: followUpRows,
+    unitReceipts: unitReceiptRows,
   };
 }
 

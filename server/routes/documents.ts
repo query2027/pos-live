@@ -125,10 +125,12 @@ export function registerDocumentRoutes(api: Hono<Env>) {
           propertyName: propById.get(u.propertyId)?.name ?? "",
           tenantName: tn ? (tenantById.get(tn.tenantId)?.fullName ?? "") : "",
           code: await signedCode("unit", u.id),
+          payCode: await signedCode("payunit", u.id),
         };
       }),
     );
-    return c.json({ units });
+    const owner = await ownerProfile(a.ownerId);
+    return c.json({ units, payee: { name: owner?.fullName ?? "", upiId: owner?.upiId ?? "" } });
   });
 
   api.get("/u/:code", roles("owner", "staff", "tenant"), async (c) => {

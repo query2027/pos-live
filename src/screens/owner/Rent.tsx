@@ -840,7 +840,6 @@ function BulkSettleSheet({ open, rows, onClose, onDone }: { open: boolean; rows:
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<"" | "paid" | "waive">("");
   const [err, setErr] = useState("");
-  // Blocks a second submit while one is in flight (a double tap must never mark rent paid twice).
   const lock = useRef(false);
   useUnsavedChanges(open && (!!note.trim() || !!reason.trim()));
 

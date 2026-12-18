@@ -253,6 +253,13 @@ function raw(name: string): unknown {
   return (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name];
 }
 
+export class NotConfiguredError extends Error {
+  constructor(what: string) {
+    super(`${what} is not configured`);
+    this.name = "NotConfiguredError";
+  }
+}
+
 export function env(name: string): string | undefined {
   const v = raw(name);
   return typeof v === "string" && v.trim() ? v.trim() : undefined;

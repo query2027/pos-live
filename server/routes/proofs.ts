@@ -117,6 +117,7 @@ export function registerProofRoutes(api: Hono<Env>) {
         method: null,
         status: "unknown",
         chatContact: "",
+        remark: "",
         confidence: 0,
         note: "",
       };

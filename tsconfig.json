@@ -17,5 +17,5 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "server", "functions", "cron", "shared", "scripts", "tests", "vite.config.ts", "drizzle/drizzle.config.ts"]
+  "include": ["src", "server", "functions", "cron", "shared", "tests", "vite.config.ts", "drizzle/drizzle.config.ts"]
 }

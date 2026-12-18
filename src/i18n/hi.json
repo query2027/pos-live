@@ -2510,5 +2510,11 @@
   "Delete this reading?": "यह रीडिंग हटाएँ?",
   "Its bill comes off the rent it was added to.": "इसका बिल उस किराये से हट जाएगा जिसमें यह जुड़ा था।",
   "The reading and its photo are removed.": "रीडिंग और उसकी फ़ोटो हट जाएँगी।",
-  "You're offline. This screen opens by itself when you're back online.": "आप ऑफ़लाइन हैं। ऑनलाइन आते ही यह स्क्रीन अपने आप खुल जाएगी।"
+  "You're offline. This screen opens by itself when you're back online.": "आप ऑफ़लाइन हैं। ऑनलाइन आते ही यह स्क्रीन अपने आप खुल जाएगी।",
+  "pOS isn't connected to its server yet.": "pOS अभी अपने सर्वर से जुड़ा नहीं है।",
+  "Choose what the payment was for.": "चुनें कि यह भुगतान किस लिए था।",
+  "Payment not found, or already voided.": "भुगतान नहीं मिला, या पहले ही रद्द हो चुका है।",
+  "Too many statements at once. Try again in a while.": "एक साथ बहुत ज़्यादा स्टेटमेंट। थोड़ी देर बाद फिर कोशिश करें।",
+  "Paste the statement, or choose a CSV file.": "स्टेटमेंट पेस्ट करें, या CSV फ़ाइल चुनें।",
+  "That statement is too long. Export a shorter date range.": "यह स्टेटमेंट बहुत लंबा है। कम तारीख़ों का स्टेटमेंट एक्सपोर्ट करें।"
 }

@@ -24,27 +24,19 @@ import { useAuth } from "../lib/auth";
 import { openQuickSearch } from "./QuickSearch";
 import { useApi } from "../lib/api";
 
-/** Tab roots keep their scroll position when you leave and come back, like iOS tabs. */
 const TAB_ROOTS = new Set(["/", "/rent", "/tenants", "/requests", "/more", "/history", "/profile", "/units", "/meters", "/expenses"]);
 const scrollMemory = new Map<string, number>();
 let mountedKey = "";
 
-/** Where Back goes when there is no in-app history (opened from a link or a fresh tab). */
 export function parentPath(pathname: string): string {
   const parts = pathname.split("/").filter(Boolean);
   parts.pop();
   return parts.length ? `/${parts.join("/")}` : "/";
 }
 
-/**
- * Scroll memory: a pushed screen starts at the top, Back returns to where you
- * were, and tab roots remember their own position. Restoring waits for content
- * that is still loading, and gives up as soon as the user scrolls themselves.
- */
 function useScrollMemory(historyKey: string, pathname: string, pop: boolean) {
   useLayoutEffect(() => {
     const tabKey = TAB_ROOTS.has(pathname) ? `tab:${pathname}` : "";
-    // Same history entry re-mounting (a screen swapping its layout) keeps its place too.
     const same = historyKey === mountedKey;
     mountedKey = historyKey;
     const target = (pop || same ? scrollMemory.get(historyKey) : undefined) ?? (tabKey ? scrollMemory.get(tabKey) : undefined) ?? 0;
@@ -80,7 +72,6 @@ function useScrollMemory(historyKey: string, pathname: string, pop: boolean) {
           observer = new ResizeObserver(attempt);
           observer.observe(document.body);
         }
-        // Content came back shorter than before (fewer rows): land as close as it allows rather than at the top.
         timer = window.setTimeout(() => {
           if (settled) return;
           const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
@@ -160,7 +151,6 @@ export function Page({
                 haptic("nav");
                 setBackIntent();
                 if (typeof back === "string") nav(back);
-                // "default" is the entry the app was opened on: there is no in-app screen to go back to.
                 else if (location.key !== "default") nav(-1);
                 else nav(parentPath(location.pathname), { replace: true });
               }}
@@ -546,7 +536,6 @@ export function SkeletonPage({ variant = "home" }: { variant?: "home" | "list" |
   );
 }
 
-/** Placeholder for a screen whose code is still loading. Same frame as Page, so nothing jumps when it arrives. */
 export function RouteFallback({ variant = "home" }: { variant?: "home" | "list" | "detail" }) {
   const online = useOnlineNow();
   const t = useT();
@@ -583,7 +572,6 @@ export function Empty({ icon, title, text, action, tone }: { icon: IconName; tit
   );
 }
 
-/** Short inline status line (success, warning or info) placed next to the content it is about. */
 export function StateNote({ tone, icon, children, action }: { tone?: "ok" | "warn"; icon?: IconName; children: ReactNode; action?: ReactNode }) {
   const name: IconName = icon ?? (tone === "ok" ? "checkCircle" : tone === "warn" ? "alert" : "info");
   return (
@@ -595,10 +583,6 @@ export function StateNote({ tone, icon, children, action }: { tone?: "ok" | "war
   );
 }
 
-/**
- * Collapsible card for long or optional content (older items, rarely changed settings).
- * Closed by default so the screen leads with what matters; the summary says what is inside.
- */
 export function Disclosure({
   title,
   summary,
@@ -644,7 +628,6 @@ function subscribeOnline(cb: () => void) {
     removeEventListener("offline", cb);
   };
 }
-/** Live connection state; re-renders only when it flips. */
 export function useOnlineNow(): boolean {
   return useSyncExternalStore(
     subscribeOnline,
@@ -655,14 +638,8 @@ export function useOnlineNow(): boolean {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Anything with a message and an optional HTTP-like status (ApiError, Error, or a plain object). */
 export type ErrorLike = { message: string; status?: number };
 
-/**
- * One vocabulary for failures, so every screen words and colours them the same way.
- * offline: the device has no connection. network: the request never got an answer.
- * permission: signed out or not allowed. validation: the input was refused.
- */
 export type ErrorKind = "offline" | "network" | "permission" | "validation" | "notFound" | "server" | "unknown";
 
 export function errorKind(error: ErrorLike | null | undefined, offline = typeof navigator !== "undefined" && navigator.onLine === false): ErrorKind {
@@ -676,7 +653,6 @@ export function errorKind(error: ErrorLike | null | undefined, offline = typeof 
   return "unknown";
 }
 
-/** Readable text for a failed action, falling back to a sentence written for that action. */
 export function errorText(e: unknown, fallback: string): string {
   if (e && typeof e === "object" && "message" in e && typeof (e as ErrorLike).message === "string") {
     const err = e as ErrorLike;
@@ -684,7 +660,6 @@ export function errorText(e: unknown, fallback: string): string {
     if (kind === "offline") return "You're offline. Your changes are still here; try again when you're back online.";
     if (kind === "network") return "Couldn't reach pOS. Check your connection and try again.";
     if (kind === "server") return "pOS is having trouble right now. Try again in a moment.";
-    // Only server-written messages (they carry a status) are shown verbatim; raw JS errors are not.
     if (err.status !== undefined && err.message) return err.message;
   }
   return fallback;
@@ -745,7 +720,6 @@ function errorCopy(error: ErrorLike, kind: ErrorKind): { icon: IconName; title: 
   }
 }
 
-/** Retries are pointless when the answer can't change without the user doing something else. */
 const RETRYABLE: Record<ErrorKind, boolean> = {
   offline: true,
   network: true,
@@ -756,10 +730,6 @@ const RETRYABLE: Record<ErrorKind, boolean> = {
   validation: false,
 };
 
-/**
- * A retry handler with a visible busy state that lasts long enough to read,
- * so a fast failure never looks like the button did nothing.
- */
 export function useRetry(retry?: () => unknown) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -778,7 +748,6 @@ export function useRetry(retry?: () => unknown) {
   return { busy, run };
 }
 
-/** Runs `run` once when the connection comes back after being lost. */
 function useReconnect(run: () => unknown, enabled: boolean) {
   const online = useOnlineNow();
   const wasOffline = useRef(!online);
@@ -809,7 +778,6 @@ export function RetryButton({
   );
 }
 
-/** Full-screen failure, for when there is nothing on screen to keep. Prefer InlineError otherwise. */
 export function ErrorState({ error, retry }: { error: ErrorLike; retry?: () => unknown }) {
   const { busy, run } = useRetry(retry);
   const online = useReconnect(run, !!retry);
@@ -826,23 +794,7 @@ export function ErrorState({ error, retry }: { error: ErrorLike; retry?: () => u
   );
 }
 
-/**
- * Contextual failure line, placed next to the content it is about. Existing content stays on
- * screen; this only explains what didn't load or save, offers a retry, and retries by itself
- * when the connection returns.
- */
-export function InlineError({
-  text,
-  error,
-  retry,
-  className = "",
-}: {
-  /** What failed, in a few words ("Couldn't load your devices"). */
-  text: string;
-  error?: ErrorLike | null;
-  retry?: () => unknown;
-  className?: string;
-}) {
+export function InlineError({ text, error, retry, className = "" }: { text: string; error?: ErrorLike | null; retry?: () => unknown; className?: string }) {
   const t = useT();
   const { busy, run } = useRetry(retry);
   const online = useReconnect(run, !!retry);
@@ -863,10 +815,6 @@ export function InlineError({
   );
 }
 
-/**
- * Wraps an async action so it can't run twice at once, keeps its own busy and error state,
- * and leaves the form untouched when it fails. Returns true when the action succeeded.
- */
 export function useSubmit<A extends unknown[]>(action: (...args: A) => Promise<unknown>, failure = "Couldn't save that. Try again.") {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -895,7 +843,6 @@ export function useSubmit<A extends unknown[]>(action: (...args: A) => Promise<u
   return { busy, error, setError, run };
 }
 
-/** Asks the browser to confirm before a reload or tab close throws away unsaved edits. */
 export function useUnsavedChanges(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;

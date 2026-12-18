@@ -5,7 +5,7 @@ import { MONTHS_EN, firstName, rupees } from "../shared/format.ts";
 import { readCode } from "./core/http.ts";
 import { ownerProfile } from "./domain/data.ts";
 import { receiptData } from "./domain/documents.ts";
-import { publicPayDetails } from "./routes/payLinks.ts";
+import { publicPayDetails, publicUnitPayDetails } from "./routes/payLinks.ts";
 import { PIN_LIMIT } from "./routes/invites.ts";
 
 interface Preview {
@@ -48,7 +48,7 @@ const UNIT_PREVIEW: Preview = {
 };
 
 export function isPreviewPath(pathname: string): boolean {
-  return pathname === "/" || /^\/(join|verify|u|pay)\/[^/]+\/?$/.test(pathname);
+  return pathname === "/" || /^\/(join|verify|u|pay)\/[^/]+\/?$/.test(pathname) || /^\/pay\/u\/[^/]+\/?$/.test(pathname);
 }
 
 const monthName = (m: string) => `${MONTHS_EN[Number(m.slice(5, 7)) - 1] ?? ""} ${m.slice(0, 4)}`.trim();
@@ -179,7 +179,57 @@ async function payPreview(code: string): Promise<Preview> {
   };
 }
 
+const UNIT_PAY_PREVIEW: Preview = {
+  title: "Pay rent by UPI · pOS",
+  description: "Shows what's due for this unit today and opens any UPI app with the amount filled in. Deposits and maintenance can be paid here too.",
+  image: SHARE_IMAGES.app,
+  imageAlt: APP_PREVIEW.imageAlt,
+};
+
+async function unitPayPreview(code: string): Promise<Preview> {
+  const id = await readCode("payunit", code);
+  const d = id ? await publicUnitPayDetails(id) : null;
+  if (!d)
+    return {
+      ...UNIT_PAY_PREVIEW,
+      title: "This pOS pay QR code isn't valid",
+      description: "It may be damaged or no longer in use. Ask the owner for a new one.",
+    };
+  const who = d.payee.name || "the owner";
+  const place = [d.unitLabel, d.propertyName].filter(Boolean).join(", ");
+  if (!d.occupied)
+    return { ...UNIT_PAY_PREVIEW, title: `Pay ${who}${place ? ` · ${place}` : ""}`, description: "Pay a deposit, maintenance or another amount by UPI." };
+  if (d.due > 0) {
+    const oldest = d.months[0];
+    const what =
+      d.months.length > 1
+        ? `${d.months.length} months open, oldest due ${shortDate(oldest.dueDate)}`
+        : `Rent for ${monthName(oldest.month)} · due ${shortDate(oldest.dueDate)}`;
+    return {
+      ...UNIT_PAY_PREVIEW,
+      title: `Pay ${rupees(d.due)} rent to ${who}`,
+      description: `${place ? `${place} · ` : ""}${what}. Pay in full, half or any amount by UPI.`,
+    };
+  }
+  const status = d.paidThrough ? `Rent is paid through ${monthName(d.paidThrough)}` : "Nothing is due right now";
+  return {
+    ...UNIT_PAY_PREVIEW,
+    title: place ? `Pay rent · ${place}` : UNIT_PAY_PREVIEW.title,
+    description:
+      d.pending > 0 ? `${status}. ${rupees(d.pending)} is waiting for ${who} to confirm.` : `${status}. Deposits and maintenance can be paid here too.`,
+  };
+}
+
 export async function previewFor(pathname: string): Promise<Preview> {
+  const unitPay = /^\/pay\/u\/([^/]+)\/?$/.exec(pathname);
+  if (unitPay) {
+    try {
+      return await unitPayPreview(decodeURIComponent(unitPay[1]));
+    } catch (e) {
+      if (!(e instanceof URIError)) console.error("link preview lookup failed", e);
+      return e instanceof URIError ? APP_PREVIEW : UNIT_PAY_PREVIEW;
+    }
+  }
   const m = /^\/(join|verify|u|pay)\/([^/]+)\/?$/.exec(pathname);
   if (!m) return APP_PREVIEW;
   let key = "";

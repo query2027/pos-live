@@ -157,6 +157,14 @@ export default function More() {
           words: "hra pan tax statement financial year annual",
         },
         {
+          to: "/more/match",
+          title: "Match bank statement",
+          sub: "Paste a statement, record each credit in one tap",
+          icon: "bank",
+          bg: "var(--green)",
+          words: "bank statement csv sms reconcile match utr credit passbook import",
+        },
+        {
           ...tool("reports"),
           words: "income profit tax financial year csv export occupancy late",
         },

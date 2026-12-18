@@ -74,7 +74,7 @@ export function registerAuthRoutes(api: Hono<Env>) {
   api.get("/auth/config", (c) => {
     return c.json({
       configured: authConfigured(),
-      supabaseUrl: env("LOCAL_AUTH") ? `${new URL(c.req.url).origin}/_supabase` : (supabaseUrl() ?? ""),
+      supabaseUrl: supabaseUrl() ?? "",
       supabaseAnonKey: supabaseAnonKey() ?? "",
       email: authConfigured(),
       signups: env("SIGNUPS") !== "closed",

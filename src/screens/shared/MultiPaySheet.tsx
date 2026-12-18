@@ -3,6 +3,7 @@ import { api, ApiError, useApi } from "../../lib/api";
 import { features } from "../../lib/features";
 import { amountOrZero, dateLabel, daysFromToday, firstName, monthLabel, rupees, todayISO } from "../../lib/format";
 import { upiLink, whatsappLink } from "../../lib/links";
+import { payRef } from "../../../shared/payRef.ts";
 import { haptic } from "../../lib/ui/perf";
 import type { PayPlanMonth, PayPlanResponse, RecordPaymentResult } from "../../lib/types";
 import { ErrorState, Field, FormError, Section, Segmented, Sheet, Skeleton, Spinner, useToast, useUnsavedChanges } from "../../components/kit";
@@ -157,6 +158,7 @@ function PlanBody({
   const payee = data.payee;
   const ownerFirst = payee?.name ? firstName(payee.name) : "the owner";
   const upiNote = first && last ? `Rent ${spanLabel(first, last.month, "en")} ${unitLabel}`.trim() : "Rent";
+  const ref = payRef("T", data.tenancyId);
   const link =
     isTenant && payee?.upiId && total > 0
       ? upiLink({
@@ -164,6 +166,7 @@ function PlanBody({
           name: payee.name || "Owner",
           amount: total,
           note: upiNote,
+          ref,
         })
       : "";
 
@@ -254,7 +257,7 @@ function PlanBody({
           payee?.phone && first && last
             ? whatsappLink(
                 payee.phone,
-                `Hi ${ownerFirst}, I've paid ${rupees(sent.amount)} rent for ${unitLabel || "my unit"} covering ${spanLabel(first, last.month, "en")}${sent.utr ? `, UTR ${sent.utr}` : ""}. I've marked it in pOS. Thank you! – ${tenantName || "your tenant"}`,
+                `Hi ${ownerFirst}, I've paid ${rupees(sent.amount)} rent for ${unitLabel || "my unit"} covering ${spanLabel(first, last.month, "en")}${sent.utr ? `, UTR ${sent.utr}` : ""}, ref ${ref}. I've marked it in pOS. Thank you! – ${tenantName || "your tenant"}`,
               )
             : ""
         }
@@ -406,6 +409,9 @@ function PlanBody({
               </div>
               <div className="chips mt8" style={{ margin: "8px 0 0", padding: "2px 0 4px" }}>
                 {dueMonths.length > 0 && <QuickAmount label="All dues" value={dueMonths.reduce((s, m) => s + m.balance, 0)} current={amount} set={setAmount} />}
+                {dueMonths.length > 0 && dueMonths.reduce((s, m) => s + m.balance, 0) >= 2 && (
+                  <QuickAmount label="Half" value={Math.ceil(dueMonths.reduce((s, m) => s + m.balance, 0) / 2)} current={amount} set={setAmount} />
+                )}
                 {[3, 6, 12]
                   .filter((n) => n <= aheadMonths.length)
                   .map((n) => (
@@ -486,6 +492,7 @@ function PlanBody({
                     amount={total}
                     note={upiNote}
                     payee={{ name: payee?.name ?? "", upiId: payee?.upiId ?? "" }}
+                    reference={ref}
                     guard={() => {
                       const problem = validate();
                       if (problem) setErr(problem);

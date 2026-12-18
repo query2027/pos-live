@@ -1,12 +1,3 @@
-/*
- * pOS design system: components.
- *
- * Loads after global.css and restates every shared component against the
- * tokens in tokens.css. Screen-specific styles keep living in their own files;
- * anything reused by two or more screens belongs here.
- */
-
-/* ---------- Type ---------- */
 body {
   letter-spacing: -0.018em;
   text-rendering: optimizeLegibility;
@@ -37,8 +28,6 @@ body {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum", "ss01";
 }
-
-/* ---------- Page frame ---------- */
 .large-title {
   padding: 2px calc(var(--gap) + 4px) 14px;
 }
@@ -70,7 +59,6 @@ body {
   color: var(--label-2);
   text-wrap: pretty;
 }
-/* Grouped (settings-style) pages use quiet uppercase headers. */
 .page.ios-grouped .section-head h2,
 .sheet .section-head h2 {
   font-family: var(--font);
@@ -82,12 +70,9 @@ body {
   color: var(--label-2);
   padding-left: 12px;
 }
-
-/* ---------- Navigation bar ---------- */
 .navbar {
   padding-bottom: 8px;
 }
-/* No frosted glass in the header: solid buttons and a plain fade from the page colour. */
 .navbar {
   --mat-chrome: var(--mat-chrome-solid);
   --glass-bg: var(--mat-chrome-solid);
@@ -137,8 +122,6 @@ body {
     0 0 0 2px var(--bg),
     0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
-
-/* ---------- Floating tab bar (phones) and side rail (tablets, desktop) ---------- */
 :root .tabbar {
   background: var(--mat-chrome);
   -webkit-backdrop-filter: var(--mat-blur);
@@ -180,8 +163,6 @@ body:has(.fab) .fab {
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
     0 12px 28px -8px var(--accent-glow);
 }
-
-/* ---------- Surfaces: cards and grouped lists ---------- */
 .card,
 .list,
 .stat {
@@ -202,8 +183,6 @@ body:has(.fab) .fab {
     box-shadow: var(--e2);
   }
 }
-
-/* Rows */
 .row {
   min-height: 54px;
   padding: 11px 16px;
@@ -252,8 +231,6 @@ body:has(.fab) .fab {
 .list.icons .row {
   --inset: 60px;
 }
-
-/* Icon tiles: soft gradient glyph squares with a top light. */
 :root .icon-sq {
   width: 30px;
   height: 30px;
@@ -267,15 +244,11 @@ body:has(.fab) .fab {
   width: 18px;
   height: 18px;
 }
-
-/* Avatars */
 .avatar {
   font-family: var(--font-round);
   font-weight: 650;
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2);
 }
-
-/* ---------- Pills ---------- */
 .pill {
   height: 24px;
   padding: 0 9px;
@@ -288,8 +261,6 @@ body:has(.fab) .fab {
   background: var(--accent-tint);
   color: var(--accent);
 }
-
-/* ---------- Buttons ---------- */
 .btn {
   height: 52px;
   border-radius: var(--r-pill);
@@ -344,8 +315,6 @@ body:has(.fab) .fab {
   height: 34px;
   font-size: 14.5px;
 }
-
-/* Chips and quick actions */
 .chip {
   border-radius: var(--r-pill);
   font-weight: 560;
@@ -360,8 +329,6 @@ body:has(.fab) .fab {
   box-shadow: var(--e1);
   font-weight: 560;
 }
-
-/* ---------- Toggle ---------- */
 .switch span {
   background: var(--fill);
 }
@@ -373,8 +340,6 @@ body:has(.fab) .fab {
     transform 0.46s var(--spring-bouncy),
     width 0.26s var(--spring-snappy);
 }
-
-/* ---------- Segmented control ---------- */
 :root .seg {
   height: 40px;
   padding: 3px;
@@ -397,8 +362,6 @@ body:has(.fab) .fab {
   color: var(--label-2);
   font-weight: 560;
 }
-
-/* ---------- Fields ---------- */
 .field {
   min-height: 54px;
 }
@@ -433,8 +396,6 @@ body:has(.fab) .fab {
     var(--e1),
     0 0 0 4px color-mix(in srgb, var(--accent-fill) 18%, transparent);
 }
-
-/* ---------- Sheets: opaque, layered, no blur ---------- */
 :root .scrim {
   background: var(--scrim);
   -webkit-backdrop-filter: none;
@@ -468,8 +429,6 @@ body:has(.fab) .fab {
 .sheet .card {
   box-shadow: var(--ring-hairline);
 }
-
-/* ---------- Alerts: rounded card with capsule actions ---------- */
 :root .alert {
   width: min(100%, 300px);
   border-radius: var(--r-xl);
@@ -523,8 +482,6 @@ body:has(.fab) .fab {
   transform: scale(0.97);
   filter: brightness(0.96);
 }
-
-/* ---------- Toasts: island capsule ---------- */
 :root .toast {
   border-radius: var(--r-pill);
   background: var(--toast-bg);
@@ -535,8 +492,6 @@ body:has(.fab) .fab {
     0 16px 36px -10px rgba(0, 0, 0, 0.45);
   font-weight: 560;
 }
-
-/* ---------- Loading, empty, error states ---------- */
 .sk {
   border-radius: var(--r-sm);
 }
@@ -596,8 +551,6 @@ body:has(.fab) .fab {
   font-weight: 520;
   animation: pos-rise 0.34s var(--spring-snappy) backwards;
 }
-
-/* Inline status banner used for success / info / warning moments. */
 .state-note {
   display: flex;
   align-items: center;
@@ -621,8 +574,6 @@ body:has(.fab) .fab {
   background: var(--orange-tint);
   color: var(--orange-text);
 }
-
-/* Disclosure panel: an expandable card with a spring chevron. */
 details.disclose {
   border-radius: var(--r-xl);
   background: var(--bg-elevated);
@@ -654,7 +605,6 @@ details.disclose > summary:focus-visible {
   outline: none;
   box-shadow: inset var(--focus-ring);
 }
-/* Row-style disclosure (kit `Disclosure`): icon tile, title + summary line, body below a hairline. */
 .disclose-row > summary {
   min-height: var(--row-min);
 }
@@ -722,14 +672,10 @@ details.disclose > summary:focus-visible {
 .section > * + .state-note {
   margin-top: 10px;
 }
-
-/* ---------- Focus ---------- */
 :focus-visible {
   outline: 2.5px solid color-mix(in srgb, var(--accent-fill) 70%, transparent);
   outline-offset: 2px;
 }
-
-/* ---------- Scrolling ---------- */
 html {
   scroll-padding-top: calc(var(--safe-t) + 72px);
   scroll-padding-bottom: calc(var(--safe-b) + var(--tabbar-h) + 24px);
@@ -746,8 +692,6 @@ html {
 .chips > * {
   scroll-snap-align: start;
 }
-
-/* Lite mode: drop every remaining blur and soft shadow. */
 :root[data-perf="lite"] :is(.circle-btn.glass, .tabbar, .tab-orb, .navbar::before, .toast, .alert, .sheet) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -755,14 +699,6 @@ html {
 :root[data-perf="lite"] :is(.card, .list, .stat, .action) {
   box-shadow: var(--ring-hairline);
 }
-
-/* ==========================================================================
-   Refinement pass. One set of pressed / focused / disabled / selected states
-   for every control, read from tokens.css. Later rules win, so screen styles
-   that need something different still can.
-   ========================================================================== */
-
-/* ---------- Type scale ---------- */
 .t-title3 {
   font-size: var(--fs-title3);
   line-height: var(--lh-title3);
@@ -810,8 +746,6 @@ html {
 .c3 {
   color: var(--label-3-text);
 }
-
-/* ---------- Rows: alignment, separators, states ---------- */
 .row {
   min-height: var(--row-min);
   -webkit-tap-highlight-color: transparent;
@@ -864,8 +798,6 @@ html {
     background: var(--fill-3);
   }
 }
-
-/* Icon tiles: one size, one glyph size, centred. */
 :root .icon-sq {
   width: var(--icon-tile);
   height: var(--icon-tile);
@@ -878,8 +810,6 @@ html {
   width: var(--icon-glyph);
   height: var(--icon-glyph);
 }
-
-/* Cards */
 .card > :first-child {
   margin-top: 0;
 }
@@ -892,8 +822,6 @@ html {
 .section > .list + .list {
   margin-top: 12px;
 }
-
-/* ---------- Buttons: three weights, three sizes ---------- */
 .btn {
   gap: 8px;
   padding-inline: 22px;
@@ -937,8 +865,6 @@ html {
 :root .circle-btn:disabled {
   opacity: 0.35;
 }
-
-/* ---------- Chips ---------- */
 .chip {
   height: var(--control-sm);
   padding: 0 14px;
@@ -959,8 +885,6 @@ html {
 .chip[aria-pressed="true"] svg {
   color: inherit;
 }
-
-/* ---------- Fields ---------- */
 :is(.field, .search) :is(input, textarea),
 .input-solo {
   caret-color: var(--accent-fill);
@@ -982,8 +906,6 @@ html {
   outline: none;
   box-shadow: var(--e1), var(--focus-ring);
 }
-
-/* ---------- Toggle ---------- */
 .switch span::after {
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.04),
@@ -994,8 +916,6 @@ html {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-
-/* ---------- Segmented ---------- */
 .seg button {
   -webkit-tap-highlight-color: transparent;
   min-width: 0;
@@ -1011,8 +931,6 @@ html {
 .seg button:active:not([aria-pressed="true"]) {
   color: var(--label);
 }
-
-/* ---------- Floating tab bar ---------- */
 :root .tab {
   -webkit-tap-highlight-color: transparent;
   transition: color var(--dur-short) var(--ease-out);
@@ -1050,8 +968,6 @@ html {
   background: var(--red-fill);
   color: #fff;
 }
-
-/* ---------- Side rail (tablets, desktop) ---------- */
 @media (min-width: 768px) and (min-height: 500px) {
   :root .tabbar {
     background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
@@ -1089,8 +1005,6 @@ html {
     border-radius: var(--r-sm);
   }
 }
-
-/* ---------- Sheets ---------- */
 .sheet-head h3 {
   min-width: 0;
   overflow: hidden;
@@ -1098,8 +1012,6 @@ html {
   white-space: nowrap;
   text-align: center;
 }
-
-/* ---------- Loading, empty, error ---------- */
 .sk-row {
   min-height: var(--row-min);
   gap: 13px;
@@ -1125,7 +1037,6 @@ html {
 .sk-block {
   border-radius: var(--r-xl);
 }
-/* Text-sized placeholder: keeps the line box of the text it stands in for, so swapping in real data doesn't shift the page. */
 .sk-inline {
   display: inline-block;
   vertical-align: middle;
@@ -1192,7 +1103,6 @@ html {
 .inline-state .btn {
   flex: none;
 }
-/* InlineError parts: an icon tile, a short title and one line of detail, toned by error kind. */
 .inline-state-ic {
   flex: none;
   display: grid;
@@ -1246,7 +1156,6 @@ html {
   min-height: var(--target-min, 44px);
   padding-inline: 14px;
 }
-/* On its own (not inside a grouped list) it reads as a small card. */
 :not(.list) > .inline-state {
   border-radius: var(--r-lg);
   background: var(--bg-elevated);
@@ -1260,19 +1169,13 @@ html {
     margin-left: calc(var(--icon-tile, 30px) + 12px);
   }
 }
-
-/* ---------- Focus ---------- */
 :focus:not(:focus-visible) {
   outline: none;
 }
-
-/* ---------- Long lists: skip rendering rows that are far off screen ---------- */
 .page .section > .list:has(> :nth-child(24)) > :is(.row, .swipe-row) {
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
 }
-
-/* ---------- Lite mode: no backdrop filters anywhere ---------- */
 :root[data-perf="lite"] *,
 :root[data-perf="lite"] *::before,
 :root[data-perf="lite"] *::after {
@@ -1282,9 +1185,6 @@ html {
 :root[data-perf="lite"] :is(.btn, .circle-btn.accent, .fab) {
   box-shadow: none !important;
 }
-
-/* ---------- Inline links in a row's trailing value (phone, email) ---------- */
-/* The text is short, so give it a full-height tap target without moving it. */
 .row .end a[href] {
   display: inline-flex;
   align-items: center;
@@ -1297,8 +1197,6 @@ html {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-
-/* ---------- Very narrow screens (280px): date fields drop under their label ---------- */
 @media (max-width: 340px) {
   .field:has(.date-pill) {
     flex-wrap: wrap;
@@ -1316,10 +1214,6 @@ html {
     max-width: 100%;
   }
 }
-
-/* ---------- Touch targets ----------
-   Compact controls keep their visual size, but an invisible ::after grows the hit area to
-   at least --target-min (44px) in each direction. Elements larger than that are unaffected. */
 :root
   :is(
     .seg button,
@@ -1370,10 +1264,6 @@ html {
   background: none;
   pointer-events: auto;
 }
-
-/* Switches (63×28): the whole Toggle row is a label and already toggles, but the checkbox itself kept its
-   native ~13px box, so aiming at the switch could miss it and audits reported a tiny target. The invisible
-   input now covers the switch and reaches --target-min tall, centred on it. */
 :root .switch input {
   inset: auto;
   top: 50%;
@@ -1384,21 +1274,123 @@ html {
   -webkit-appearance: none;
   appearance: none;
 }
-
-/* The skip link only appears on keyboard focus; give it a full-size target then. */
 :root .skip-link {
   min-height: var(--target-min);
   display: inline-flex;
   align-items: center;
 }
-
-/* An action inside a warning note takes the note's tone instead of stacking an accent tint on it. */
 :root .state-note.warn .btn.tinted {
   background: color-mix(in srgb, var(--orange-text) 14%, transparent);
   color: var(--orange-text);
 }
-
-/* Route placeholder: when a screen is waiting for the connection, say so above the skeleton. */
 .route-fallback-note {
   margin: 4px var(--gap) 14px;
+}
+.pay-amounts {
+  display: block;
+}
+.pay-amount-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+  gap: 8px;
+}
+.pay-amount-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+  color: var(--label);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition:
+    background-color 0.2s var(--press-in),
+    box-shadow 0.2s var(--press-in),
+    transform 0.2s var(--spring-snappy);
+}
+.pay-amount-opt:active {
+  transform: scale(0.97);
+}
+.pay-amount-opt:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent-fill),
+    var(--focus-ring);
+}
+.pay-amount-opt.on {
+  background: var(--selected-fill);
+  box-shadow: inset 0 0 0 1.5px var(--accent-fill);
+}
+.pay-amount-opt .pa-k {
+  max-width: 100%;
+  font-size: var(--fs-foot);
+  font-weight: 500;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pay-amount-opt.on .pa-k {
+  color: var(--accent);
+}
+.pay-amount-opt .pa-v {
+  max-width: 100%;
+  font-size: var(--fs-headline);
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pay-amount-left {
+  margin: 10px 2px 0;
+  font-size: var(--fs-foot);
+  line-height: 1.4;
+  color: var(--label-2);
+}
+.pay-amount-left.is-error {
+  color: var(--red-text);
+  font-weight: 500;
+}
+.chips.pay-purpose {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+.chips.pay-purpose .chip:not([aria-pressed="true"]) {
+  background: var(--fill-3);
+}
+.pay-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.pay-qr-k {
+  margin-bottom: 8px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.pay-qr-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  margin-bottom: -8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media print {
+  .pay-qr-k {
+    color: #000;
+  }
 }

@@ -15,7 +15,6 @@ import "./styles/system/components.css";
 import "./styles/system/motion.css";
 import "./styles/system/settings.css";
 
-// Screens restore their own scroll position (see Page in components/kit.tsx).
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 applyPerf();

@@ -18,6 +18,7 @@ import {
   recurringExpenses,
   requestComments,
   collectionNotes,
+  unitReceipts,
   settlementDeductions,
   settlements,
   tenancies,
@@ -62,7 +63,8 @@ type TableKey =
   | "automations"
   | "tenancyAddons"
   | "tenancyCredits"
-  | "collectionNotes";
+  | "collectionNotes"
+  | "unitReceipts";
 type Ref = "owner" | "person" | "clear" | "photo" | "photos" | { to: TableKey; optional?: boolean };
 
 const SPECS: Record<TableKey, { table: PgTable; refs: Record<string, Ref> }> = {
@@ -200,6 +202,16 @@ const SPECS: Record<TableKey, { table: PgTable; refs: Record<string, Ref> }> = {
       ownerId: "owner",
       chargeId: { to: "charges" },
       createdBy: "person",
+    },
+  },
+  unitReceipts: {
+    table: unitReceipts,
+    refs: {
+      ownerId: "owner",
+      unitId: { to: "units" },
+      tenancyId: { to: "tenancies", optional: true },
+      recordedBy: "person",
+      voidedBy: "person",
     },
   },
 };
