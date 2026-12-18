@@ -33,7 +33,8 @@ api.get("/health", async (c) => {
     await db.run(sql`select 1`);
     return c.json({ ok: true, db: true, version: APP_VERSION });
   } catch (e) {
-    console.error("health: database check failed", e);
+    const cause = (e as { cause?: unknown }).cause;
+    console.error("health: database check failed", String(cause), (cause as { code?: string } | undefined)?.code);
     return c.json({ ok: false, db: false, version: APP_VERSION }, 503);
   }
 });
