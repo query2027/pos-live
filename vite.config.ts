@@ -53,7 +53,7 @@ export default defineConfig({
         start_url: "/?source=pwa",
         scope: "/",
         display: "standalone",
-        display_override: ["window-controls-overlay", "standalone"],
+        display_override: ["window-controls-overlay", "fullscreen", "standalone"],
         orientation: "any",
         background_color: "#f3f4f8",
         theme_color: "#f3f4f8",

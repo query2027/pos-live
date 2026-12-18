@@ -2167,10 +2167,13 @@ body:has(.sheet-root) {
 
 .skip-link {
   position: fixed;
-  top: calc(var(--safe-t) + 8px);
+  top: 0;
   left: 50%;
   z-index: 1000;
-  transform: translate(-50%, -160%);
+  /* Parked well above the screen, clear of any cutout inset and its own shadow, so it never peeks in on full-screen phones. */
+  transform: translate(-50%, calc(-100% - var(--safe-t) - 48px));
+  opacity: 0;
+  pointer-events: none;
   padding: 10px 18px;
   border-radius: var(--r-pill);
   background: var(--accent-fill);
@@ -2178,11 +2181,15 @@ body:has(.sheet-root) {
   font-weight: 600;
   font-size: 15px;
   box-shadow: var(--glass-shadow);
-  transition: transform 0.2s var(--ease);
+  transition:
+    transform 0.2s var(--ease),
+    opacity 0.2s var(--ease);
 }
 .skip-link:focus,
 .skip-link:focus-visible {
-  transform: translate(-50%, 0);
+  transform: translate(-50%, calc(var(--safe-t) + 8px));
+  opacity: 1;
+  pointer-events: auto;
   outline-offset: 3px;
 }
 .display-group {

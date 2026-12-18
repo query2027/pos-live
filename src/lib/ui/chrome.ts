@@ -60,7 +60,10 @@ function syncSystemBars() {
 
 export type ImmersivePref = "auto" | "on" | "off";
 const KEY = "pos.immersive";
-export const immersiveSupported = () => typeof document !== "undefined" && !!document.documentElement.requestFullscreen && /Android/i.test(navigator.userAgent);
+const isFullscreenApp = () => typeof matchMedia !== "undefined" && matchMedia("(display-mode: fullscreen)").matches;
+// The installed app already launches full screen (see the manifest), so the browser's Fullscreen API, and its "exit full screen" toast, is not needed.
+export const immersiveSupported = () =>
+  typeof document !== "undefined" && !!document.documentElement.requestFullscreen && /Android/i.test(navigator.userAgent) && !isFullscreenApp();
 
 const isStandalone = () =>
   typeof matchMedia !== "undefined" &&

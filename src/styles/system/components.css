@@ -87,6 +87,20 @@ body {
 .navbar {
   padding-bottom: 8px;
 }
+/* No frosted glass in the header: solid buttons and a plain fade from the page colour. */
+.navbar {
+  --mat-chrome: var(--mat-chrome-solid);
+  --glass-bg: var(--mat-chrome-solid);
+  --lg-fill: var(--mat-chrome-solid);
+  --mat-blur: none;
+  --blur: none;
+  --lg-blur: none;
+}
+.navbar::after {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
+}
 :root .circle-btn {
   width: 42px;
   height: 42px;
