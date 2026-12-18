@@ -1,0 +1,73 @@
+{
+  "name": "pos",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "pOS, the property operating system: rent, tenants, UPI payments, repairs and receipts for property owners, staff and tenants in India. Runs on Cloudflare Pages with Supabase.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "vite build && wrangler pages dev --port 8787",
+    "prebuild": "test -f node_modules/vite/package.json || npm ci --include=dev --no-audit --no-fund",
+    "build": "vite build",
+    "start": "node server/node/index.ts",
+    "start:migrate": "node server/node/index.ts --migrate",
+    "package:termux": "vite build && node scripts/package-termux.mjs",
+    "preview": "vite build && wrangler pages dev --port 8787",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:unit": "node --test \"tests/unit/*.test.ts\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "drizzle-kit generate --config drizzle/drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle/drizzle.config.ts",
+    "deploy": "vite build && wrangler pages deploy",
+    "deploy:cron": "wrangler deploy -c cron/wrangler.jsonc",
+    "cf:typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "drizzle-orm": "1.0.0-rc.6",
+    "hono": "^5.0.3",
+    "pdf-lib": "^1.17.1",
+    "postgres": "^4.3.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "1.0.0-rc.6",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-window": "^7.4.1",
+    "wrangler": "^4.175.0"
+  },
+  "prettier": {
+    "printWidth": 160,
+    "trailingComma": "all"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.5"
+    }
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "workerd": true
+  }
+}

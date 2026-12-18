@@ -1,0 +1,478 @@
+/*
+ * pOS design system: motion.
+ *
+ * One choreography for the whole app. Rules of thumb:
+ *  - Only transform and opacity animate (compositor-only, no filter/clip-path/blur).
+ *  - Navigation uses --spring-snappy, large surfaces --spring-smooth,
+ *    small confirmations --spring-bouncy.
+ *  - Lite mode keeps opacity only; Reduce Motion becomes a short crossfade.
+ */
+
+/* ---------- Ambient background: static halo, no animation. ---------- */
+body::before {
+  inset: 0;
+  background:
+    radial-gradient(120vmax 70vmax at 0% -10%, var(--halo-a), transparent 60%), radial-gradient(90vmax 60vmax at 110% 0%, var(--halo-b), transparent 62%);
+  animation: none !important;
+  transform: none;
+}
+:root[data-perf="lite"] body::before {
+  background: radial-gradient(120vmax 60vmax at 0% -10%, var(--halo-a), transparent 60%);
+}
+
+/* ---------- Page transitions ---------- */
+.page[data-enter] {
+  animation-fill-mode: backwards;
+}
+.page[data-enter="push"] {
+  animation: pos-push 0.46s var(--spring-snappy) backwards;
+}
+.page[data-enter="back"] {
+  animation: pos-back 0.4s var(--spring-snappy) backwards;
+}
+.page[data-enter="tab-next"] {
+  animation: pos-tab-next 0.34s var(--spring-snappy) backwards;
+}
+.page[data-enter="tab-prev"] {
+  animation: pos-tab-prev 0.34s var(--spring-snappy) backwards;
+}
+.page[data-enter="swiped"] {
+  animation: pos-settle 0.2s var(--ease-out) backwards;
+}
+.page[data-enter="fade"] {
+  animation: pos-fade 0.32s var(--spring-smooth) backwards;
+}
+@keyframes pos-push {
+  from {
+    transform: translate3d(22%, 0, 0);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes pos-back {
+  from {
+    transform: translate3d(-12%, 0, 0);
+    opacity: 0.2;
+  }
+}
+@keyframes pos-tab-next {
+  from {
+    transform: translate3d(18px, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes pos-tab-prev {
+  from {
+    transform: translate3d(-18px, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes pos-settle {
+  from {
+    opacity: 0.6;
+  }
+}
+@keyframes pos-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+/* Content choreography: on push and first paint, sections arrive in a short cascade. */
+:root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :is(.section, .tiles-wrap, .set-hero, .set-grid) {
+  animation: pos-rise 0.5s var(--spring-smooth) backwards;
+}
+:root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :nth-child(3) {
+  animation-delay: 24ms;
+}
+:root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :nth-child(4) {
+  animation-delay: 48ms;
+}
+:root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :nth-child(5) {
+  animation-delay: 72ms;
+}
+:root:not([data-perf="lite"]) .page:is([data-enter="push"], [data-enter="fade"]) > :nth-child(n + 6) {
+  animation-delay: 96ms;
+}
+@keyframes pos-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+/* Side rail layouts: navigation moves vertically, pushes are a short glide. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .page[data-enter="push"] {
+    animation-name: pos-push-wide;
+  }
+  .page[data-enter="back"] {
+    animation-name: pos-back-wide;
+  }
+  .page[data-enter="tab-next"] {
+    animation-name: pos-tab-down;
+  }
+  .page[data-enter="tab-prev"] {
+    animation-name: pos-tab-up;
+  }
+  @keyframes pos-push-wide {
+    from {
+      transform: translate3d(40px, 0, 0);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-back-wide {
+    from {
+      transform: translate3d(-24px, 0, 0);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-tab-down {
+    from {
+      transform: translate3d(0, 14px, 0);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-tab-up {
+    from {
+      transform: translate3d(0, -14px, 0);
+      opacity: 0;
+    }
+  }
+}
+
+:root[data-perf="lite"] .page[data-enter]:not([data-enter^="switch-"]) {
+  animation: pos-opacity 0.18s var(--ease-out) backwards;
+}
+@keyframes pos-opacity {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Scroll-linked navigation bar ---------- */
+/* The bar gains its material and compact title as the large title scrolls away. */
+.navbar::before {
+  background: var(--mat-chrome);
+  -webkit-backdrop-filter: var(--mat-blur);
+  backdrop-filter: var(--mat-blur);
+  border-bottom: 0.5px solid var(--separator);
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+:root[data-scrolled="1"] .navbar::before,
+:root[data-scrolled="1"] .nav-title {
+  opacity: 1;
+  visibility: visible;
+}
+.nav-title {
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-med) var(--spring-snappy);
+}
+@supports (animation-timeline: scroll()) {
+  .navbar::before {
+    transition: none;
+    animation: pos-material linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 4px 48px;
+  }
+  @keyframes pos-material {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .nav-title {
+    transition: none;
+    animation: pos-title-in linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 30px 62px;
+  }
+  @keyframes pos-title-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  :root:not([data-perf="lite"]) .large-title {
+    animation: pos-large-out linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 72px;
+  }
+  :root:not([data-perf="lite"]) .large-title h1 {
+    animation: none;
+  }
+  @keyframes pos-large-out {
+    to {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0) scale(0.97);
+    }
+  }
+}
+.large-title {
+  transform-origin: 0 100%;
+}
+
+/* ---------- Sheets ---------- */
+.sheet {
+  animation: pos-sheet-up 0.52s var(--spring-smooth) both;
+}
+.sheet.closing {
+  animation: pos-sheet-down 0.26s var(--ease-in) both;
+}
+.sheet-root > .scrim {
+  animation: pos-opacity 0.3s var(--ease-out) both;
+}
+.sheet-root.closing > .scrim {
+  animation: pos-scrim-out 0.26s var(--ease-in) both;
+}
+@keyframes pos-sheet-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes pos-sheet-down {
+  to {
+    transform: translate3d(0, 104%, 0);
+  }
+}
+@keyframes pos-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+/* Sheet content settles a beat after the panel. */
+:root:not([data-perf="lite"]) .sheet:not(.closing) .sheet-body > * {
+  animation: pos-rise 0.5s var(--spring-smooth) 60ms backwards;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .sheet:not(.closing) {
+    animation: pos-dialog-in 0.42s var(--spring-snappy) both;
+  }
+  .sheet.closing {
+    animation: pos-dialog-out 0.2s var(--ease-in) both;
+  }
+  @keyframes pos-dialog-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.96);
+    }
+  }
+  @keyframes pos-dialog-out {
+    to {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0) scale(0.97);
+    }
+  }
+}
+
+/* ---------- Toasts ---------- */
+.toast {
+  animation: pos-toast-in 0.5s var(--spring-bouncy) both;
+}
+.toast.out {
+  animation: pos-toast-out 0.24s var(--ease-in) both;
+}
+@keyframes pos-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(0.9);
+  }
+}
+@keyframes pos-toast-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.96);
+  }
+}
+
+/* ---------- Tab bar lens: travels on a spring and stretches in flight ---------- */
+.tab-lens {
+  transition:
+    transform 0.5s var(--spring-bouncy),
+    opacity var(--dur-short) var(--ease-out);
+}
+:root:not([data-perf="lite"]) .tab-lens[data-move="a"] {
+  animation: pos-lens-a 0.46s var(--spring-smooth);
+}
+:root:not([data-perf="lite"]) .tab-lens[data-move="b"] {
+  animation: pos-lens-b 0.46s var(--spring-smooth);
+}
+@keyframes pos-lens-a {
+  30% {
+    scale: 1.16 0.92;
+  }
+}
+@keyframes pos-lens-b {
+  30% {
+    scale: 1.16 0.92;
+  }
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  @keyframes pos-lens-a {
+    30% {
+      scale: 0.98 1.12;
+    }
+  }
+  @keyframes pos-lens-b {
+    30% {
+      scale: 0.98 1.12;
+    }
+  }
+}
+.tab[aria-current="page"] svg {
+  animation: pos-icon-pop 0.46s var(--spring-bouncy);
+}
+@keyframes pos-icon-pop {
+  0% {
+    transform: scale(0.84);
+  }
+}
+.tab .badge,
+.bell-badge {
+  animation: pos-pop 0.44s var(--spring-bouncy) both;
+}
+@keyframes pos-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---------- Press feedback: one scale per element class ---------- */
+:is(.btn, .circle-btn, .pill-btn, .chip, .mini-btn, .tab-orb, .menu-picker, .set-tile, .set-chip, .theme-swatch) {
+  transition:
+    transform 0.38s var(--spring-bouncy),
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+:is(.btn, .pill-btn, .set-tile, .theme-swatch):active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--press-in);
+}
+:is(.circle-btn, .chip, .mini-btn, .tab-orb, .set-chip):active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--press-in);
+}
+:is(button.row, a.row, .row.tap) {
+  transition: background-color 0.32s var(--ease-out);
+}
+:is(button.row, a.row, .row.tap):active {
+  transition-duration: 0s;
+}
+
+/* Expanding panels (details/summary) open on a spring. */
+details.disclose > :not(summary) {
+  animation: pos-rise 0.4s var(--spring-smooth) backwards;
+}
+
+/* Skeleton shimmer: a single moving highlight, paused in lite mode. */
+.sk {
+  background: linear-gradient(100deg, var(--fill-3) 30%, color-mix(in srgb, var(--fill-3) 40%, var(--bg-elevated)) 50%, var(--fill-3) 70%) 0 0 / 300% 100%;
+  animation: pos-shimmer 1.6s var(--ease-in-out) infinite;
+}
+@keyframes pos-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+:root[data-perf="lite"] .sk {
+  animation: none;
+}
+
+/* Success states draw their check mark. */
+.state-check path {
+  stroke-dasharray: 30;
+  animation: pos-draw 0.5s var(--ease-out) 0.12s backwards;
+}
+@keyframes pos-draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+
+/* ---------- Reduce Motion: crossfades only ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .page[data-enter],
+  .page[data-enter] > *,
+  .sheet,
+  .sheet.closing,
+  .sheet .sheet-body > *,
+  .toast,
+  .toast.out {
+    animation-name: pos-opacity !important;
+    animation-duration: 0.16s !important;
+    animation-delay: 0s !important;
+  }
+  .sheet.closing,
+  .toast.out {
+    animation-name: pos-scrim-out !important;
+  }
+  .sk {
+    animation: none;
+  }
+  .tab-lens,
+  :is(.btn, .circle-btn, .chip, .set-tile) {
+    transition-duration: 0.01ms !important;
+  }
+}
+:root[data-motion="reduce"] .large-title,
+:root[data-motion="reduce"] .nav-title {
+  animation: none !important;
+}
+
+/* ---------- Loading → loaded ---------- */
+/* Route placeholders stay invisible for a beat, so fast loads never flash a skeleton. */
+.route-fallback {
+  animation: pos-opacity 0.24s var(--ease-out) 140ms backwards;
+}
+/* Content that replaces a placeholder fades in instead of snapping. */
+.section > :is(.list, .card, .empty, .ic-stack) {
+  animation: pos-opacity 0.26s var(--ease-out) backwards;
+}
+
+/* ---------- Theme changes crossfade (View Transitions, where supported) ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-out);
+}
+
+/* ---------- Success marks ---------- */
+.done-mark {
+  animation: pos-pop 0.46s var(--spring-bouncy) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section > :is(.list, .card, .empty, .ic-stack),
+  .route-fallback {
+    animation-duration: 0.16s !important;
+    animation-delay: 0s !important;
+  }
+  .done-mark {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+}
+:root[data-motion="reduce"] .route-fallback {
+  animation: none !important;
+}

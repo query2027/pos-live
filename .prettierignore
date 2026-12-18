@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+.wrangler/
+package-lock.json
+drizzle/**/snapshot.json
+drizzle/**/migration.sql
+public/icons/
+public/img/
+release/
+data/

@@ -1,0 +1,239 @@
+.welcome-hero {
+  text-align: center;
+  padding: 8px 0 26px;
+}
+.welcome-hero .welcome-art {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  margin: -12px auto 4px;
+  animation: welcome-float 0.9s var(--spring) both;
+}
+.welcome-hero .app-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 22.5%;
+  margin: -30px auto 14px;
+  display: block;
+  position: relative;
+  box-shadow: var(--app-icon-shadow);
+}
+@keyframes welcome-float {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-hero .welcome-art {
+    animation: none;
+  }
+}
+@media (max-height: 700px) {
+  .welcome-hero .welcome-art {
+    width: min(100%, 300px);
+  }
+}
+.welcome-hero h1 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 48px;
+}
+.welcome-hero p {
+  margin: 8px auto 0;
+  max-width: 320px;
+}
+.perks {
+  display: grid;
+  gap: 14px;
+  margin: 0 4px 26px;
+}
+.perk {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.perk .icon-sq {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-xs);
+}
+.perk .icon-sq svg {
+  width: 21px;
+  height: 21px;
+}
+.perk b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.perk div > span {
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--label-2);
+}
+.notice {
+  margin-bottom: 14px;
+}
+.legal {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--label-2);
+}
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+  width: 100%;
+  text-align: left;
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.2s;
+}
+.choice:active {
+  transform: scale(0.98);
+}
+.choice[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--card-shadow);
+}
+.choice .grow {
+  flex: 1;
+}
+.choice b {
+  display: block;
+  font-size: 16px;
+}
+.choice .grow > span {
+  font-size: 14px;
+  color: var(--label-2);
+  line-height: 19px;
+}
+.radio {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--label-3);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.choice[aria-pressed="true"] .radio {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-tint);
+}
+.radio svg {
+  width: 14px;
+  height: 14px;
+}
+
+.legal-inline {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.legal-inline a {
+  color: var(--label-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.welcome-form-title {
+  margin: 0 0 14px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+@media (max-width: 639px) {
+  .welcome-home {
+    display: flex;
+    flex-direction: column;
+  }
+  .welcome-home .welcome-intro,
+  .welcome-home .welcome-form {
+    display: contents;
+  }
+  .welcome-home .welcome-hero {
+    order: 0;
+    padding-bottom: 22px;
+  }
+  .welcome-home .welcome-hero .welcome-art {
+    width: min(74%, 290px);
+    margin-top: -18px;
+  }
+  .welcome-home .welcome-hero h1 {
+    font-size: 38px;
+    line-height: 42px;
+  }
+  .welcome-home .welcome-form-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .welcome-home .welcome-form > * {
+    order: 1;
+  }
+  .welcome-home .perks {
+    order: 2;
+    margin-top: 34px;
+    margin-bottom: 4px;
+  }
+  .welcome-home .welcome-form > .legal-inline {
+    order: 3;
+    margin-top: 12px;
+  }
+}
+
+.welcome-hero p,
+.legal {
+  text-wrap: balance;
+}
+.perk div > span,
+.choice .grow > span {
+  text-wrap: pretty;
+}
+.onb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.onb-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 22.5%;
+  flex: none;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ios-blue) 24%, transparent);
+}
+.onb-switch {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent);
+}
