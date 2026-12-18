@@ -80,6 +80,7 @@ export default function Statements() {
       <Page title={title} back tabs={false} grouped>
         <Empty
           icon="receipt"
+          art="receipts"
           title="Nothing to put on a statement yet"
           text={
             owner
@@ -138,7 +139,7 @@ export default function Statements() {
       {path && tenancy ? (
         <Preview key={path} path={path} owner={owner} />
       ) : (
-        <Empty icon="calendar" title="No months yet" text="This tenancy has no rent on record yet." />
+        <Empty icon="calendar" art="history" title="No months yet" text="This tenancy has no rent on record yet." />
       )}
     </Page>
   );

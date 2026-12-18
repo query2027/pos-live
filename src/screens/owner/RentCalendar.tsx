@@ -136,6 +136,7 @@ export default function RentCalendar() {
       ) : !data.rows.length ? (
         <Empty
           icon="calendar"
+          art="calendar"
           title="Nothing on the calendar yet"
           text="Add a tenant with a monthly rent and due day, and each month's due dates and promises show up here."
           action={

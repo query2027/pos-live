@@ -89,6 +89,7 @@ export default function Tenants() {
       ) : !data.length ? (
         <Empty
           icon="people"
+          art="tenants"
           title="No tenants yet"
           text="Add a tenant to a unit with their rent and due day. Their monthly charges start right away."
           action={
@@ -98,7 +99,7 @@ export default function Tenants() {
           }
         />
       ) : !active.length && !past.length ? (
-        <Empty icon="search" title="No matches" text={tx("No tenant matches “{q}”.", { q })} />
+        <Empty icon="search" art="search" title="No matches" text={tx("No tenant matches “{q}”.", { q })} />
       ) : (
         <>
           {active.length > 0 && (

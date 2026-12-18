@@ -113,6 +113,7 @@ export default function Invites() {
           {!data.invites.length && !data.people.length ? (
             <Empty
               icon="userPlus"
+              art="invites"
               title="Invite your tenants and staff"
               text="Each person gets a link and a 6-digit PIN. Tenants see only their own rent and requests. Staff handle requests and expenses."
               action={

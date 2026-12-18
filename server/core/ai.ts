@@ -3,13 +3,21 @@ import { toBase64 } from "./storage.ts";
 
 export const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
 export const CLOUDFLARE_DEFAULT_MODEL = "google-ai-studio/gemini-2.5-flash";
+export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+export const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
+export const GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
+
+const GROQ_TEXT_ONLY = /^openai\/gpt-oss/i;
+const GROQ_QWEN = /^qwen\//i;
+const REASONING_HEADROOM = 1024;
+const MAX_RATE_WAIT_MS = 5_000;
 
 const TIMEOUT_MS = () => {
   const n = Number(env("AI_TIMEOUT_MS"));
   return Number.isFinite(n) && n >= 2_000 ? n : 15_000;
 };
 
-type AiGateway = "custom" | "cloudflare";
+type AiGateway = "custom" | "cloudflare" | "groq";
 
 interface AiEndpoint {
   gateway: AiGateway;
@@ -17,16 +25,33 @@ interface AiEndpoint {
   headers: Record<string, string>;
 }
 
+const isGroqUrl = (base: string) => {
+  try {
+    return new URL(base).hostname === "api.groq.com";
+  } catch {
+    return false;
+  }
+};
+
 export function resolveEndpoint(): AiEndpoint | null {
   const json = { "content-type": "application/json" };
   const base = env("AI_BASE_URL");
   if (base) {
-    const key = env("AI_API_KEY");
+    const groq = isGroqUrl(base);
+    const key = env("AI_API_KEY") ?? (groq ? env("GROQ_API_KEY") : undefined);
     if (!key) return null;
     return {
-      gateway: "custom",
+      gateway: groq ? "groq" : "custom",
       url: `${base.replace(/\/+$/, "")}/chat/completions`,
       headers: { ...json, authorization: `Bearer ${key}` },
+    };
+  }
+  const groqKey = env("GROQ_API_KEY");
+  if (groqKey) {
+    return {
+      gateway: "groq",
+      url: `${GROQ_BASE_URL}/chat/completions`,
+      headers: { ...json, authorization: `Bearer ${groqKey}` },
     };
   }
   const account = env("CF_ACCOUNT_ID");
@@ -49,23 +74,50 @@ export function resolveEndpoint(): AiEndpoint | null {
 }
 
 export function defaultModel(): string {
-  return resolveEndpoint()?.gateway === "cloudflare" ? CLOUDFLARE_DEFAULT_MODEL : DEFAULT_VISION_MODEL;
+  const gateway = resolveEndpoint()?.gateway;
+  if (gateway === "groq") return GROQ_VISION_MODEL;
+  return gateway === "cloudflare" ? CLOUDFLARE_DEFAULT_MODEL : DEFAULT_VISION_MODEL;
+}
+
+export function defaultTextModel(): string {
+  return resolveEndpoint()?.gateway === "groq" ? GROQ_TEXT_MODEL : defaultModel();
+}
+
+export function visionModel(model: string): string {
+  return resolveEndpoint()?.gateway === "groq" && GROQ_TEXT_ONLY.test(model) ? GROQ_VISION_MODEL : model;
 }
 
 export function aiConfigured(): boolean {
   return !!resolveEndpoint() && env("AI") !== "off";
 }
 
-function reasoningOff(): boolean {
+function reasoningOff(gateway: AiGateway | undefined): boolean {
   const v = env("AI_REASONING")?.toLowerCase();
   if (v === "off") return true;
   if (v === "on") return false;
-  return resolveEndpoint()?.gateway !== "custom";
+  return gateway !== "custom";
 }
 
-export function reasoningField(gateway: AiGateway | undefined): Record<string, unknown> {
-  if (!reasoningOff()) return {};
+export function reasoningField(gateway: AiGateway | undefined, model = ""): Record<string, unknown> {
+  if (gateway === "groq") {
+    const off = reasoningOff(gateway);
+    if (GROQ_TEXT_ONLY.test(model)) return { include_reasoning: false, ...(off ? { reasoning_effort: "low" } : {}) };
+    if (GROQ_QWEN.test(model) && off) return { reasoning_effort: "none" };
+    return {};
+  }
+  if (!reasoningOff(gateway)) return {};
   return gateway === "cloudflare" ? { reasoning_effort: "none" } : { reasoning: { enabled: false } };
+}
+
+export function tokenBudget(gateway: AiGateway | undefined, model: string, maxTokens: number): number {
+  return gateway === "groq" && GROQ_TEXT_ONLY.test(model) ? maxTokens + REASONING_HEADROOM : maxTokens;
+}
+
+function retryAfterMs(res: Response): number | null {
+  const v = res.headers.get("retry-after");
+  if (!v) return null;
+  const s = Number(v);
+  return Number.isFinite(s) && s >= 0 ? s * 1000 : null;
 }
 
 function contentText(content: unknown): string | null {
@@ -110,8 +162,9 @@ async function readStream(res: Response, onText: (soFar: string) => void): Promi
 
 async function chat(body: Record<string, unknown>, onText?: (soFar: string) => void): Promise<string | null> {
   const ep = resolveEndpoint();
-  if (!ep) throw new Error("AI isn't configured (CF_AI_GATEWAY or AI_BASE_URL)");
+  if (!ep) throw new Error("AI isn't configured (GROQ_API_KEY, CF_AI_GATEWAY or AI_BASE_URL)");
   const ctrl = new AbortController();
+  const started = Date.now();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS());
   const send = (b: Record<string, unknown>) =>
     fetch(ep.url, {
@@ -121,18 +174,29 @@ async function chat(body: Record<string, unknown>, onText?: (soFar: string) => v
       signal: ctrl.signal,
     });
   try {
-    const off = reasoningField(ep.gateway);
+    const model = typeof body.model === "string" ? body.model : "";
+    const off = reasoningField(ep.gateway, model);
     const full = {
       ...body,
+      ...(typeof body.max_tokens === "number" ? { max_tokens: tokenBudget(ep.gateway, model, body.max_tokens) } : {}),
       ...(onText ? { stream: true } : {}),
       ...off,
     };
-    let res = await send(full);
+    let sent: Record<string, unknown> = full;
+    let res = await send(sent);
     if (res.status === 400 && Object.keys(off).length) {
-      const rest: Record<string, unknown> = { ...full };
-      for (const k of Object.keys(off)) delete rest[k];
+      sent = { ...full };
+      for (const k of Object.keys(off)) delete sent[k];
       await res.body?.cancel().catch(() => {});
-      res = await send(rest);
+      res = await send(sent);
+    }
+    if (res.status === 429) {
+      const wait = retryAfterMs(res);
+      if (wait !== null && wait <= MAX_RATE_WAIT_MS && Date.now() - started + wait < TIMEOUT_MS() - 2_000) {
+        await res.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, wait));
+        res = await send(sent);
+      }
     }
     if (!res.ok) throw new Error(`AI request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
     if (onText && (res.headers.get("content-type") ?? "").includes("event-stream")) return await readStream(res, onText);
@@ -196,7 +260,7 @@ interface VisionCall {
 export async function runVision({ model, prompt, bytes, mimeType, schema, maxTokens, onText }: VisionCall): Promise<unknown> {
   const text = await chat(
     {
-      model,
+      model: visionModel(model),
       messages: [
         {
           role: "user",
@@ -238,7 +302,7 @@ export async function runText({ system, prompt, maxTokens, temperature = 0 }: Te
   if (!assistantAiEnabled()) return null;
   try {
     const text = await chat({
-      model: env("ASSISTANT_AI_MODEL") ?? env("AI_MODEL") ?? defaultModel(),
+      model: env("ASSISTANT_AI_MODEL") ?? env("AI_MODEL") ?? defaultTextModel(),
       messages: [
         { role: "system", content: system },
         { role: "user", content: prompt },

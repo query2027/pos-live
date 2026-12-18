@@ -213,6 +213,14 @@ img {
   min-height: 100dvh;
   position: relative;
 }
+body:has(.tabbar) .app {
+  overflow-x: clip;
+}
+@media (max-width: 767px) {
+  .app {
+    overflow-x: clip;
+  }
+}
 .page {
   min-height: 100dvh;
   padding: max(calc(var(--safe-t) + 52px), 60px) calc(var(--safe-r)) calc(var(--safe-b) + var(--tabbar-h) + 40px) calc(var(--safe-l));
@@ -1439,6 +1447,42 @@ body:has(.sheet-root) {
   width: 32px;
   height: 32px;
 }
+.empty .em-art {
+  display: block;
+  width: min(240px, 72%);
+  height: auto;
+  margin: -16px auto 8px;
+  user-select: none;
+  pointer-events: none;
+  animation: em-art-in 0.7s var(--spring) both;
+}
+.empty.has-art {
+  padding-top: 28px;
+}
+@keyframes em-art-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty .em-art {
+    animation: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .empty .em-art {
+    filter: brightness(0.92) saturate(0.95);
+  }
+}
+:root[data-theme="dark"] .empty .em-art {
+  filter: brightness(0.92) saturate(0.95);
+}
+@media (max-height: 640px) {
+  .empty .em-art {
+    width: min(180px, 60%);
+  }
+}
 .empty h1,
 .empty h2,
 .empty h3 {
@@ -1795,6 +1839,16 @@ body:has(.sheet-root) {
 .splash .app-icon {
   width: 76px;
   height: 76px;
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .splash .app-icon {
+    animation: splash-icon 0.24s ease-out 0.6s backwards;
+  }
+}
+@keyframes splash-icon {
+  from {
+    opacity: 0;
+  }
 }
 
 .row.toggle-row {
@@ -7569,6 +7623,46 @@ body:has(.tabbar) #root::after {
     margin-left: 0;
   }
 
+  :root .tabbar:has(+ .tab-orb) {
+    --tb-col: calc((var(--tb-w) - var(--tb-pad) * 2) / var(--n, 5));
+    --tb-lift: 7.8px;
+    overflow: clip;
+  }
+  :root .tabbar:has(+ .tab-orb) .tab-list {
+    position: absolute;
+    top: var(--tb-pad);
+    bottom: var(--tb-pad);
+    left: var(--tb-pad);
+    width: calc(var(--tb-w) - var(--tb-pad) * 2);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    translate: 0 0;
+    transition: translate 0.5s var(--spring);
+  }
+  :root .tabbar:has(+ .tab-orb) .tab-lens {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(100% / var(--n, 5));
+  }
+  :root .tabbar:has(+ .tab-orb) .tab > span:not(.badge):not(.vh) {
+    transition: opacity 0.2s ease;
+  }
+  :root .tabbar:has(+ .tab-orb) .tab svg {
+    transition:
+      transform 0.4s var(--spring-snappy),
+      translate 0.5s var(--spring);
+  }
+  :root .tabbar:has(+ .tab-orb) .tab .badge {
+    transition: opacity 0.2s ease;
+  }
+  @media (max-height: 520px) {
+    :root .tabbar:has(+ .tab-orb) {
+      --tb-lift: 0px;
+    }
+  }
+
   :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) {
     translate: none;
     opacity: 1;
@@ -7576,27 +7670,30 @@ body:has(.tabbar) #root::after {
     left: calc(16px + var(--safe-l));
     width: var(--tb-mini);
   }
-  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(.tab[aria-current="page"]) .tab:not([aria-current]) {
-    position: absolute;
-    inset: var(--tb-pad);
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab-list {
+    translate: calc((var(--tb-mini) - var(--tb-pad) * 2 - var(--tb-col)) / 2 - var(--i, 0) * var(--tb-col)) 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab:not([aria-current]) {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    transition:
+      color 0.2s,
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s,
+      transform 0.35s var(--spring);
   }
-  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(.tab[aria-current="page"]) .tab[aria-current] {
-    position: absolute;
-    inset: var(--tb-pad);
-  }
-  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(.tab[aria-current="page"]) .tab[aria-current] > span {
-    font-size: 0;
-  }
-  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(.tab[aria-current="page"]) .tab-lens {
-    transform: none;
-    width: calc(100% - var(--tb-pad) * 2);
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab[aria-current] > span:not(.badge):not(.vh) {
     opacity: 0;
   }
-  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(.tab[aria-current="page"]) .tab .badge {
-    display: none;
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab[aria-current] svg {
+    translate: 0 var(--tb-lift);
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab-lens {
+    opacity: 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab .badge {
+    opacity: 0;
   }
   :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"]) .tab-orb {
     translate: none;
@@ -7607,6 +7704,7 @@ body:has(.tabbar) #root::after {
     transition:
       color 0.2s,
       opacity 0.2s ease,
+      visibility 0s linear 0s,
       transform 0.35s var(--spring);
   }
 
@@ -7616,6 +7714,32 @@ body:has(.tabbar) #root::after {
 
   :root body:has(.fab) .fab {
     right: calc(var(--tb-left) + 2px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduce"]) body:has(.tab-orb) .fab {
+      transition:
+        opacity 0.2s ease,
+        scale 0.38s var(--spring),
+        transform 0.3s var(--spring),
+        translate 0.38s var(--spring),
+        right 0.5s var(--spring),
+        bottom 0.5s var(--spring),
+        padding 0.3s var(--spring),
+        gap 0.3s var(--spring),
+        filter 0.15s ease,
+        box-shadow 0.2s ease,
+        visibility 0s linear 0s;
+    }
+    :root:not([data-motion="reduce"]) body:has(.tab-orb):has(.nav-collect) .fab:not(.shown) {
+      transition:
+        opacity 0.15s ease,
+        scale 0.25s ease,
+        right 0.5s var(--spring),
+        bottom 0.5s var(--spring),
+        padding 0.3s var(--spring),
+        gap 0.3s var(--spring),
+        visibility 0s linear 0.25s;
+    }
   }
   :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"]) .fab {
     translate: none;
@@ -7832,10 +7956,16 @@ body:has(.fab) .fab {
   .switch span::after {
     transition: opacity 0.15s ease;
   }
+  :root .tabbar:has(+ .tab-orb) :is(.tab-list, .tab svg) {
+    transition: none;
+  }
 }
 :root[data-motion="reduce"] .tabbar:has(+ .tab-orb),
 :root[data-motion="reduce"] body:has(.fab) .fab {
   transition: opacity 0.15s ease;
+}
+:root[data-motion="reduce"] .tabbar:has(+ .tab-orb) :is(.tab-list, .tab svg) {
+  transition: none;
 }
 
 @media (min-width: 768px) and (min-height: 500px) {

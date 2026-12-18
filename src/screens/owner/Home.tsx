@@ -119,6 +119,7 @@ export default function OwnerHome() {
           <div className="card setup-card">
             <Empty
               icon="building"
+              art="setup"
               title="Let's set up your rent ledger"
               text="Three short steps and pOS creates each month's rent, reminders and receipts for you."
               action={
@@ -785,7 +786,7 @@ function CollectSheet({
           </div>
         ) : (
           <div className="card">
-            <Empty icon="checkCircle" title="Nothing left to collect" text="Every charge so far is paid or waiting for you to confirm." />
+            <Empty icon="checkCircle" art="quiet" title="Nothing left to collect" text="Every charge so far is paid or waiting for you to confirm." />
           </div>
         )}
       </Section>

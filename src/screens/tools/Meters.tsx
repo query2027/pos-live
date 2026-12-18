@@ -77,7 +77,7 @@ export default function Meters() {
           <ErrorState error={error ?? { message: "Couldn't load meter readings." }} retry={reload} />
         </>
       ) : !data.units.length ? (
-        <Empty icon="gauge" title="No units yet" text="Add properties and units first. Then scan each meter once a month." />
+        <Empty icon="gauge" art="meters" title="No units yet" text="Add properties and units first. Then scan each meter once a month." />
       ) : (
         <>
           <OutboxNote kind="meter" />

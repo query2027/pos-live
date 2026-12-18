@@ -51,9 +51,9 @@ export default function Units() {
       ) : error || !data ? (
         <ErrorState error={error ?? { message: "Couldn't load units." }} retry={reload} />
       ) : !data.properties.length ? (
-        <Empty icon="building" title="No properties yet" text="When the owner adds properties and units, they'll appear here." />
+        <Empty icon="building" art="properties" title="No properties yet" text="When the owner adds properties and units, they'll appear here." />
       ) : !props.length ? (
-        <Empty icon="search" title="No matches" text={tx("Nothing matches “{q}”.", { q })} />
+        <Empty icon="search" art="search" title="No matches" text={tx("Nothing matches “{q}”.", { q })} />
       ) : (
         <>
           {!q.trim() && (

@@ -184,6 +184,7 @@ export default function Rent() {
           ) : !all.length ? (
             <Empty
               icon="rupee"
+              art="rent"
               title="No rent yet"
               text="Add a tenant with a monthly rent and due day. pOS creates one charge per month automatically, without duplicates."
               action={
@@ -419,6 +420,7 @@ export default function Rent() {
                     <div className="card">
                       <Empty
                         icon="checkCircle"
+                        art="quiet"
                         title="Nothing to confirm"
                         text="When a tenant taps “I have paid”, it lands here for you to check against your bank app."
                       />

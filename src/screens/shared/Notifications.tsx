@@ -114,6 +114,7 @@ export default function Notifications() {
       {!items.length ? (
         <Empty
           icon="inbox"
+          art="caught-up"
           title="All caught up"
           text="Payments, requests, lease reminders and settlements show up here. Turn on push in Settings to get them on your phone."
         />

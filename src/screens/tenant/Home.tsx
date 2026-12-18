@@ -109,6 +109,7 @@ export default function TenantHome() {
           <div className="card">
             <Empty
               icon="key"
+              art="waiting"
               title="No active tenancy"
               text={t("{value} hasn't linked a unit to your account yet. Once they do, your rent and due dates appear here.", {
                 value: payee.name || "Your owner",

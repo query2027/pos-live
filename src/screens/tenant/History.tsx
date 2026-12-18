@@ -44,7 +44,7 @@ export default function History() {
       ) : error || !data ? (
         <ErrorState error={error ?? { message: "Couldn't load your history." }} retry={reload} />
       ) : !data.ledger.length ? (
-        <Empty icon="clock" title="No rent history yet" text="Your monthly charges and payments will show up here once your tenancy starts." />
+        <Empty icon="clock" art="history" title="No rent history yet" text="Your monthly charges and payments will show up here once your tenancy starts." />
       ) : (
         <>
           <Section>

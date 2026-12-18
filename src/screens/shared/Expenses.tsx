@@ -107,7 +107,7 @@ export default function Expenses() {
           <ErrorState error={error ?? { message: "Couldn't load expenses." }} retry={reload} />
         </>
       ) : !data.properties.length ? (
-        <Empty icon="building" title="No properties yet" text="Expenses are logged against a property. Add one first." />
+        <Empty icon="building" art="properties" title="No properties yet" text="Expenses are logged against a property. Add one first." />
       ) : (
         <>
           <OutboxNote kind="expense" />
@@ -154,6 +154,7 @@ export default function Expenses() {
           {!rows.length ? (
             <Empty
               icon="wallet"
+              art="expenses"
               title="No expenses yet"
               text={
                 isOwner

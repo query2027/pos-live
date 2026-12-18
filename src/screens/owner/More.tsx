@@ -273,7 +273,7 @@ export default function More() {
             <div className="list icons">{matches.map(line)}</div>
           </Section>
         ) : (
-          <Empty icon="search" title="No matches" text={t("Nothing in More matches “{q}”.", { q })} />
+          <Empty icon="search" art="search" title="No matches" text={t("Nothing in More matches “{q}”.", { q })} />
         )
       ) : (
         <>

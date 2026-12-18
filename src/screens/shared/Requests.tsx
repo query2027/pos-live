@@ -126,6 +126,7 @@ export default function Requests() {
       ) : !rows.length ? (
         <Empty
           icon={tab === "done" ? "checkCircle" : "wrench"}
+          art="requests"
           title={tab === "open" ? t("No open requests") : tab === "in_progress" ? t("Nothing in progress") : t("No finished requests yet")}
           text={
             tab === "open"

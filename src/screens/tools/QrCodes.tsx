@@ -46,7 +46,7 @@ export default function QrCodes() {
   return (
     <Page title={title} back tabs={false} right={print} grouped wide>
       {!data.units.length ? (
-        <Empty icon="qr" title="No units yet" text="Add a property and its units, then print a code for each door or meter board." />
+        <Empty icon="qr" art="qr-codes" title="No units yet" text="Add a property and its units, then print a code for each door or meter board." />
       ) : (
         <>
           <Section className="no-print">

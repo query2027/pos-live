@@ -31,7 +31,7 @@ export default function Lease() {
   if (!data.lease)
     return (
       <Page title="My lease" back tabs={false} grouped>
-        <Empty icon="key" title="No lease yet" text="Your owner hasn't linked a tenancy to your account." />
+        <Empty icon="key" art="lease" title="No lease yet" text="Your owner hasn't linked a tenancy to your account." />
       </Page>
     );
 

@@ -558,13 +558,54 @@ export function RouteFallback({ variant = "home" }: { variant?: "home" | "list" 
   );
 }
 
-export function Empty({ icon, title, text, action, tone }: { icon: IconName; title: string; text: string; action?: ReactNode; tone?: "error" | "offline" }) {
+export type EmptyArt =
+  | "setup"
+  | "properties"
+  | "tenants"
+  | "rent"
+  | "requests"
+  | "caught-up"
+  | "invites"
+  | "waiting"
+  | "search"
+  | "expenses"
+  | "recurring"
+  | "reports"
+  | "meters"
+  | "qr-codes"
+  | "receipts"
+  | "calendar"
+  | "quiet"
+  | "history"
+  | "lease"
+  | "synced"
+  | "link";
+
+export function Empty({
+  icon,
+  art,
+  title,
+  text,
+  action,
+  tone,
+}: {
+  icon: IconName;
+  art?: EmptyArt;
+  title: string;
+  text: string;
+  action?: ReactNode;
+  tone?: "error" | "offline";
+}) {
   const t = useT();
   return (
-    <div className={`empty${tone ? ` is-${tone}` : ""}`} role={tone ? "status" : undefined}>
-      <div className="em-ic" aria-hidden="true">
-        <Icon name={icon} />
-      </div>
+    <div className={`empty${tone ? ` is-${tone}` : ""}${art ? " has-art" : ""}`} role={tone ? "status" : undefined}>
+      {art ? (
+        <img className="em-art" src={`/img/art/${art}.webp`} alt="" aria-hidden="true" width={240} height={180} decoding="async" draggable={false} />
+      ) : (
+        <div className="em-ic" aria-hidden="true">
+          <Icon name={icon} />
+        </div>
+      )}
       <h2>{t(title)}</h2>
       <p>{t(text)}</p>
       {action}

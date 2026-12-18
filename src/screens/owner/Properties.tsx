@@ -51,6 +51,7 @@ export default function Properties() {
       ) : !data.properties.length ? (
         <Empty
           icon="building"
+          art="properties"
           title="No properties yet"
           text="Add a building or house, then its flats, floors or rooms as units."
           action={

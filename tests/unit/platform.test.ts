@@ -12,7 +12,19 @@ import {
   type Actor,
 } from "../../server/core/auth.ts";
 import { setBindings } from "../../server/core/util.ts";
-import { aiConfigured, CLOUDFLARE_DEFAULT_MODEL, DEFAULT_VISION_MODEL, defaultModel, reasoningField, resolveEndpoint } from "../../server/core/ai.ts";
+import {
+  aiConfigured,
+  CLOUDFLARE_DEFAULT_MODEL,
+  DEFAULT_VISION_MODEL,
+  defaultModel,
+  defaultTextModel,
+  GROQ_TEXT_MODEL,
+  GROQ_VISION_MODEL,
+  reasoningField,
+  resolveEndpoint,
+  tokenBudget,
+  visionModel,
+} from "../../server/core/ai.ts";
 import {
   acceptReminder,
   acceptReportAnswer,
@@ -185,6 +197,7 @@ describe("ai-endpoint", () => {
     CF_ACCOUNT_ID: "",
     CF_AI_GATEWAY: "",
     CF_AI_GATEWAY_TOKEN: "",
+    GROQ_API_KEY: "",
     AI_REASONING: "",
     AI: "",
   };
@@ -250,6 +263,55 @@ describe("ai-endpoint", () => {
   test("an AI key alone, without an endpoint, is not configured", () => {
     use({ AI_API_KEY: "k" });
     assert.equal(resolveEndpoint(), null);
+  });
+
+  test("a Groq key alone uses Groq with gpt-oss-120b for text and a vision model for photos", () => {
+    use({ GROQ_API_KEY: "gsk_test" });
+    const ep = resolveEndpoint();
+    assert.equal(ep?.gateway, "groq");
+    assert.equal(ep?.url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(ep?.headers.authorization, "Bearer gsk_test");
+    assert.equal(aiConfigured(), true);
+    assert.equal(defaultTextModel(), GROQ_TEXT_MODEL);
+    assert.equal(GROQ_TEXT_MODEL, "openai/gpt-oss-120b");
+    assert.equal(defaultModel(), GROQ_VISION_MODEL);
+  });
+
+  test("Groq wins over Cloudflare AI Gateway", () => {
+    use({ GROQ_API_KEY: "gsk_test", CF_ACCOUNT_ID: "acc", CF_AI_GATEWAY: "pos", CF_AI_GATEWAY_TOKEN: "t" });
+    assert.equal(resolveEndpoint()?.gateway, "groq");
+  });
+
+  test("AI_BASE_URL pointing at Groq is treated as Groq and can use GROQ_API_KEY", () => {
+    use({ AI_BASE_URL: "https://api.groq.com/openai/v1/", GROQ_API_KEY: "gsk_test" });
+    const ep = resolveEndpoint();
+    assert.equal(ep?.gateway, "groq");
+    assert.equal(ep?.url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(ep?.headers.authorization, "Bearer gsk_test");
+  });
+
+  test("Groq reasoning settings match what each model accepts", () => {
+    use({ GROQ_API_KEY: "gsk_test" });
+    assert.deepEqual(reasoningField("groq", "openai/gpt-oss-120b"), { include_reasoning: false, reasoning_effort: "low" });
+    assert.deepEqual(reasoningField("groq", GROQ_VISION_MODEL), { reasoning_effort: "none" });
+    assert.deepEqual(reasoningField("groq", "some/other-model"), {});
+    use({ GROQ_API_KEY: "gsk_test", AI_REASONING: "on" });
+    assert.deepEqual(reasoningField("groq", "openai/gpt-oss-120b"), { include_reasoning: false });
+    assert.deepEqual(reasoningField("groq", GROQ_VISION_MODEL), {});
+  });
+
+  test("Groq reasoning models get room to think before answering", () => {
+    assert.equal(tokenBudget("groq", "openai/gpt-oss-120b", 220), 220 + 1024);
+    assert.equal(tokenBudget("groq", GROQ_VISION_MODEL, 300), 300);
+    assert.equal(tokenBudget("custom", "openai/gpt-oss-120b", 220), 220);
+  });
+
+  test("photo scans on Groq never go to a text-only model", () => {
+    use({ GROQ_API_KEY: "gsk_test" });
+    assert.equal(visionModel("openai/gpt-oss-120b"), GROQ_VISION_MODEL);
+    assert.equal(visionModel("qwen/qwen3.8-27b"), "qwen/qwen3.8-27b");
+    use({ AI_BASE_URL: "https://api.example.com/v1", AI_API_KEY: "k" });
+    assert.equal(visionModel("openai/gpt-oss-120b"), "openai/gpt-oss-120b");
   });
 
   test("AI=off switches every feature off even with a key", () => {

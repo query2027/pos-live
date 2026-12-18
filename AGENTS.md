@@ -17,3 +17,4 @@
 - TypeScript is strict, and imports use explicit `.ts` extensions.
 - `public/_routes.json` decides which paths reach the Pages Function. Keep it in sync with `isPreviewPath` in `server/preview.ts`.
 - The CSP in `public/_headers` allows only same-origin and `*.supabase.co`. Inline scripts and third-party origins break.
+- Empty-state illustrations live in `public/img/art/` as 480×360 transparent WebP files (about 18 KB each). Show one by passing `art="<name>"` to `Empty` in `src/components/kit.tsx`, and add the name to the `EmptyArt` type. New art should match the set: flat vector, soft gradients, no outlines or text, violet `#5b3fb0`/`#2c2468`, coral `#f0806a`/`#ffb199`, golden `#ffc861`, green `#2fbf71` accents, pale lavender `#f4f1ff` for paper and screens, background cut out to transparency. The service worker precaches `.webp`, so the art also shows offline.

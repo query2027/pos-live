@@ -76,7 +76,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ["/sw/handlers.js"],
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2,webmanifest}"],
         globIgnores: ["img/og*.jpg", "sw/**", "**/noto-sans-devanagari-*.woff2"],
         runtimeCaching: [
           {

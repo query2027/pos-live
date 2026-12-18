@@ -74,6 +74,7 @@ export default function Outbox() {
       {entries.length === 0 ? (
         <Empty
           icon="checkCircle"
+          art="synced"
           title={t("Everything is sent")}
           text={t("Readings, requests and expenses saved offline wait here and are sent when you're back online.")}
         />

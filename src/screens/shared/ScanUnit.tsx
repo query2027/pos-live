@@ -25,6 +25,7 @@ export default function ScanUnit() {
       <Page title="Unit" tabs={false}>
         <Empty
           icon="qr"
+          art="qr-codes"
           title="Sign in to open this unit"
           text="This code belongs to a unit managed in pOS. Sign in with the account your owner invited you to, then scan it again."
           action={

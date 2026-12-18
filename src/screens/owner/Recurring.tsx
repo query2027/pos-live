@@ -109,10 +109,11 @@ export default function Recurring() {
       )}
 
       {!data.properties.length ? (
-        <Empty icon="building" title="Add a property first" text="Recurring expenses belong to a property." />
+        <Empty icon="building" art="properties" title="Add a property first" text="Recurring expenses belong to a property." />
       ) : !data.items.length ? (
         <Empty
           icon="calendar"
+          art="recurring"
           title="No recurring expenses"
           text="Add society maintenance, property tax, insurance or a caretaker's salary once. pOS logs each one on its due date."
           action={

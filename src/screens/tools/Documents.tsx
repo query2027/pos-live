@@ -54,6 +54,7 @@ export default function Documents() {
         ) : !receipts.data?.length ? (
           <Empty
             icon="receipt"
+            art="receipts"
             title="No receipts yet"
             text="A numbered PDF receipt is issued every time you confirm or record a payment. You can also issue one from any payment in the Rent tab."
           />
@@ -135,7 +136,12 @@ export default function Documents() {
           <InlineError text="Couldn't load agreements" error={agreements.error} retry={agreements.reload} />
         </Section>
       ) : !agreements.data?.length ? (
-        <Empty icon="key" title="No active tenancies" text="Add a tenant to a unit, and pOS fills in a rental agreement from the tenancy details." />
+        <Empty
+          icon="key"
+          art="lease"
+          title="No active tenancies"
+          text="Add a tenant to a unit, and pOS fills in a rental agreement from the tenancy details."
+        />
       ) : (
         <Section
           title="Active tenancies"

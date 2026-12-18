@@ -59,6 +59,16 @@
         height: 76px;
         border-radius: 22.5%;
       }
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        .splash .app-icon {
+          animation: splash-icon 0.24s ease-out 0.6s backwards;
+        }
+      }
+      @keyframes splash-icon {
+        from {
+          opacity: 0;
+        }
+      }
     </style>
   </head>
   <body>

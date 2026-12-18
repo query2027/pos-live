@@ -46,7 +46,7 @@ export default function Settlement() {
   if (!params.get("tenancy") && detail.data && !current)
     return (
       <Page title="Move-out" back tabs={false} grouped>
-        <Empty icon="key" title="No tenancy" text="This tenant has no tenancy to settle." />
+        <Empty icon="key" art="lease" title="No tenancy" text="This tenant has no tenancy to settle." />
       </Page>
     );
   if (error)

@@ -279,6 +279,7 @@ export default function Round() {
           <div className="card">
             <Empty
               icon="checkCircle"
+              art={allIds.length > 0 ? "search" : "quiet"}
               title={allIds.length > 0 ? "Nothing in this filter" : "Nobody to chase today"}
               text={
                 allIds.length > 0

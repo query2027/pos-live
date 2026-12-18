@@ -152,9 +152,10 @@ function likelySignedOut() {
 }
 
 function Splash() {
+  const [delay] = useState(() => `${Math.round(600 - performance.now())}ms`);
   return (
     <div className="splash" role="status" aria-busy="true" data-wide={likelySignedOut() || undefined}>
-      <img src="/icons/icon.svg" alt="" className="app-icon" width={76} height={76} />
+      <img src="/icons/icon.svg" alt="" className="app-icon" width={76} height={76} style={{ animationDelay: delay }} />
       <span className="vh">{tr("Loading pOS")}</span>
     </div>
   );

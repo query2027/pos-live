@@ -95,7 +95,9 @@ export default function Join() {
       </div>
     );
   } else if (info.error || !inv) {
-    body = <Empty icon="link" title="This link isn't valid" text={info.error?.message ?? t("Check that you opened the full link the owner sent you.")} />;
+    body = (
+      <Empty icon="link" art="link" title="This link isn't valid" text={info.error?.message ?? t("Check that you opened the full link the owner sent you.")} />
+    );
   } else if (inv.state !== "valid" && !(signedIn && unlocked)) {
     const copy = {
       claimed: ["Already used", "This invite has been accepted. If that was you, just sign in."],
@@ -106,6 +108,7 @@ export default function Join() {
     body = (
       <Empty
         icon="lock"
+        art={inv.state === "claimed" ? "invites" : "link"}
         title={copy[0]}
         text={copy[1]}
         action={

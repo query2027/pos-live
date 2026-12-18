@@ -33,7 +33,20 @@ Set these as Cloudflare Pages environment variables (secrets for keys) on the `p
 | `CRON_SECRET`                                                    | Protects `/api/cron/daily`; set the same value as a secret on the `pos-cron` Worker |
 | `APP_URL`                                                        | Public origin for links and share images (defaults to the request origin)           |
 
-The database connection comes from the `HYPERDRIVE` binding in `wrangler.jsonc`. Optional: web push (`VAPID_*`), AI features (`AI_*`, `CF_AI_GATEWAY*`, `*_AI_MODEL`), `SIGNUPS` (`open` or `closed`), `DAILY_CONCURRENCY`, `DATABASE_POOL_MAX`. If the database or auth settings are missing, the API answers `503` with code `backend_unavailable` and the app shows "pOS isn't connected yet".
+The database connection comes from the `HYPERDRIVE` binding in `wrangler.jsonc`. Optional: web push (`VAPID_*`), AI features (see [AI with Groq](#ai-with-groq); alternatives are `AI_BASE_URL` + `AI_API_KEY` or `CF_AI_GATEWAY*`), `SIGNUPS` (`open` or `closed`), `DAILY_CONCURRENCY`, `DATABASE_POOL_MAX`. If the database or auth settings are missing, the API answers `503` with code `backend_unavailable` and the app shows "pOS isn't connected yet".
+
+## AI with Groq
+
+All AI features run on [Groq](https://groq.com) when the `GROQ_API_KEY` secret is set on the `pos-live` Pages project (`npx wrangler pages secret put GROQ_API_KEY --project-name pos-live`, or add it in `.dev.vars` locally). Nothing else is required.
+
+| Feature                                                      | Default Groq model    | Override with                                       |
+| ------------------------------------------------------------ | --------------------- | --------------------------------------------------- |
+| Assistant: rent reminders, request summaries, report answers | `openai/gpt-oss-120b` | `ASSISTANT_AI_MODEL`                                |
+| Photo scans: payment proofs, meter readings, bills           | `qwen/qwen3.8-27b`    | `PROOF_AI_MODEL`, `METER_AI_MODEL`, `BILL_AI_MODEL` |
+
+`AI_MODEL` overrides every feature at once. Photo scans need a model that reads images, so on Groq a text-only model such as `openai/gpt-oss-120b` is replaced by the vision default for scans. gpt-oss runs with low reasoning effort and extra token headroom so answers are never cut short; set `AI_REASONING=on` to let it use its default effort. Groq takes priority over `CF_AI_GATEWAY`; `AI_BASE_URL=https://api.groq.com/openai/v1` with `AI_API_KEY` works too. Turn features off with `AI=off`, `ASSISTANT_AI=off`, `PROOF_AI=off`, `METER_AI=off` or `BILL_AI=off`. When AI is off or a call fails, pOS falls back to its built-in templates and manual entry.
+
+Groq's free tier limits each model by tokens per minute, so a few photo scans a minute is the ceiling there. pOS retries once when Groq asks it to wait five seconds or less; a paid Groq tier raises the limits for real use.
 
 ## Scripts
 

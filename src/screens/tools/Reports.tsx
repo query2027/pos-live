@@ -120,7 +120,12 @@ export default function Reports() {
       ) : error || !data ? (
         <ErrorState error={error ?? { message: "Couldn't load reports." }} retry={reload} />
       ) : !data.totals.units ? (
-        <Empty icon="chart" title="Nothing to report yet" text="Add properties, units and tenants. Reports fill in as rent comes in and expenses are logged." />
+        <Empty
+          icon="chart"
+          art="reports"
+          title="Nothing to report yet"
+          text="Add properties, units and tenants. Reports fill in as rent comes in and expenses are logged."
+        />
       ) : (
         <>
           <AskPos propertyId={propertyId} />
