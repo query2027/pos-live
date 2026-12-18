@@ -15,11 +15,12 @@ interface Props {
   onOpen?: () => void;
   guard?: () => boolean;
   saveCard?: () => Promise<File>;
+  reference?: string;
 }
 
 const platformNow = () => (typeof navigator === "undefined" ? "desktop" : upiPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0));
 
-export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard }: Props) {
+export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard, reference }: Props) {
   const t = useT();
   const toast = useToast();
   const platform = useMemo(platformNow, []);
@@ -77,9 +78,13 @@ export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard }: P
             className="btn pay-btn"
             href={primary}
             onClick={open(last)}
-            aria-label={t("Pay {amount} with {app}", { amount: rupees(amount), app: last?.name ?? t("a UPI app") })}
+            aria-label={
+              amount > 0
+                ? t("Pay {amount} with {app}", { amount: rupees(amount), app: last?.name ?? t("a UPI app") })
+                : t("Pay with {app}", { app: last?.name ?? t("a UPI app") })
+            }
           >
-            <I.rupee /> {t("Pay {amount}", { amount: rupees(amount) })}
+            <I.rupee /> {amount > 0 ? t("Pay {amount}", { amount: rupees(amount) }) : t("Pay")}
             {last ? <span className="pay-btn-app">{t("with {app}", { app: last.name })}</span> : <span className="pay-btn-app">{t("with UPI")}</span>}
           </a>
           <div className="upi-apps" role="group" aria-label={t("Pay with a specific app")}>
@@ -105,7 +110,12 @@ export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard }: P
             </a>
           </div>
           <p className="upi-hint">
-            <I.lock aria-hidden="true" /> {t("Amount and note are filled in. The money goes straight to {name}.", { name: payeeName })}
+            <I.lock aria-hidden="true" />{" "}
+            {amount > 0
+              ? reference
+                ? t("Amount and reference {ref} are filled in. The money goes straight to {name}.", { ref: reference, name: payeeName })
+                : t("Amount and note are filled in. The money goes straight to {name}.", { name: payeeName })
+              : t("Type the amount in your UPI app. The money goes straight to {name}.", { name: payeeName })}
           </p>
           <button type="button" className="qr-toggle" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
             <I.qr /> {showQr ? t("Hide QR code") : t("Scan from another phone")}
@@ -123,7 +133,7 @@ export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard }: P
             label={t("UPI QR code to pay {amount} to {name}", { amount: rupees(amount), name: payeeName })}
             caption={
               <>
-                <b>{rupees(amount)}</b>
+                {amount > 0 && <b>{rupees(amount)}</b>}
                 {note}
               </>
             }
@@ -144,15 +154,28 @@ export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard }: P
                 <I.copy style={{ width: 20, height: 20 }} />
               </span>
             </button>
-            <button type="button" className="row" onClick={() => copy(String(Math.round(amount)), t("Amount copied"))}>
-              <span className="grow">
-                <span className="sub block">{t("Amount")}</span>
-                <span className="title num block">{rupees(amount)}</span>
-              </span>
-              <span className="end c-accent">
-                <I.copy style={{ width: 20, height: 20 }} />
-              </span>
-            </button>
+            {amount > 0 && (
+              <button type="button" className="row" onClick={() => copy(String(Math.round(amount)), t("Amount copied"))}>
+                <span className="grow">
+                  <span className="sub block">{t("Amount")}</span>
+                  <span className="title num block">{rupees(amount)}</span>
+                </span>
+                <span className="end c-accent">
+                  <I.copy style={{ width: 20, height: 20 }} />
+                </span>
+              </button>
+            )}
+            {reference && (
+              <button type="button" className="row" onClick={() => copy(reference, t("Reference copied"))}>
+                <span className="grow">
+                  <span className="sub block">{t("Payment reference · add it to the remarks")}</span>
+                  <span className="title num block">{reference}</span>
+                </span>
+                <span className="end c-accent">
+                  <I.copy style={{ width: 20, height: 20 }} />
+                </span>
+              </button>
+            )}
           </div>
           {saveCard && platform !== "desktop" && (
             <>

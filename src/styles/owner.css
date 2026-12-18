@@ -1509,7 +1509,6 @@
   gap: 10px;
   margin: 0 var(--gap) 22px;
 }
-/* Three lakh-sized amounts don't fit side by side below 360px; list them as label/amount lines. */
 @media (max-width: 359px) {
   .cal-stats {
     grid-template-columns: minmax(0, 1fr);
@@ -2333,4 +2332,191 @@
   .pattern-bar {
     background: CanvasText;
   }
+}
+.deposit-meter {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+}
+.deposit-meter-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.deposit-meter-k {
+  display: block;
+  font-size: var(--fs-foot);
+  color: var(--label-2);
+}
+.deposit-meter-v {
+  display: block;
+  font-size: var(--fs-title3);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.deposit-meter-v small {
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  color: var(--label-2);
+}
+.deposit-meter-bar {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: var(--r-3xs);
+  background: var(--fill-2);
+  overflow: hidden;
+}
+.deposit-meter-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-3xs);
+  background: var(--indigo);
+  transform-origin: left center;
+  transition: transform 0.5s var(--spring-smooth);
+}
+.deposit-meter-bar.is-full i {
+  background: var(--green-fill);
+}
+.deposit-meter-foot {
+  margin-top: 8px;
+  font-size: var(--fs-foot);
+  color: var(--label-2);
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--label-3-text);
+}
+.row.is-void .title {
+  color: var(--label-2);
+}
+.receipt-hero-ic {
+  display: inline-grid;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-md);
+}
+.receipt-hero-ic svg {
+  width: 28px;
+  height: 28px;
+}
+:root[data-contrast="more"] .deposit-meter {
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+@media (forced-colors: active) {
+  .deposit-meter-bar i {
+    background: CanvasText;
+  }
+}
+.stmt-text {
+  min-height: 132px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--fs-foot);
+  line-height: 1.45;
+  resize: vertical;
+}
+.stmt-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stmt-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .stmt-lines {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stmt-line {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+.stmt-line.is-done {
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+}
+.stmt-line-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.stmt-amount {
+  display: block;
+  font-size: var(--fs-title3);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.stmt-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-foot);
+  color: var(--label-2);
+  overflow-wrap: anywhere;
+}
+.stmt-text-line {
+  margin: 8px 0 0;
+  font-size: var(--fs-foot);
+  line-height: 1.4;
+  color: var(--label-3-text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.stmt-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+}
+.stmt-target .icon-sq {
+  flex: none;
+}
+.stmt-target b {
+  display: block;
+  font-size: var(--fs-callout);
+  font-weight: 600;
+}
+.stmt-target small {
+  display: block;
+  font-size: var(--fs-foot);
+  color: var(--label-2);
+  overflow-wrap: anywhere;
+}
+.stmt-target small.c-green {
+  color: var(--green-text);
+}
+.stmt-line .state-note {
+  margin-top: 12px;
+}
+.stmt-done {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: var(--fs-sub);
+  font-weight: 560;
+  color: var(--green-text);
+}
+.stmt-done svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.stmt-done .btn {
+  margin-left: auto;
+}
+:root[data-contrast="more"] .stmt-line {
+  box-shadow: inset 0 0 0 1px var(--separator);
 }

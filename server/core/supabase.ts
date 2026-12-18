@@ -1,4 +1,4 @@
-import { env } from "./util.ts";
+import { env, NotConfiguredError } from "./util.ts";
 
 export interface SupabaseUser {
   id: string;
@@ -28,7 +28,7 @@ export async function supabaseUser(accessToken: string): Promise<SupabaseUser | 
   if (lookupOverride) return lookupOverride(accessToken);
   const url = supabaseUrl();
   const key = supabaseAnonKey();
-  if (!url || !key) throw new Error("Supabase Auth is not configured");
+  if (!url || !key) throw new NotConfiguredError("Supabase Auth (SUPABASE_URL, SUPABASE_ANON_KEY)");
   const res = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: key, authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -78,7 +78,7 @@ export async function recoveryToken(email: string): Promise<string | null> {
 const bucket = () => env("SUPABASE_STORAGE_BUCKET") ?? "photos";
 const objectUrl = (key: string) => `${supabaseUrl()}/storage/v1/object/${encodeURIComponent(bucket())}/${key.split("/").map(encodeURIComponent).join("/")}`;
 
-export const storageConfigured = () => adminConfigured() && !env("LOCAL_AUTH");
+export const storageConfigured = () => adminConfigured();
 
 export async function storagePut(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
   const res = await fetch(objectUrl(key), {

@@ -35,7 +35,6 @@ type Screen = LazyExoticComponent<ComponentType> & { preload: Loader };
 const RELOAD_KEY = "pos.chunkReload";
 const untilOnline = () => new Promise<void>((ok) => addEventListener("online", () => ok(), { once: true }));
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-// Storage can throw (blocked site data, some private modes); that must never look like a failed import.
 const session = {
   get(key: string): string | null {
     try {
@@ -55,12 +54,6 @@ const session = {
     } catch {}
   },
 };
-/**
- * React.lazy remembers a rejected import for good, so a screen whose code fails to load would stay
- * broken until a full reload. Offline, wait for the connection and try again (the route skeleton
- * stays up meanwhile). Online, retry twice; if the file is still missing (usually an older tab after
- * a new deploy), reload once to pick up the current build.
- */
 function resilient<P>(f: Loader<P>): Loader<P> {
   return async () => {
     for (let attempt = 0; ; attempt++) {
@@ -79,7 +72,6 @@ function resilient<P>(f: Loader<P>): Loader<P> {
         const last = Number(session.get(RELOAD_KEY) ?? 0);
         if (Date.now() - last > 60_000) {
           session.set(RELOAD_KEY, String(Date.now()));
-          // Without working storage there is no guard against a reload loop, so only reload when the mark stuck.
           if (session.get(RELOAD_KEY) !== null) {
             location.reload();
             return new Promise<never>(() => {});
@@ -130,10 +122,11 @@ const Notifications = L(() => import("./screens/shared/Notifications"));
 const Outbox = L(() => import("./screens/shared/Outbox"));
 const Statements = L(() => import("./screens/tools/Statements"));
 const QrCodes = L(() => import("./screens/tools/QrCodes"));
+const MatchStatement = L(() => import("./screens/owner/MatchStatement"));
 const ScanUnit = L(() => import("./screens/shared/ScanUnit"));
 const VerifyReceipt = L(() => import("./screens/public/VerifyReceipt"));
 const PayLink = L(() => import("./screens/public/PayLink"));
-// Legal takes a `kind` prop, so it skips `L` (whose screens take none) but keeps the same retry loader.
+const PayUnit = L(() => import("./screens/public/PayUnit"));
 const Legal = lazy(resilient(() => import("./screens/public/Legal")));
 const WhatsNew = L(() => import("./screens/public/WhatsNew"));
 const Units = L(() => import("./screens/staff/Units"));
@@ -150,8 +143,6 @@ const Automations = L(() =>
 );
 const Reports = L(() => (features.reports ? import("./screens/tools/Reports") : import("./screens/tools/Locked").then((m) => ({ default: m.LockedReports }))));
 
-// Without a saved session on this device the next screen is almost always Welcome, which spans the
-// window on wide screens; the splash matches it so the app frame doesn't jump when it appears.
 function likelySignedOut() {
   try {
     return localStorage.getItem("pos.launch.me.v1") === null;
@@ -489,6 +480,7 @@ function OwnerApp() {
           <Route path="/more/backup" element={<Backup />} />
           <Route path="/more/statements" element={<Statements />} />
           <Route path="/more/qr" element={<QrCodes />} />
+          <Route path="/more/match" element={<MatchStatement />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/outbox" element={<Outbox />} />
           <Route path="/u/:code" element={<ScanUnit />} />
@@ -576,16 +568,10 @@ function StaffApp() {
   );
 }
 
-/** Screens Gate shows whatever the session state is (they never wait on the splash). */
 function sessionFree(pathname: string) {
   return pathname === "/privacy" || pathname === "/terms" || pathname === "/whats-new" || pathname.startsWith("/pay/");
 }
 
-// The app frame takes the shape of the screen inside it: Welcome spans the window, signed-in screens sit
-// beside the side rail, onboarding and invites are a centred column. While the session is still loading
-// nobody knows which comes next (a fresh email-link sign-in has no saved session to guess from), so the
-// frame element is rebuilt once loading ends. A new element isn't a layout shift; a moved one is
-// (cold first sign-in on desktop measured CLS 0.21 when the splash frame resized into the next screen).
 function AppFrame({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const { pathname } = useLocation();
@@ -617,6 +603,7 @@ function Gate() {
     return (
       <Suspense fallback={<Splash />}>
         <Routes>
+          <Route path="/pay/u/:code" element={<PayUnit />} />
           <Route path="/pay/:code" element={<PayLink />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

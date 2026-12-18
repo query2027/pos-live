@@ -99,7 +99,6 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": { target: process.env.API_URL || "http://localhost:8787", changeOrigin: false },
-      "/_supabase": { target: process.env.API_URL || "http://localhost:8787", changeOrigin: false },
     },
   },
   build: {

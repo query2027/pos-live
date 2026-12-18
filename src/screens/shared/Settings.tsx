@@ -308,7 +308,6 @@ const THEMES: { value: DisplayPrefs["theme"]; label: string; icon: IconName }[] 
   { value: "auto", label: "System", icon: "sliders" },
 ];
 
-/** A tiny drawing of a pOS screen in one theme; `half` draws the dark scene over the bottom-right half. */
 function SwatchScene({ half = false }: { half?: boolean }) {
   return (
     <span className={`sw-scene${half ? " sw-half" : ""}`}>
@@ -323,7 +322,6 @@ function SwatchScene({ half = false }: { half?: boolean }) {
   );
 }
 
-/** Theme, text size and the quick accessibility switches, previewed live on this screen. */
 function AppearanceWidget({ perf, onPerf }: { perf: PerfPref; onPerf: (v: PerfPref) => void }) {
   const t = useT();
   const [p, setP] = useState<DisplayPrefs>(getDisplay);

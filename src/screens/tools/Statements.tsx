@@ -236,10 +236,8 @@ function Preview({ path, owner }: { path: string; owner: boolean }) {
   );
 }
 
-/** Same frame as the loaded preview (title, four stats, PDF button), so the real numbers drop in without moving the page. */
 function PreviewSkeleton() {
   const tx = useT();
-  // The zero-width space gives flex parents (.stat .k, .btn) a real text line, so heights match the loaded text.
   const bit = (width: string) => (
     <>
       {"\u200b"}

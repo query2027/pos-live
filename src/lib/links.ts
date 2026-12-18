@@ -1,13 +1,14 @@
 import { firstName, monthLabel, monthName, rupees } from "./format.ts";
 import { normalizeUpiId, phoneE164, upiForLink } from "../../shared/validate.ts";
+import { noteWithRef } from "../../shared/payRef.ts";
 
-export function upiLink(p: { upiId: string; name: string; amount?: number; note?: string }) {
+export function upiLink(p: { upiId: string; name: string; amount?: number; note?: string; ref?: string }) {
   const q = new URLSearchParams({
     pa: upiForLink(p.upiId),
     pn: (p.name || "Owner").trim().slice(0, 50),
   });
   if (p.amount && p.amount > 0) q.set("am", String(Math.round(p.amount)));
-  const note = (p.note ?? "").trim();
+  const note = noteWithRef(p.note ?? "", p.ref ?? "");
   if (note) q.set("tn", note.slice(0, 50));
   q.set("cu", "INR");
   return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
@@ -16,7 +17,7 @@ export function upiLink(p: { upiId: string; name: string; amount?: number; note?
 export const rentUpiNote = (month: string, unitLabel: string) => `Rent ${monthLabel(month, false, "en")} ${unitLabel}`.trim();
 
 export function upiRequestText(
-  c: { tenantName: string; month: string; amount: number; unitLabel: string },
+  c: { tenantName: string; month: string; amount: number; unitLabel: string; ref?: string },
   payee: { name: string; upiId: string },
   payUrl = "",
 ) {
@@ -26,10 +27,12 @@ export function upiRequestText(
     name: payee.name,
     amount: c.amount,
     note: rentUpiNote(c.month, c.unitLabel),
+    ref: c.ref,
   });
   return [
     `Hi ${first}, here is the UPI request for rent for ${c.unitLabel ? `${c.unitLabel}, ` : ""}${monthLabel(c.month, true, "en")}: ${rupees(c.amount)}.`,
     `UPI ID: ${upiForLink(payee.upiId)}`,
+    ...(c.ref ? [`Payment reference: ${c.ref} (add it to the remarks if you pay by bank transfer)`] : []),
     `Pay: ${payUrl || link}`,
     `Or scan the QR code with GPay, PhonePe, Paytm or BHIM. Then tap "I have paid" in the pOS app. Thank you! – ${payee.name || "Owner"}`,
   ].join("\n");

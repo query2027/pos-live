@@ -801,3 +801,38 @@ export const collectionNotes = pgTable(
     check("collection_notes_amount_check", sql`${t.promiseAmount} is null or ${t.promiseAmount} > 0`),
   ],
 );
+
+export const unitReceipts = pgTable(
+  "unit_receipts",
+  {
+    id: integer().primaryKey().generatedByDefaultAsIdentity(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => profiles.id),
+    unitId: integer("unit_id")
+      .notNull()
+      .references(() => units.id, { onDelete: "cascade" }),
+    tenancyId: integer("tenancy_id").references(() => tenancies.id, { onDelete: "set null" }),
+    purpose: text().notNull(),
+    amount: integer().notNull(),
+    method: text().notNull(),
+    utr: text().notNull().default(""),
+    ref: text().notNull().default(""),
+    paidOn: text("paid_on").notNull(),
+    note: text().notNull().default(""),
+    status: text().notNull().default("confirmed"),
+    recordedBy: text("recorded_by").references(() => profiles.id),
+    voidReason: text("void_reason").notNull().default(""),
+    voidedBy: text("voided_by").references(() => profiles.id),
+    voidedAt: timestamp("voided_at", { withTimezone: true, mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("unit_receipts_unit_idx").on(t.unitId),
+    index("unit_receipts_owner_idx").on(t.ownerId, t.paidOn),
+    check("unit_receipts_purpose_check", sql`${t.purpose} in ('deposit', 'maintenance', 'other')`),
+    check("unit_receipts_method_check", sql`${t.method} in ('upi', 'cash', 'bank', 'cheque')`),
+    check("unit_receipts_status_check", sql`${t.status} in ('confirmed', 'void')`),
+    check("unit_receipts_amount_check", sql`${t.amount} > 0`),
+  ],
+);

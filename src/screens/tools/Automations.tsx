@@ -371,9 +371,7 @@ export default function Automations() {
   );
 }
 
-/** Flows that have extra options once they are switched on. */
 const TUNABLE = new Set<FlowKey>(["rent_reminders", "lease_alerts", "prorate", "late_fees"]);
-/** Recent runs shown before the rest collapse into "Older activity". */
 const RECENT = 5;
 const dayCount = (n: number) => (n === 1 ? tr("1 day") : tr("{n} days", { n }));
 

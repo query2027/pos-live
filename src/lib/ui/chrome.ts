@@ -61,7 +61,6 @@ function syncSystemBars() {
 export type ImmersivePref = "auto" | "on" | "off";
 const KEY = "pos.immersive";
 const isFullscreenApp = () => typeof matchMedia !== "undefined" && matchMedia("(display-mode: fullscreen)").matches;
-// The installed app already launches full screen (see the manifest), so the browser's Fullscreen API, and its "exit full screen" toast, is not needed.
 export const immersiveSupported = () =>
   typeof document !== "undefined" && !!document.documentElement.requestFullscreen && /Android/i.test(navigator.userAgent) && !isFullscreenApp();
 
@@ -144,12 +143,6 @@ export function initChrome() {
   initScrollState();
 }
 
-/**
- * Marks the document as scrolled once the large title starts to leave, so the
- * navigation bar can gain its material and compact title. Browsers with
- * scroll-driven animations do this on the compositor; this flag is the
- * fallback and only changes when the threshold is crossed.
- */
 function initScrollState() {
   let raf = 0;
   const apply = () => {

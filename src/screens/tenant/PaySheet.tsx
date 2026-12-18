@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, invalidate } from "../../lib/api";
 import { dateLabel, daysFromToday, firstName, monthLabel, rupees } from "../../lib/format";
 import { rentUpiNote, upiLink, whatsappLink } from "../../lib/links";
+import { payRef } from "../../../shared/payRef.ts";
 import { haptic } from "../../lib/ui/perf";
 import { proofDetails, scanProof, type ScannedProof } from "../../lib/proof";
 import type { LedgerRow, TenantHome } from "../../lib/types";
 import { Field, FormError, Section, Sheet, Spinner, StatusPill, useToast, useUnsavedChanges } from "../../components/kit";
+import { PayAmountPicker, type PayChoice } from "../../components/PayAmountPicker";
 import { UpiPay } from "../../components/UpiPay";
 import { I } from "../../components/icons";
 import "../../styles/tenant.css";
@@ -39,12 +41,14 @@ export function PaySheet({
   onClose,
   returned = false,
   tenantName = "",
+  onSeveral,
 }: {
   charge: LedgerRow | null;
   payee: TenantHome["payee"];
   onClose: () => void;
   returned?: boolean;
   tenantName?: string;
+  onSeveral?: () => void;
 }) {
   const t = useT();
   const toast = useToast();
@@ -59,6 +63,7 @@ export function PaySheet({
   const [sent, setSent] = useState<{ amount: number; utr: string } | null>(null);
   const [proof, setProof] = useState<ScannedProof | null>(null);
   const [reading, setReading] = useState(false);
+  const [choice, setChoice] = useState<PayChoice>({ kind: "full", amount: charge?.balance ?? 0 });
   const proofInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -71,6 +76,7 @@ export function PaySheet({
       setOther(false);
       setSent(null);
       setProof(null);
+      setChoice({ kind: "full", amount: charge.balance });
     }
   }, [charge?.id]);
 
@@ -86,13 +92,23 @@ export function PaySheet({
   const c = charge;
   const ownerFirst = payee.name ? firstName(payee.name) : "the owner";
   const note = c ? rentUpiNote(c.month, c.unitLabel) : "";
+  const ref = c ? payRef("R", c.id) : "";
+  const payNow = c ? Math.min(c.balance, Math.max(0, choice.kind === "full" ? c.balance : choice.amount)) : 0;
+  const amountProblem = !c
+    ? ""
+    : payNow < 1
+      ? "Enter the amount you're paying."
+      : choice.kind !== "full" && choice.amount > c.balance
+        ? `The most you can pay for this month is ${rupees(c.balance)}.`
+        : "";
   const link =
-    c && payee.upiId
+    c && payee.upiId && payNow > 0
       ? upiLink({
           upiId: payee.upiId,
           name: payee.name || "Owner",
-          amount: c.balance,
+          amount: payNow,
           note,
+          ref,
         })
       : "";
   const awaiting = !!c && c.pending > 0 && step !== "sent";
@@ -101,13 +117,14 @@ export function PaySheet({
     if (!c) return;
     const clean = utr.replace(/\s/g, "");
     if (clean && !/^[A-Za-z0-9]{6,22}$/.test(clean)) return setErr("The UTR is usually a 12-digit number. Check it, or leave it blank.");
+    if (amountProblem) return setErr(amountProblem);
     setErr("");
     setBusy(true);
     try {
       await api(`/api/charges/${c.id}/payments`, {
         body: {
           utr: clean,
-          amount: c.balance,
+          amount: payNow,
           note: other ? "Paid by cash or bank transfer" : payee.upiId ? "" : "Paid to owner directly",
           ...(proof
             ? {
@@ -120,7 +137,7 @@ export function PaySheet({
       haptic("money");
       rememberUpi(null);
       invalidate("/api/tenant");
-      setSent({ amount: c.balance, utr: clean });
+      setSent({ amount: payNow, utr: clean });
       setStep("sent");
     } catch (e) {
       haptic("warn");
@@ -141,7 +158,7 @@ export function PaySheet({
       const r = p.scan.read;
       if (r.utr && !utr.trim()) setUtr(r.utr.slice(0, 22));
       if (r.status === "failed") setErr("This screenshot shows a failed payment. Check your payment app before sending.");
-      else if (r.amount && c && r.amount !== c.balance)
+      else if (r.amount && c && r.amount !== payNow)
         toast(
           t("The screenshot shows {amount}. Your owner will see it.", {
             amount: rupees(r.amount),
@@ -162,11 +179,11 @@ export function PaySheet({
     onClose();
   };
 
-  const messageOwner = (amount: number, ref: string) =>
+  const messageOwner = (amount: number, utrRef: string) =>
     payee.phone
       ? whatsappLink(
           payee.phone,
-          `Hi ${ownerFirst}, I've paid ${rupees(amount)} rent for ${c?.unitLabel ?? "my unit"} (${c ? monthLabel(c.month, true, "en") : ""})${ref ? `, UTR ${ref}` : ""}. I've marked it in pOS. Thank you! – ${tenantName || "your tenant"}`,
+          `Hi ${ownerFirst}, I've paid ${rupees(amount)} rent for ${c?.unitLabel ?? "my unit"} (${c ? monthLabel(c.month, true, "en") : ""})${utrRef ? `, UTR ${utrRef}` : ""}${ref ? `, ref ${ref}` : ""}. I've marked it in pOS. Thank you! – ${tenantName || "your tenant"}`,
         )
       : "";
 
@@ -230,14 +247,31 @@ export function PaySheet({
                     </div>
                   </Section>
                 )}
+                <Section title={t("How much are you paying?")}>
+                  <PayAmountPicker
+                    balance={c.balance}
+                    value={choice}
+                    onChange={(v) => {
+                      setChoice(v);
+                      setErr("");
+                    }}
+                    onSeveral={onSeveral}
+                  />
+                  <FormError text={choice.kind !== "full" ? amountProblem : ""} />
+                </Section>
                 {payee.upiId ? (
                   <>
                     <Section>
                       <UpiPay
                         link={link}
-                        amount={c.balance}
+                        amount={payNow}
                         note={note}
                         payee={payee}
+                        reference={ref}
+                        guard={() => {
+                          if (amountProblem) setErr(amountProblem);
+                          return !amountProblem;
+                        }}
                         onOpen={() => {
                           setOpened(true);
                           rememberUpi(c.id);
@@ -250,7 +284,7 @@ export function PaySheet({
                               tenantPhone: "",
                               month: c.month,
                               unitLabel: c.unitLabel,
-                              amount: c.balance,
+                              amount: payNow,
                               payee,
                             }),
                           )
@@ -258,13 +292,18 @@ export function PaySheet({
                       />
                     </Section>
                     <Section>
-                      <button className={`btn ${opened ? "green" : "tinted"}`} onClick={() => setStep("confirm")}>
+                      <button
+                        className={`btn ${opened ? "green" : "tinted"}`}
+                        onClick={() => (amountProblem ? setErr(amountProblem) : setStep("confirm"))}
+                        disabled={!!amountProblem}
+                      >
                         <I.checkCircle /> {t("I have paid")}
                       </button>
                       <button
                         type="button"
                         className="other-way"
                         onClick={() => {
+                          if (amountProblem) return setErr(amountProblem);
                           setOther(true);
                           setStep("confirm");
                         }}
@@ -290,7 +329,7 @@ export function PaySheet({
                       </div>
                     </Section>
                     <Section>
-                      <button className="btn green" onClick={() => setStep("confirm")}>
+                      <button className="btn green" onClick={() => (amountProblem ? setErr(amountProblem) : setStep("confirm"))} disabled={!!amountProblem}>
                         <I.checkCircle /> {t("I have paid")}
                       </button>
                     </Section>
@@ -302,7 +341,10 @@ export function PaySheet({
                 <Section
                   footer={
                     other
-                      ? t("Let {ownerFirst} know you paid in cash or by bank transfer. Add the bank reference if you have one.", { ownerFirst })
+                      ? t(
+                          "Let {ownerFirst} know you paid in cash or by bank transfer. Add the bank reference if you have one, and use {ref} in the transfer remarks next time.",
+                          { ownerFirst, ref },
+                        )
                       : t("You'll find the 12-digit UTR or UPI reference in your payment app's receipt. It helps the owner match your payment faster.")
                   }
                 >
@@ -310,8 +352,18 @@ export function PaySheet({
                     <div className="row">
                       <span className="grow title">{t("Amount")}</span>
                       <span className="value num money" style={{ color: "var(--label)" }}>
-                        {rupees(c.balance)}
+                        {rupees(payNow)}
                       </span>
+                    </div>
+                    {payNow < c.balance && (
+                      <div className="row">
+                        <span className="grow c2">{t("Left to pay for this month")}</span>
+                        <span className="value num">{rupees(c.balance - payNow)}</span>
+                      </div>
+                    )}
+                    <div className="row">
+                      <span className="grow c2">{t("Payment reference")}</span>
+                      <span className="value num">{ref}</span>
                     </div>
                   </div>
                   <input

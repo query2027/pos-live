@@ -431,7 +431,13 @@ describe("i18n", () => {
   });
 
   test("every fixed error message the server can send has a Hindi translation", () => {
-    const OPS_ONLY = new Set(["Forbidden", "Unknown workspace", "Missing client header."]);
+    const OPS_ONLY = new Set([
+      "Forbidden",
+      "Unknown workspace",
+      "Missing client header.",
+      "Supabase Auth (SUPABASE_URL, SUPABASE_ANON_KEY)",
+      "DATABASE_URL (the Postgres connection string)",
+    ]);
     const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
     const files = [
       ...readdirSync(new URL("../../server/", import.meta.url), { recursive: true })

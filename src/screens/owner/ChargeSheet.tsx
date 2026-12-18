@@ -122,7 +122,6 @@ function ChargeBody({ c, startRecording, startAmount }: { c: LedgerRow; startRec
   const owner = me?.profile?.fullName || "Owner";
   const pct = c.amount ? Math.min(1, c.paid / c.amount) : 0;
 
-  // One action at a time: a second tap while a save is in flight is ignored, and a failure keeps the form as typed.
   const lock = useRef(false);
   useUnsavedChanges(recording && (!!utr.trim() || !!note.trim()));
 

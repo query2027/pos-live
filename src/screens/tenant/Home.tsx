@@ -351,6 +351,15 @@ export default function TenantHome() {
           setPaying(null);
           setReturned(false);
         }}
+        onSeveral={
+          canMulti
+            ? () => {
+                setPaying(null);
+                setReturned(false);
+                setMulti(true);
+              }
+            : undefined
+        }
       />
     </Page>
   );

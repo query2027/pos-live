@@ -781,6 +781,7 @@ describe("proofs", () => {
     method: null,
     status: "unknown",
     chatContact: "",
+    remark: "",
     confidence: 0,
     note: "Couldn't read this picture. Fill in the details yourself.",
   };
@@ -815,6 +816,7 @@ describe("proofs", () => {
     method: "upi",
     status: "success",
     chatContact: "",
+    remark: "",
     confidence: 0.92,
     note: "Clear screenshot",
   };
@@ -1137,6 +1139,22 @@ describe("proofs", () => {
     });
     assert.equal(out[2].chargeId, null);
     assert.equal(out[2].month, null);
+  });
+
+  test("a pOS payment reference in the note picks the tenancy and the month it was for", async () => {
+    const { payRef } = await import("../../shared/payRef.ts");
+    const month = matchTenancies(ws, ledger, guess({ remark: `Rent Nov 2026 G-1 Ref ${payRef("R", 503)}` }))[0];
+    assert.equal(month.tenantName, "Priya Sharma");
+    assert.equal(month.chargeId, 503);
+    assert.ok(month.score >= 90);
+    assert.deepEqual(month.reasons, [`Payment reference ${payRef("R", 503)}`]);
+    const later = matchTenancies(ws, ledger, guess({ remark: `rent ${payRef("T", 1).toLowerCase()}` }))[0];
+    assert.equal(later.tenantName, "Ravi Kumar");
+    assert.equal(later.chargeId, 501);
+    const deposit = matchTenancies(ws, ledger, guess({ remark: `Deposit S-1 Ref ${payRef("D", 12)}` }))[0];
+    assert.equal(deposit.tenantName, "Mohan Das");
+    assert.deepEqual(deposit.reasons, [`Deposit reference ${payRef("D", 12)}`]);
+    assert.equal(matchTenancies(ws, ledger, guess({ remark: "Rent R26JF" }))[0].reasons.length, 0);
   });
 
   test("the payer's phone number is near-certain, whatever format the tenant's number was saved in", () => {
@@ -1510,5 +1528,97 @@ describe("upi-links", () => {
       "https://pos.example.in/pay/a1-AbcDefGhIjKl",
     );
     assert.equal(text.split("\n")[2], "Pay: https://pos.example.in/pay/a1-AbcDefGhIjKl");
+  });
+});
+
+describe("payment references", () => {
+  test("every kind round-trips, case-insensitively, and survives O/0 and I/1 mix-ups", async () => {
+    const { payRef, parsePayRef } = await import("../../shared/payRef.ts");
+    for (const kind of ["R", "T", "D", "M", "X"] as const)
+      for (const id of [1, 31, 1234, 999_999, 2_147_483_647]) {
+        const code = payRef(kind, id);
+        assert.ok(code.length >= 5, code);
+        assert.deepEqual(parsePayRef(code), { kind, id, code });
+        assert.equal(parsePayRef(code.toLowerCase())?.id, id);
+      }
+    assert.equal(payRef("R", 0), "");
+    assert.equal(payRef("R", -4), "");
+  });
+
+  test("words and numbers that happen to look like a reference are rejected by the check character", async () => {
+    const { parsePayRef, findPayRef } = await import("../../shared/payRef.ts");
+    for (const w of ["RENT", "MAINT", "DEPOSIT", "R2026", "D1011", "X12345", "TAX"]) assert.equal(parsePayRef(w), null, w);
+    assert.equal(findPayRef("UPI Ref No. 533120984467"), null);
+    assert.equal(findPayRef(""), null);
+  });
+
+  test("the UPI note keeps the reference when the description is long", async () => {
+    const { noteWithRef, payRef, findPayRef } = await import("../../shared/payRef.ts");
+    const ref = payRef("R", 1234);
+    const note = noteWithRef("Rent December 2026 Flat A-101 Sunrise Apartments Block B", ref);
+    assert.ok(note.length <= 50);
+    assert.ok(note.endsWith(`Ref ${ref}`));
+    assert.equal(findPayRef(note)?.id, 1234);
+    assert.equal(noteWithRef("Rent Dec 2026 A-101", ""), "Rent Dec 2026 A-101");
+    const link = upiLink({ upiId: "asha@ybl", name: "Asha", amount: 500, note: "Rent", ref });
+    assert.equal(new URLSearchParams(link.slice("upi://pay?".length)).get("tn"), `Rent Ref ${ref}`);
+  });
+});
+
+describe("bank statement matching", () => {
+  test("finds a reference squeezed into a bank narration", async () => {
+    const { findPayRef, payRef } = await import("../../shared/payRef.ts");
+    const code = payRef("R", 812);
+    assert.equal(findPayRef(`RENTDEC2026G1REF${code}ASHA`)?.code, code);
+    assert.equal(findPayRef("REFUND FOR ORDER 12345"), null);
+  });
+
+  test("reads credits and references from a CSV export with a header row", async () => {
+    const { parseStatement } = await import("../../shared/statement.ts");
+    const { payRef } = await import("../../shared/payRef.ts");
+    const rent = payRef("R", 812);
+    const deposit = payRef("D", 7);
+    const csv = [
+      "Statement of account",
+      "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance",
+      `12/12/26,"UPI-ASHA RAO-asha@okaxis-412345678901-Rent Dec 2026 G-1 Ref ${rent}",0000412345678901,12/12/26,,"10,000.00","55,000.00"`,
+      `13/12/26,UPI-SHOP-shop@icici-498765432101-food,0000498765432101,13/12/26,450.00,,"54,550.00"`,
+      `14/12/26,NEFT CR-RAVI KUMAR-DEPOSIT REF ${deposit},N348260123456789,14/12/26,,"20,000.00","74,550.00"`,
+    ].join("\n");
+    const { lines, columns } = parseStatement(csv);
+    assert.equal(columns, true);
+    assert.equal(lines.length, 2, "the debit is skipped");
+    assert.deepEqual(
+      lines.map((l) => [l.date, l.amount, l.utr, l.method, l.ref?.code]),
+      [
+        ["2026-12-12", 10000, "412345678901", "upi", rent],
+        ["2026-12-14", 20000, "N348260123456789", "bank", deposit],
+      ],
+    );
+  });
+
+  test("reads tab-separated rows and credit SMS without a header", async () => {
+    const { parseStatement } = await import("../../shared/statement.ts");
+    const { payRef } = await import("../../shared/payRef.ts");
+    const t = payRef("T", 33);
+    const tsv = `Txn Date\tValue Date\tDescription\tRef No./Cheque No.\tDebit\tCredit\tBalance\n1 Dec 2026\t1 Dec 2026\tBY TRANSFER-UPI/CR/412399998888/MEERA/Ref ${t}\tTRANSFER FROM 412399998888\t\t25,500.00\t1,00,000.00`;
+    const [row] = parseStatement(tsv).lines;
+    assert.deepEqual([row.date, row.amount, row.utr, row.ref?.code], ["2026-12-01", 25500, "412399998888", t]);
+
+    const sms = `Rs.10,000.00 credited to a/c XX1234 on 12-12-26 by VPA asha@okaxis (UPI Ref No 412345678901). Ref ${payRef("R", 9)}\nYour a/c XX1234 debited for Rs 500 on 12-12-26`;
+    const lines = parseStatement(sms).lines;
+    assert.equal(lines.length, 1);
+    assert.deepEqual([lines[0].amount, lines[0].date, lines[0].utr], [10000, "2026-12-12", "412345678901"]);
+  });
+
+  test("parses Indian dates and amounts", async () => {
+    const { parseMoney, parseStatementDate } = await import("../../shared/statement.ts");
+    assert.equal(parseMoney("1,00,000.50"), 100001);
+    assert.equal(parseMoney("₹ 2,500"), 2500);
+    assert.equal(parseMoney("500.00 Dr"), -500);
+    assert.equal(parseMoney("abc"), null);
+    assert.equal(parseStatementDate("05-Jan-27"), "2027-01-05");
+    assert.equal(parseStatementDate("Dec 3, 2026"), "2026-12-03");
+    assert.equal(parseStatementDate("31/02/2026"), null);
   });
 });

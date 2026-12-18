@@ -7,6 +7,7 @@ import { rentUpiNote, upiLink } from "../../lib/links";
 import { useT } from "../../lib/i18n";
 import { Spinner } from "../../components/kit";
 import { UpiPay } from "../../components/UpiPay";
+import { choiceAmount, PayAmountPicker, type PayChoice } from "../../components/PayAmountPicker";
 import { I } from "../../components/icons";
 import "../../styles/public.css";
 import "../../styles/upi.css";
@@ -24,11 +25,22 @@ interface PayDetails {
   propertyName: string;
   tenantFirstName: string;
   payee: { name: string; upiId: string };
+  ref?: string;
 }
 
 export default function PayLink() {
-  const t = useT();
   const { code = "" } = useParams();
+  const { status } = useAuth();
+  const signedIn = status === "ready";
+  return (
+    <PayShell>
+      <Lookup key={code} code={code} signedIn={signedIn} />
+    </PayShell>
+  );
+}
+
+export function PayShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const { status } = useAuth();
   const signedIn = status === "ready";
   useEffect(() => {
@@ -53,7 +65,7 @@ export default function PayLink() {
         </Link>
       </header>
       <main id="pay-main" className="verify-main" tabIndex={-1}>
-        <Lookup key={code} code={code} signedIn={signedIn} />
+        {children}
       </main>
       <footer className="verify-foot">
         <I.lock aria-hidden="true" />
@@ -114,7 +126,7 @@ function Lookup({ code, signedIn }: { code: string; signedIn: boolean }) {
   return <Pay d={result} signedIn={signedIn} />;
 }
 
-function Notice({ tone, icon, title, children }: { tone: string; icon: ReactNode; title: string; children: ReactNode }) {
+export function Notice({ tone, icon, title, children }: { tone: string; icon: ReactNode; title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -130,6 +142,7 @@ function Notice({ tone, icon, title, children }: { tone: string; icon: ReactNode
 
 function Pay({ d, signedIn }: { d: PayDetails; signedIn: boolean }) {
   const t = useT();
+  const [choice, setChoice] = useState<PayChoice>({ kind: "full", amount: d.amount });
   const owner = d.payee.name || t("the owner");
   const ownerFirst = firstName(d.payee.name) || t("the owner");
   const place = [d.unitLabel, d.propertyName].filter(Boolean).join(", ");
@@ -153,7 +166,9 @@ function Pay({ d, signedIn }: { d: PayDetails; signedIn: boolean }) {
 
   const late = d.overdue ? -daysFromToday(d.dueDate) : 0;
   const note = rentUpiNote(d.month, d.unitLabel);
-  const link = d.payee.upiId ? upiLink({ upiId: d.payee.upiId, name: d.payee.name || "Owner", amount: d.amount, note }) : "";
+  const payNow = choiceAmount(choice, d.amount);
+  const tooMuch = choice.kind === "other" && choice.amount > d.amount;
+  const link = d.payee.upiId && payNow > 0 ? upiLink({ upiId: d.payee.upiId, name: d.payee.name || "Owner", amount: payNow, note, ref: d.ref }) : "";
 
   return (
     <>
@@ -173,9 +188,16 @@ function Pay({ d, signedIn }: { d: PayDetails; signedIn: boolean }) {
         </p>
       </section>
 
-      {link ? (
+      {d.payee.upiId ? (
         <section className="verify-card pay-actions">
-          <UpiPay link={link} amount={d.amount} note={note} payee={d.payee} />
+          <h2 className="verify-h2">{t("How much are you paying?")}</h2>
+          <PayAmountPicker balance={d.amount} value={choice} onChange={setChoice} />
+          {tooMuch && <p className="pay-amount-left is-error">{t("The most that can be paid on this link is {amount}.", { amount: rupees(d.amount) })}</p>}
+          {link && !tooMuch && (
+            <div className="mt16">
+              <UpiPay link={link} amount={payNow} note={note} payee={d.payee} reference={d.ref} />
+            </div>
+          )}
         </section>
       ) : (
         <Notice tone="neutral" icon={<I.wallet />} title={t("Pay {value} directly", { value: owner })}>
@@ -183,28 +205,39 @@ function Pay({ d, signedIn }: { d: PayDetails; signedIn: boolean }) {
         </Notice>
       )}
 
-      <section className="pay-after" aria-labelledby="pay-after-h">
-        <h2 id="pay-after-h" className="verify-h2">
-          {t("After you pay")}
-        </h2>
-        <ol>
-          <li>
-            <b>{t("Wait for “Success” in your UPI app")}</b>
-            <span>{t("Keep the 12-digit UTR from the receipt. It helps {owner} match the payment.", { owner: ownerFirst })}</span>
-          </li>
-          <li>
-            <b>{t("Tell {owner} it's paid", { owner: ownerFirst })}</b>
-            <span>
-              {signedIn
+      <AfterPay ownerFirst={ownerFirst} signedIn={signedIn} />
+    </>
+  );
+}
+
+export function AfterPay({ ownerFirst, signedIn, rent = true }: { ownerFirst: string; signedIn: boolean; rent?: boolean }) {
+  const t = useT();
+  return (
+    <section className="pay-after" aria-labelledby="pay-after-h">
+      <h2 id="pay-after-h" className="verify-h2">
+        {t("After you pay")}
+      </h2>
+      <ol>
+        <li>
+          <b>{t("Wait for “Success” in your UPI app")}</b>
+          <span>{t("Keep the 12-digit UTR from the receipt. It helps {owner} match the payment.", { owner: ownerFirst })}</span>
+        </li>
+        <li>
+          <b>{t("Tell {owner} it's paid", { owner: ownerFirst })}</b>
+          <span>
+            {!rent
+              ? t("Send {owner} the UPI receipt. The reference in the note tells them what it was for.", { owner: ownerFirst })
+              : signedIn
                 ? t("Open pOS and tap “I have paid” on this month's rent.")
                 : t("If you're the tenant, open pOS and tap “I have paid”. Otherwise send the tenant the UPI receipt.")}
-            </span>
-          </li>
-        </ol>
+          </span>
+        </li>
+      </ol>
+      {rent && (
         <Link to="/" className="btn tinted md mt12">
           <I.checkCircle /> {signedIn ? t("Open pOS to mark it paid") : t("Open pOS")}
         </Link>
-      </section>
-    </>
+      )}
+    </section>
   );
 }

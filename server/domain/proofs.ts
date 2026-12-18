@@ -4,6 +4,7 @@ import { aiConfigured, defaultModel, partialReader, runVision } from "../core/ai
 import { env, todayIST } from "../core/util.ts";
 import { signKeys } from "../core/http.ts";
 import { cleanLine, UTR_SQL_KEY } from "../../shared/validate.ts";
+import { findPayRef, PURPOSE_LABEL } from "../../shared/payRef.ts";
 import type { LedgerRow, Workspace } from "./data.ts";
 
 export const proofAiEnabled = () => aiConfigured() && env("PROOF_AI") !== "off";
@@ -22,6 +23,7 @@ export interface ProofGuess {
   method: "upi" | "bank" | "cash" | null;
   status: "success" | "pending" | "failed" | "unknown";
   chatContact: string;
+  remark: string;
   confidence: number;
   note: string;
 }
@@ -39,6 +41,7 @@ const EMPTY: ProofGuess = {
   method: null,
   status: "unknown",
   chatContact: "",
+  remark: "",
   confidence: 0,
   note: "",
 };
@@ -118,6 +121,7 @@ export function parseProof(raw: unknown): ProofGuess {
     method,
     status,
     chatContact: str(j.chatContact),
+    remark: str(j.remark),
     confidence: amount === null ? Math.min(conf, 0.3) : conf,
     note: str(j.note, 120),
   };
@@ -133,6 +137,7 @@ export async function readPaymentProof(bytes: ArrayBuffer, mimeType: string, onP
     "app (Google Pay, PhonePe, Paytm, BHIM, bank name, SMS, cash receipt…), method (upi, bank or cash),",
     "status (success, pending or failed as shown), and chatContact: if this is a WhatsApp screenshot, the contact name",
     "or phone number shown in the chat header at the top, else an empty string.",
+    "remark: the payment note, message, remarks or description text exactly as shown (for example 'Rent Dec 2026 G-1 Ref R26JE'), else an empty string.",
     "Use empty strings or null for anything you can't see. Never guess digits.",
     "confidence is your probability (0 to 1) that amount and utr are exactly right. note is a short remark (max 80 chars).",
     "Reply with JSON only.",
@@ -160,6 +165,7 @@ export async function readPaymentProof(bytes: ArrayBuffer, mimeType: string, onP
         method: s,
         status: s,
         chatContact: s,
+        remark: s,
         confidence: { type: "number" },
         note: s,
       },
@@ -204,7 +210,21 @@ function nameScore(tenantName: string, text: string): number {
   return Math.min(1, hit / (tw.length + 1));
 }
 
+function refTarget(ws: Workspace, ledger: LedgerRow[], g: ProofGuess): { tenancyId: number; chargeId: number | null; label: string } | null {
+  const ref = findPayRef(g.remark);
+  if (!ref) return null;
+  const label = `Payment reference ${ref.code}`;
+  if (ref.kind === "R") {
+    const row = ledger.find((r) => r.id === ref.id);
+    return row ? { tenancyId: row.tenancyId, chargeId: row.balance > 0 ? row.id : null, label } : null;
+  }
+  if (ref.kind === "T") return ws.tenancyRows.some((t) => t.id === ref.id) ? { tenancyId: ref.id, chargeId: null, label } : null;
+  const tn = ws.tenancyRows.find((t) => t.unitId === ref.id && t.status === "active");
+  return tn ? { tenancyId: tn.id, chargeId: null, label: `${PURPOSE_LABEL[ref.kind]} reference ${ref.code}` } : null;
+}
+
 export function matchTenancies(ws: Workspace, ledger: LedgerRow[], g: ProofGuess): TenancyMatch[] {
+  const byRef = refTarget(ws, ledger, g);
   const phones = [g.payerPhone, digits(g.payerUpi.split("@")[0] ?? ""), digits(g.chatContact)].filter((p) => p.length === 10);
   const names = [g.payerName, g.chatContact, g.payerUpi.split("@")[0]?.replace(/[._\d]/g, " ") ?? ""].filter(Boolean).join(" ");
   const unitById = new Map(ws.unitRows.map((u) => [u.id, u]));
@@ -220,6 +240,11 @@ export function matchTenancies(ws: Workspace, ledger: LedgerRow[], g: ProofGuess
     const due = open.reduce((s, r) => s + r.balance, 0);
     const reasons: string[] = [];
     let score = 0;
+    const refHit = byRef?.tenancyId === tn.id;
+    if (byRef && refHit) {
+      score += 90;
+      reasons.push(byRef.label);
+    }
     const tp = digits(t.phone ?? "");
     if (tp.length === 10 && phones.includes(tp)) {
       score += 70;
@@ -247,8 +272,8 @@ export function matchTenancies(ws: Workspace, ledger: LedgerRow[], g: ProofGuess
       tenantPhone: t.phone ?? "",
       unitLabel: u.label,
       propertyName: propById.get(u.propertyId)?.name ?? "",
-      chargeId: open[0]?.id ?? null,
-      month: open[0]?.month ?? null,
+      chargeId: (refHit && byRef?.chargeId) || (open[0]?.id ?? null),
+      month: (refHit && byRef?.chargeId ? open.find((r) => r.id === byRef.chargeId)?.month : null) ?? open[0]?.month ?? null,
       due,
       score: Math.min(100, score),
       reasons,

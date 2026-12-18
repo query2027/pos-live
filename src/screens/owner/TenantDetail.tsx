@@ -36,6 +36,7 @@ import { NewInviteSheet } from "./Invites";
 import { MultiPaySheet } from "../shared/MultiPaySheet";
 import { LeaseSection } from "./LeaseSection";
 import { FollowBadge, LogFollowUpSheet } from "./FollowUps";
+import { UnitReceiptsSection } from "./UnitReceipts";
 import "../../styles/owner.css";
 import { useT } from "../../lib/i18n";
 
@@ -269,6 +270,7 @@ export default function TenantDetail() {
       {isOwner && (active ?? tenancies[0]) && (
         <LeaseSection key={(active ?? tenancies[0]).id} tenancyId={(active ?? tenancies[0]).id} tenantId={t.id} tenantName={t.fullName} />
       )}
+      {isOwner && active && <UnitReceiptsSection key={active.unitId} unitId={active.unitId} unitLabel={active.unitLabel} tenantName={t.fullName} />}
 
       <Section title="Contact">
         <div className="list">
@@ -440,7 +442,6 @@ export default function TenantDetail() {
   );
 }
 
-/** Requests shown before the rest collapse into "Older requests". */
 const RECENT_REQUESTS = 4;
 
 function RequestRow({ r }: { r: TenantDetailResponse["requests"][number] }) {
@@ -511,7 +512,6 @@ function EditTenantSheet({ open, onClose, t }: { open: boolean; onClose: () => v
   const saved = init();
   const dirty = (Object.keys(saved) as (keyof typeof saved)[]).some((k) => (f[k] ?? "").trim() !== (saved[k] ?? "").trim());
   useUnsavedChanges(open && dirty);
-  // Start from the saved record each time the sheet opens.
   useEffect(() => {
     if (!open) return;
     setF(init());

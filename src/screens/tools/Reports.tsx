@@ -489,8 +489,6 @@ function IncomeChart({ months }: { months: ReportMonth[] }) {
   const picked = months.find((m) => m.month === sel) ?? months[months.length - 1];
   const dense = months.length > 6;
   const scrubbing = useRef(false);
-  // The whole plot is one touch target: tapping or dragging anywhere picks the month under the finger,
-  // so the narrow bars on small phones don't have to be hit exactly.
   const pickAt = (el: HTMLElement, x: number) => {
     const r = el.getBoundingClientRect();
     if (!r.width || !months.length) return;

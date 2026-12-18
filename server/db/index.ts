@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import postgres from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { SQL } from "drizzle-orm";
-import { env } from "../core/util.ts";
+import { env, NotConfiguredError } from "../core/util.ts";
 
 type Sql = postgres.Sql;
 type TxSql = postgres.TransactionSql;
@@ -89,7 +89,7 @@ export async function withRequestClient<T>(hyperdriveUrl: string | undefined, fn
 
 function connectionString(): string {
   const url = env("DATABASE_URL") ?? env("SUPABASE_DB_URL");
-  if (!url) throw new Error("DATABASE_URL is not set (the Supabase Postgres connection string).");
+  if (!url) throw new NotConfiguredError("DATABASE_URL (the Postgres connection string)");
   return cleanDatabaseUrl(url);
 }
 

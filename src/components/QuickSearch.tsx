@@ -118,6 +118,7 @@ function useItems(open: boolean) {
       go("Reports", "/more/reports", "chart", "var(--accent)", "income profit tax");
       go("Recurring charges", "/more/recurring", "calendar", "var(--mint)", "maintenance parking");
       go("Statements", "/more/statements", "receipt", "var(--indigo)");
+      go("Match bank statement", "/more/match", "bank", "var(--green)", "reconcile csv sms utr credit import");
       go("Unit QR codes", "/more/qr", "qr", "var(--label)", "print sticker");
       go("Backup", "/more/backup", "cloudUp", "var(--gray-text)", "export json download");
     } else if (role === "staff") {

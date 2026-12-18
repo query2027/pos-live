@@ -2170,7 +2170,6 @@ body:has(.sheet-root) {
   top: 0;
   left: 50%;
   z-index: 1000;
-  /* Parked well above the screen, clear of any cutout inset and its own shadow, so it never peeks in on full-screen phones. */
   transform: translate(-50%, calc(-100% - var(--safe-t) - 48px));
   opacity: 0;
   pointer-events: none;
@@ -3243,7 +3242,6 @@ body:has(.sheet-root) {
 .stack {
   position: relative;
   display: grid;
-  /* An auto column grows to the widest card's min-content (321px at 280px wide); keep it to the space given. */
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
@@ -4951,11 +4949,10 @@ p,
 }
 
 @media (min-width: 768px) and (min-height: 600px) {
-  /* Signed-out splash (no saved session): centred either way, but spanning the window keeps the app
-     frame from jumping from 720px to full width when Welcome replaces it (CLS 0.22 on desktop). */
   .app:has(> .splash[data-wide]),
   .app:has(> .welcome),
-  .app:has(.welcome) {
+  .app:has(.welcome),
+  .app:has(.page.onboarding) {
     max-width: none;
   }
   body:has(.welcome) .welcome {
@@ -5535,8 +5532,6 @@ p,
     max-width: 1040px;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    /* Flexible spacer rows above and below centre the right column as a group, however short it is
-       (New password has one field group; Onboarding has two sections). The title card spans them all. */
     grid-template-rows: 1fr repeat(5, auto) 1fr;
     column-gap: clamp(16px, 3vw, 40px);
     padding-inline: clamp(12px, 3vw, 40px);
@@ -8407,8 +8402,6 @@ body::before {
 .navbar::before {
   display: none !important;
 }
-
-/* Date fields: the formatted label is what people see; the native date input sits invisibly on top of it so a tap or click still opens the system picker. */
 .field .date-pill {
   position: relative;
   display: inline-flex;
@@ -8472,8 +8465,6 @@ body::before {
     min-height: 44px;
   }
 }
-
-/* Very narrow screens (Galaxy Fold cover, 280px). */
 .composer .box,
 .composer textarea {
   min-width: 0;

@@ -58,7 +58,7 @@ export async function body(c: { req: { json: () => Promise<unknown> } }): Promis
 }
 
 const enc = new TextEncoder();
-type CodeKind = "unit" | "receipt" | "pay";
+type CodeKind = "unit" | "receipt" | "pay" | "payunit";
 
 async function mac(kind: CodeKind, id: number): Promise<string> {
   const key = await crypto.subtle.importKey("raw", enc.encode(await secret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
