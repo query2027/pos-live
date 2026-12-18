@@ -6,4 +6,5 @@
   "compatibility_flags": ["nodejs_compat"],
   "placement": { "mode": "smart" },
   "vars": { "SIGNUPS": "open", "SUPABASE_STORAGE_BUCKET": "photos" },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "819fa1ffd084483e860adcbfaa69bd3e" }],
 }
