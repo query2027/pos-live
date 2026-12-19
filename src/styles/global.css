@@ -7137,7 +7137,7 @@ body:has(.upi-hero) .upi-hero .pay-btn {
   border-radius: var(--r-pill);
   background: var(--accent-fill);
 }
-body:has(.paid-check) .paid-check {
+body:has(.paid-check) .paid-check:not(.sent-check) {
   background: var(--paid-check-fill);
   box-shadow:
     0 0 0 8px color-mix(in srgb, var(--green) 14%, transparent),
@@ -7355,49 +7355,8 @@ body:has(.welcome-home) .perk .icon-sq {
   font-variant-numeric: tabular-nums;
 }
 
-.navbar::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 -28px 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--bg) 94%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 86%, transparent) 62%,
-    transparent 100%
-  );
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
-  opacity: 1;
-}
-@supports (animation-timeline: scroll()) {
-  .navbar::after {
-    opacity: 0;
-    animation: edge-in linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 4px 48px;
-  }
-  @keyframes edge-in {
-    to {
-      opacity: 1;
-    }
-  }
-}
 .navbar {
   isolation: isolate;
-}
-:root[data-perf="lite"] .navbar::after {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
-}
-@media (min-width: 768px) and (min-height: 500px) {
-  .navbar::after {
-    display: none;
-  }
 }
 
 body:has(.tabbar) #root::after {

@@ -274,7 +274,7 @@ export default function OwnerHome() {
                   </span>{" "}
                   <span className="of">{tx("of {amount}", { amount: rupees(data.due) })}</span>
                 </div>
-                <div className="meter">
+                <div className="meter" aria-hidden="true">
                   <span style={{ "--p": pct } as CSSProperties} />
                 </div>
                 <div className="legend">
@@ -582,6 +582,22 @@ export default function OwnerHome() {
             <Section>
               <div className="stats">
                 <StatTile
+                  icon="checkCircle"
+                  color="var(--purple)"
+                  k={tx("To confirm")}
+                  v={String(awaitingCount)}
+                  s={awaitingCount ? tx("Awaiting confirmation") : tx("Nothing waiting")}
+                  onClick={() => nav("/rent?view=awaiting")}
+                />
+                <StatTile
+                  icon="alert"
+                  color="var(--red)"
+                  k={tx("Overdue")}
+                  v={String(overdue.length)}
+                  s={overdue.length ? tx("Past the due date") : tx("Nobody is late")}
+                  onClick={() => nav("/rent?view=overdue")}
+                />
+                <StatTile
                   icon="building"
                   color="var(--accent)"
                   k={tx("Occupancy")}
@@ -597,6 +613,22 @@ export default function OwnerHome() {
                   v={String(data.openRequestCount)}
                   s={data.openRequestCount ? tx("Needs attention") : tx("All clear")}
                   onClick={() => nav("/requests")}
+                />
+                <StatTile
+                  icon="calendar"
+                  color="var(--teal)"
+                  k={tx("Leases ending")}
+                  v={String(soonLeases.length)}
+                  s={soonLeases.length ? tx("Within 30 days") : tx("None soon")}
+                  onClick={() => nav("/tenants")}
+                />
+                <StatTile
+                  icon="wallet"
+                  color="var(--indigo)"
+                  k={tx("Expenses")}
+                  v={String(data.pendingExpenseCount ?? 0)}
+                  s={data.pendingExpenseCount ? tx("To approve") : tx("Nothing to approve")}
+                  onClick={() => nav("/more/expenses")}
                 />
               </div>
             </Section>
@@ -918,7 +950,7 @@ function SetupSteps({ steps, onGo }: { steps: { label: string; sub: string; done
 
 function StatTile({ icon, color, k, v, s, p, onClick }: { icon: IconName; color: string; k: string; v: string; s: string; p?: number; onClick: () => void }) {
   return (
-    <button className="stat stat-btn" style={{ "--tone": color } as CSSProperties} onClick={onClick}>
+    <button type="button" className="stat stat-btn" style={{ "--tone": color } as CSSProperties} onClick={onClick}>
       <div className="k">
         <Icon name={icon} style={{ color }} /> {k}
       </div>

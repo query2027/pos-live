@@ -325,6 +325,8 @@ function RequestButton({ r, role, onOpen }: { r: RequestListItem; role: string; 
   );
 }
 
+const REQUEST_QUICK_PICKS = ["Water leak", "No electricity", "Door or lock", "Appliance not working", "Pests", "Cleaning"];
+
 function NewRequestSheet({
   open,
   initialUnit = 0,
@@ -354,6 +356,7 @@ function NewRequestSheet({
     if (open && initialUnit) setUnit(initialUnit);
   }, [open, initialUnit]);
 
+  const picks = REQUEST_QUICK_PICKS.map((k) => t(k));
   const units = (ws.data?.properties ?? []).flatMap((p) => p.units.map((u) => ({ value: u.id, label: `${u.label} · ${p.name}` })));
 
   async function submit() {
@@ -409,6 +412,17 @@ function NewRequestSheet({
               <SelectField label="Unit" value={unit} onChange={setUnit} options={[{ value: 0, label: "Choose…" }, ...units]} />
             ))}
           <Field label="What's wrong?" value={title} onChange={setTitle} placeholder="e.g. Kitchen sink is leaking" maxLength={120} stack autoFocus />
+        </div>
+        {(!title.trim() || picks.includes(title)) && (
+          <div className="chips req-picks" role="group" aria-label={t("Common problems")}>
+            {picks.map((k) => (
+              <button key={k} type="button" className="chip" aria-pressed={title === k} onClick={() => setTitle(title === k ? "" : k)}>
+                {k}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="list mt12">
           <Field
             label="Details"
             type="textarea"

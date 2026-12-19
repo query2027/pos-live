@@ -82,7 +82,7 @@ export function TenantAgreements() {
               icon="key"
               iconBg="var(--indigo)"
               title="Rental agreement"
-              sub={`${a.number} · ${dateLabel(a.createdAt.slice(0, 10), true)}`}
+              sub={`${a.number} · ${dateLabel(a.createdAt, true)}`}
               end={
                 <PdfButton
                   path={agreementPath(a.tenancyId)}

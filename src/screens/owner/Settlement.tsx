@@ -24,7 +24,7 @@ import {
 import { I } from "../../components/icons";
 import { Alert } from "../../components/Alert";
 import { refreshRent } from "./ChargeSheet";
-import { useT } from "../../lib/i18n";
+import { tr, useT } from "../../lib/i18n";
 
 const KIND_LABEL: Record<SettlementDeduction["kind"], string> = {
   damage: "Damage",
@@ -465,7 +465,7 @@ function RefundForm({ settlement, onClose, onDone }: { settlement: SettlementInf
     if (!paidOn) return setErr("Enter the refund date.");
     if (paidOn > todayISO()) return setErr("The refund date can't be in the future.");
     if (await submit.run()) {
-      toast(`Refund of ${rupees(settlement.refundAmount)} recorded`);
+      toast(tr("Refund of {amount} recorded", { amount: rupees(settlement.refundAmount) }));
       onClose();
     }
   }

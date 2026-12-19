@@ -6,7 +6,7 @@ import { copyText, Section, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
 import { InviteQrPanel, inviteMessage } from "./InviteQr";
 import "../../styles/ops.css";
-import { intlLocale, useT } from "../../lib/i18n";
+import { intlLocale, tr, useT } from "../../lib/i18n";
 
 export { inviteUrl };
 
@@ -23,7 +23,7 @@ export function InviteResult({ invite, ownerName, phone, onDone }: { invite: Cre
   });
 
   async function copy(v: string, label: string) {
-    if (await copyText(v)) toast(`${label} copied`, "copy");
+    if (await copyText(v)) toast(tr("{label} copied", { label: tr(label) }), "copy");
   }
   async function share() {
     try {

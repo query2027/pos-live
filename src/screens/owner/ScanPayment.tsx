@@ -5,6 +5,7 @@ import { ApiError, invalidate, api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { amountOrZero, dateLabel, firstName, monthLabel, rupees, todayISO } from "../../lib/format";
 import { haptic } from "../../lib/ui/perf";
+import { isConfirmed, payFeedback } from "../../lib/ui/payFeedback.ts";
 import { useT, proofWarningText } from "../../lib/i18n";
 import { proofDetails, scanProof, takeSharedImage, type ProofMatch, type ProofRead, type ScannedProof } from "../../lib/proof";
 import type { RecordPaymentResult } from "../../lib/types";
@@ -130,7 +131,7 @@ export default function ScanPayment() {
       if (isTenant) body.note = note.trim() || "Reported with a payment screenshot";
       else Object.assign(body, { method, paidOn, note: note.trim() });
       const r = await api<RecordPaymentResult>(`/api/tenancies/${chosen.tenancyId}/payments`, { body });
-      haptic("money");
+      haptic(payFeedback(r.status));
       invalidate("/api/");
       setSaved({ r, match: chosen });
       setStep("done");
@@ -421,9 +422,7 @@ export default function ScanPayment() {
       {step === "done" && saved && (
         <Section>
           <div className="center-text scan-done">
-            <div className="paid-check">
-              <I.check />
-            </div>
+            <div className={`paid-check ${isConfirmed(saved.r.status) ? "" : "sent-check"}`}>{isConfirmed(saved.r.status) ? <I.check /> : <I.send />}</div>
             <div className="t-title2 mt16">
               {isTenant
                 ? t("Sent to your owner")

@@ -280,10 +280,13 @@ function FullError({
   );
 }
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ failed: false });
   }
   componentDidCatch(error: unknown) {
     console.error(error);
@@ -308,6 +311,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
       />
     );
   }
+}
+
+function RouteErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }
 
 function usePrefetchTabs(screens: Record<string, Screen>, data: Record<string, string[]> = {}) {
@@ -419,12 +427,15 @@ function useRail() {
   );
 }
 
+const TOOL_SCREENS = /^\/more\/(match|receipts|automations|reports|meters)(\/|$)/;
+
 function useShowTabs() {
   const { pathname } = useLocation();
   return (
     !/^\/(requests|tenants)\/\d+/.test(pathname) &&
     !/^\/(join|settings|notifications|outbox|u|verify|pay|lease|statements|scan|collect)(\/|$)/.test(pathname) &&
-    !/^\/more\/(recurring|backup|statements|qr)/.test(pathname)
+    !/^\/more\/(recurring|backup|statements|qr)/.test(pathname) &&
+    !TOOL_SCREENS.test(pathname)
   );
 }
 
@@ -435,7 +446,8 @@ function useSignedInShell() {
   }, []);
   useChromeAutoHide();
   const show = useShowTabs();
-  usePullToRefresh(show);
+  const { pathname } = useLocation();
+  usePullToRefresh(show || TOOL_SCREENS.test(pathname));
   useEdgeSwipeBack();
   return show;
 }
@@ -673,9 +685,9 @@ export default function App() {
             <FreshNotice />
             <OutboxSentToast />
             <UpdatedToast />
-            <ErrorBoundary>
+            <RouteErrorBoundary>
               <Gate />
-            </ErrorBoundary>
+            </RouteErrorBoundary>
           </AppFrame>
         </ToastProvider>
       </AuthProvider>

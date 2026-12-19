@@ -94,7 +94,7 @@ export function PaymentPattern({ ledger, tenancyId, ownerName }: { ledger: Ledge
             <Bar key={m.month} m={m} max={maxAbs} label={barLabel(m, t)} />
           ))}
         </div>
-        <ul className="vh">
+        <ul className="vh" aria-label={t("Last {n} months", { n: f.history.length })}>
           {f.history.map((m) => (
             <li key={m.month}>{barLabel(m, t)}</li>
           ))}

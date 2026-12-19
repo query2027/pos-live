@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { api, ApiError, invalidate, useApi } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { dateLabel, firstName, relTime } from "../../lib/format";
+import { dateLabel, firstName, relTime, timeLabel } from "../../lib/format";
 import type { Priority, RequestDetailResponse, RequestStatus } from "../../lib/types";
 import {
   ErrorState,
@@ -26,9 +26,14 @@ import "../../styles/ops.css";
 import { useT } from "../../lib/i18n";
 import { commentPath, requestUpdatePath, sendOrQueue } from "../../lib/sync/outbox";
 import { summarizeRequest, type RequestSummaryReply } from "../../lib/assistant";
-import { haptic } from "../../lib/ui/perf";
+import { haptic, motionReduced } from "../../lib/ui/perf";
+import { requestTimeline, SYSTEM_UPDATE as SYSTEM } from "../../lib/requestTimeline.ts";
 
-const SYSTEM = /^(Reopened|Marked in progress|Marked done)\.$/;
+const SYSTEM_TEXT: Record<string, string> = {
+  "Reopened.": "{who} reopened this",
+  "Marked in progress.": "{who} marked this in progress",
+  "Marked done.": "{who} marked this done",
+};
 
 export default function RequestDetail() {
   const t = useT();
@@ -46,7 +51,7 @@ export default function RequestDetail() {
   useEffect(() => {
     const n = data?.comments?.length;
     if (n === undefined) return;
-    if (seen.current !== null && n > seen.current) end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    if (seen.current !== null && n > seen.current) end.current?.scrollIntoView({ block: "end", behavior: motionReduced() ? "auto" : "smooth" });
     seen.current = n;
   }, [data?.comments?.length]);
 
@@ -146,6 +151,34 @@ export default function RequestDetail() {
             </div>
           </Section>
 
+          <Section title="Progress">
+            <ol className="card req-timeline" aria-label={t("Repair progress")}>
+              {requestTimeline(r, data.comments).map((s) => {
+                const who = s.key === "assigned" && r.assignedTo ? (data.assignees.find((a) => a.id === r.assignedTo)?.name ?? "") : "";
+                return (
+                  <li key={s.key} className={`rt-step is-${s.state}`} aria-current={s.state === "now" ? "step" : undefined}>
+                    <span className="rt-dot" aria-hidden="true">
+                      {s.state === "done" ? <I.check /> : null}
+                    </span>
+                    <span className="grow">
+                      <b>
+                        {t(s.label)}
+                        {who && <span className="c2"> · {firstName(who)}</span>}
+                      </b>
+                      {s.at ? (
+                        <span className="rt-time">
+                          <time dateTime={s.at}>{t("{date} at {time}", { date: dateLabel(s.at, true), time: timeLabel(s.at) })}</time>
+                        </span>
+                      ) : (
+                        s.state === "now" && <span className="rt-time">{t("Next")}</span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </Section>
+
           {canManage && (
             <Section title="Status">
               <Segmented<RequestStatus>
@@ -220,7 +253,7 @@ export default function RequestDetail() {
             {data.comments.map((c) =>
               SYSTEM.test(c.body) && !c.photo ? (
                 <div key={c.id} className="bubble system">
-                  {c.mine ? t("You") : c.authorName} {c.body.replace(/\.$/, "").toLowerCase().replace("marked", "marked this")} · {relTime(c.createdAt)}
+                  {t(SYSTEM_TEXT[c.body], { who: c.mine ? t("You") : c.authorName })} · {relTime(c.createdAt)}
                 </div>
               ) : (
                 <div key={c.id} className={`bubble ${c.mine ? "mine" : ""}`}>

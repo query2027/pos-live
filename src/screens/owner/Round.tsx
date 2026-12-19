@@ -5,7 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { dateLabel, daysFromToday, monthLabel, rupees, todayISO } from "../../lib/format";
 import { arrearsReminderText, telLink, whatsappLink } from "../../lib/links";
 import { ago, dayLabel, KIND, logFollowUp, markReminded, smartReminder } from "../../lib/followups";
-import { haptic } from "../../lib/ui/perf";
+import { haptic, motionReduced } from "../../lib/ui/perf";
 import { useT } from "../../lib/i18n";
 import type { FollowKind, RoundReason, RoundResponse } from "../../lib/types";
 import { Avatar, copyText, Empty, ErrorState, Page, Section, SkeletonPage, useToast } from "../../components/kit";
@@ -163,7 +163,7 @@ export default function Round() {
         return n;
       });
     setAt(j);
-    top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    top.current?.scrollIntoView({ block: "start", behavior: motionReduced() ? "auto" : "smooth" });
   };
 
   const wasPaying = useRef<number | null>(null);
@@ -558,7 +558,7 @@ export default function Round() {
                     setAt(i);
                     top.current?.scrollIntoView({
                       block: "start",
-                      behavior: "smooth",
+                      behavior: motionReduced() ? "auto" : "smooth",
                     });
                   }}
                 >

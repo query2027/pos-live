@@ -292,6 +292,6 @@ function revealField(el: HTMLElement) {
   const r = el.getBoundingClientRect();
   const margin = 24;
   if (r.top >= top + 64 && r.bottom <= bottom - margin) return;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
   el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
 }

@@ -28,7 +28,7 @@ import {
 import { I } from "../../components/icons";
 import { Alert } from "../../components/Alert";
 import { scanUpload } from "../../lib/photo";
-import { useT } from "../../lib/i18n";
+import { tr, useT } from "../../lib/i18n";
 import { sendOrQueue } from "../../lib/sync/outbox";
 import { OutboxNote } from "../../components/OutboxButton";
 import { refreshRent } from "../owner/ChargeSheet";
@@ -376,9 +376,9 @@ function ScanSheet({
           : r.pending
             ? "Saved · waiting for the owner's approval"
             : r.applied
-              ? `Saved · ${rupees(r.amount)} added to rent`
+              ? tr("Saved · {amount} added to rent", { amount: rupees(r.amount) })
               : r.amount
-                ? `Saved · bill ${rupees(r.amount)}`
+                ? tr("Saved · bill {amount}", { amount: rupees(r.amount) })
                 : "Reading saved",
       );
       onClose();
@@ -768,7 +768,7 @@ function ReadingSheet({ r, isOwner, onClose }: { r: MeterReading | null; isOwner
                       run(
                         "apply",
                         () => api(`/api/meters/${x.id}/apply`, { method: "POST" }),
-                        x.amount > 0 ? `Approved · ${rupees(x.amount)} added to rent` : "Reading approved",
+                        x.amount > 0 ? tr("Approved · {amount} added to rent", { amount: rupees(x.amount) }) : "Reading approved",
                       )
                     }
                   >

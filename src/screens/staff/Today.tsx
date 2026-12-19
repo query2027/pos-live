@@ -5,7 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { features } from "../../lib/features";
 import { dateLabel, firstName, longToday, relTime, todayISO } from "../../lib/format";
 import type { MetersResponse, Priority, RequestListItem } from "../../lib/types";
-import { AccountButton, ErrorState, Page, PRIORITY_COLOR, PriorityPill, Row, Section, Skeleton, AiScanCard, Bell } from "../../components/kit";
+import { AccountButton, ErrorState, InlineError, Page, PRIORITY_COLOR, PriorityPill, Row, Section, Skeleton, AiScanCard, Bell } from "../../components/kit";
 import { I, Icon, type IconName } from "../../components/icons";
 import { haptic } from "../../lib/ui/perf";
 import { OutboxButton } from "../../components/OutboxButton";
@@ -25,12 +25,13 @@ export default function Today() {
   const reqs = useApi<RequestListItem[]>("/api/requests");
   const meters = useApi<MetersResponse>(features.meterReadings ? "/api/meters" : null);
 
-  const open = useMemo(() => {
-    const mine = (r: RequestListItem) => (!!name && r.assignedName === name ? 1 : 0);
-    return (reqs.data ?? [])
-      .filter((r) => r.status !== "done")
-      .sort((a, b) => mine(b) - mine(a) || RANK[a.priority] - RANK[b.priority] || b.updatedAt.localeCompare(a.updatedAt));
-  }, [reqs.data, name]);
+  const open = useMemo(
+    () => (reqs.data ?? []).filter((r) => r.status !== "done").sort((a, b) => RANK[a.priority] - RANK[b.priority] || b.updatedAt.localeCompare(a.updatedAt)),
+    [reqs.data],
+  );
+  const isMine = (r: RequestListItem) => !!name && r.assignedName === name;
+  const mine = open.filter(isMine);
+  const rest = open.filter((r) => !isMine(r));
 
   const month = todayISO().slice(0, 7);
   const occupied = (meters.data?.units ?? []).filter((u) => u.occupied);
@@ -137,43 +138,12 @@ export default function Today() {
             </Section>
           )}
 
-          {open.length > 0 && (
-            <Section
-              title="Requests"
-              action={open.length > SHOWN ? <button onClick={() => nav("/requests")}>{t("See all {n}", { n: open.length })}</button> : undefined}
-            >
-              <div className="list">
-                {open.slice(0, SHOWN).map((r) => (
-                  <button type="button" key={r.id} className="row req-row" onClick={() => nav(`/requests/${r.id}`)}>
-                    <span className="dot" style={{ background: PRIORITY_COLOR[r.priority] }} aria-hidden="true" />
-                    <span className="grow">
-                      <span className="title" style={{ display: "block" }}>
-                        {r.title}
-                      </span>
-                      <span className="sub" style={{ display: "block" }}>
-                        {r.unitLabel} · {r.propertyName}
-                      </span>
-                      <span className="req-meta">
-                        <span>
-                          <I.clock /> {relTime(r.updatedAt)}
-                        </span>
-                        {r.status === "in_progress" && <span>{t("In progress")}</span>}
-                        {r.assignedName ? (
-                          <span>
-                            <I.person /> {name && r.assignedName === name ? t("You") : firstName(r.assignedName)}
-                          </span>
-                        ) : (
-                          <span className="c-orange">{t("Unassigned")}</span>
-                        )}
-                      </span>
-                    </span>
-                    <span className="end">
-                      <PriorityPill priority={r.priority} />
-                      <I.chevR className="chev" />
-                    </span>
-                  </button>
-                ))}
-              </div>
+          {mine.length > 0 && <RequestGroup title="Assigned to you" items={mine} me={name} />}
+          {rest.length > 0 && <RequestGroup title={mine.length ? "Other open requests" : "Requests"} items={rest} me={name} />}
+
+          {features.meterReadings && meters.error && (
+            <Section>
+              <InlineError text="Couldn't load meters to read" error={meters.error} retry={meters.reload} />
             </Section>
           )}
 
@@ -197,7 +167,7 @@ export default function Today() {
                     icon="gauge"
                     iconBg="var(--teal)"
                     title={u.label}
-                    sub={[u.propertyName, u.last.electricity ? `Last read ${dateLabel(u.last.electricity.readOn)}` : "No reading yet"]
+                    sub={[u.propertyName, u.last.electricity ? t("Last read {date}", { date: dateLabel(u.last.electricity.readOn) }) : t("No reading yet")]
                       .filter(Boolean)
                       .join(" · ")}
                     end={
@@ -219,5 +189,49 @@ export default function Today() {
       )}
       <WhatsNewCard />
     </Page>
+  );
+}
+
+function RequestGroup({ title, items, me }: { title: string; items: RequestListItem[]; me: string }) {
+  const t = useT();
+  const nav = useNavigate();
+  return (
+    <Section
+      title={title}
+      action={items.length > SHOWN ? <button onClick={() => nav("/requests")}>{t("See all {n}", { n: items.length })}</button> : undefined}
+    >
+      <div className="list">
+        {items.slice(0, SHOWN).map((r) => (
+          <button type="button" key={r.id} className="row req-row" onClick={() => nav(`/requests/${r.id}`)}>
+            <span className="dot" style={{ background: PRIORITY_COLOR[r.priority] }} aria-hidden="true" />
+            <span className="grow">
+              <span className="title" style={{ display: "block" }}>
+                {r.title}
+              </span>
+              <span className="sub" style={{ display: "block" }}>
+                {r.unitLabel} · {r.propertyName}
+              </span>
+              <span className="req-meta">
+                <span>
+                  <I.clock /> {relTime(r.updatedAt)}
+                </span>
+                {r.status === "in_progress" && <span>{t("In progress")}</span>}
+                {r.assignedName ? (
+                  <span>
+                    <I.person /> {me && r.assignedName === me ? t("You") : firstName(r.assignedName)}
+                  </span>
+                ) : (
+                  <span className="c-orange">{t("Unassigned")}</span>
+                )}
+              </span>
+            </span>
+            <span className="end">
+              <PriorityPill priority={r.priority} />
+              <I.chevR className="chev" />
+            </span>
+          </button>
+        ))}
+      </div>
+    </Section>
   );
 }

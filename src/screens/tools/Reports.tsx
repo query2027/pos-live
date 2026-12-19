@@ -10,23 +10,12 @@ import { haptic } from "../../lib/ui/perf";
 import { CATEGORIES } from "../shared/Expenses";
 import "../../styles/owner.css";
 import { useT } from "../../lib/i18n";
+import { compactRupees, niceMax, stepIndex } from "../../lib/chartScale.ts";
 
 type Span = "3" | "6" | "12";
 const ASK_IDEAS = ["How much rent came in last month?", "Who pays late?", "What is my tax this year?"];
 const fileSlug = (r: ReportResponse) => (r.fy !== null ? r.label.replace(/\W+/g, "-").replace(/-+$/, "") : `${r.from}-to-${r.to}`);
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-
-function compact(n: number) {
-  if (Math.abs(n) >= 1e5) return `₹${(n / 1e5).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, "")}L`;
-  if (Math.abs(n) >= 1e3) return `₹${Math.round(n / 1e3)}k`;
-  return `₹${n}`;
-}
-function niceMax(n: number) {
-  if (n <= 0) return 1000;
-  const p = 10 ** Math.floor(Math.log10(n));
-  const f = n / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-}
 
 export default function Reports() {
   const tx = useT();
@@ -188,7 +177,11 @@ function ReportBody({ r }: { r: ReportResponse }) {
                 })}
               </span>
             </div>
-            <div className="occ-strip" role="img" aria-label={r.months.map((m) => `${monthLabel(m.month)} ${m.occupied} of ${m.units}`).join(", ")}>
+            <div
+              className="occ-strip"
+              role="img"
+              aria-label={r.months.map((m) => tx("{value}: {n} of {n2}", { value: monthLabel(m.month), n: m.occupied, n2: m.units })).join(", ")}
+            >
               {r.months.map((m) => (
                 <span
                   key={m.month}
@@ -494,6 +487,15 @@ function IncomeChart({ months }: { months: ReportMonth[] }) {
   const picked = months.find((m) => m.month === sel) ?? months[months.length - 1];
   const dense = months.length > 6;
   const scrubbing = useRef(false);
+  const barsRef = useRef<HTMLDivElement>(null);
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = months.findIndex((m) => m.month === picked?.month);
+    const next = stepIndex(e.key, i < 0 ? months.length - 1 : i, months.length);
+    if (next === null) return;
+    e.preventDefault();
+    setSel(months[next].month);
+    barsRef.current?.querySelectorAll<HTMLButtonElement>("button.b")[next]?.focus();
+  };
   const pickAt = (el: HTMLElement, x: number) => {
     const r = el.getBoundingClientRect();
     if (!r.width || !months.length) return;
@@ -515,12 +517,16 @@ function IncomeChart({ months }: { months: ReportMonth[] }) {
           <div className="grid-y" aria-hidden="true">
             {[1, 0.5, 0].map((f) => (
               <span key={f}>
-                <em>{compact(max * f)}</em>
+                <em>{compactRupees(max * f)}</em>
               </span>
             ))}
           </div>
           <div
+            ref={barsRef}
             className={`bars${dense ? " dense" : ""}`}
+            role="group"
+            aria-label={tx("Income and expenses by month. Use the arrow keys to move between months.")}
+            onKeyDown={onKey}
             onPointerDown={(e) => {
               scrubbing.current = true;
               pickAt(e.currentTarget, e.clientX);
@@ -538,6 +544,7 @@ function IncomeChart({ months }: { months: ReportMonth[] }) {
                 className="b"
                 key={m.month}
                 aria-pressed={picked?.month === m.month}
+                tabIndex={picked?.month === m.month ? 0 : -1}
                 aria-label={tx("{value}: income {amount}, expenses {amount2}", {
                   value: monthLabel(m.month),
                   amount: rupees(m.income),

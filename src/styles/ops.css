@@ -247,3 +247,80 @@
   display: block;
   margin-bottom: 2px;
 }
+
+.req-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 6px 16px;
+}
+.rt-step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+}
+.rt-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 36px;
+  bottom: -8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--separator);
+}
+.rt-step.is-done:not(:last-child)::after {
+  background: color-mix(in srgb, var(--green) 55%, transparent);
+}
+.rt-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px var(--separator);
+}
+.rt-dot svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.rt-step.is-done .rt-dot {
+  background: var(--green);
+  color: var(--on-tint);
+  box-shadow: none;
+}
+.rt-step.is-now .rt-dot {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.rt-step b {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.rt-step.is-todo b {
+  color: var(--label-3-text);
+  font-weight: 500;
+}
+.rt-time {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.rt-step.is-now .rt-time {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chips.req-picks {
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  padding: 0;
+}

@@ -28,7 +28,7 @@ import { refreshRent } from "./ChargeSheet";
 import { sendOrQueue } from "../../lib/sync/outbox";
 import { normalizeOptionalEmail, normalizePhone, parseWhole, UNUSUAL_RENT, unusualRent } from "../../../shared/validate";
 import "../../styles/owner.css";
-import { useT } from "../../lib/i18n";
+import { tr, useT } from "../../lib/i18n";
 
 export default function Tenants() {
   const tx = useT();
@@ -322,7 +322,7 @@ function AddTenantSheet({ open, onClose, onAdded, unitId }: { open: boolean; onC
       else {
         refreshRent();
         ws.reload();
-        toast(`${firstName(f.fullName)} added`);
+        toast(tr("{name} added", { name: firstName(f.fullName) }));
       }
       setF(blank);
       setUnit(0);

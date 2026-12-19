@@ -35,13 +35,24 @@ export function monthName(m: string, locale: Locale = getLocale()) {
 export function monthShort(m: string, locale: Locale = getLocale()) {
   return MONTHS[locale][Number(m.split("-")[1]) - 1];
 }
+const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+export function istDay(d: string): string {
+  if (d.length <= 10 || !/T\d{2}:/.test(d)) return d.slice(0, 10);
+  const t = Date.parse(d);
+  return Number.isNaN(t) ? d.slice(0, 10) : IST_DAY.format(t);
+}
 export function dateLabel(d: string | null | undefined, withYear = false, locale: Locale = getLocale()) {
   if (!d) return "";
-  const [y, m, day] = d.slice(0, 10).split("-").map(Number);
+  const [y, m, day] = istDay(d).split("-").map(Number);
   return `${day} ${MONTHS[locale][m - 1]}${withYear ? ` ${y}` : ""}`;
 }
+export function timeLabel(iso: string, locale: Locale = getLocale()) {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).format(t);
+}
 export function todayISO() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  return IST_DAY.format(new Date());
 }
 export function daysFromToday(d: string) {
   return Math.round((Date.parse(d) - Date.parse(todayISO())) / 86400000);

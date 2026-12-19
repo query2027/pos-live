@@ -4,6 +4,7 @@ import { dateLabel, daysFromToday, firstName, monthLabel, rupees } from "../../l
 import { rentUpiNote, upiLink, whatsappLink } from "../../lib/links";
 import { payRef } from "../../../shared/payRef.ts";
 import { haptic } from "../../lib/ui/perf";
+import { payFeedback } from "../../lib/ui/payFeedback.ts";
 import { proofDetails, scanProof, type ScannedProof } from "../../lib/proof";
 import type { LedgerRow, TenantHome } from "../../lib/types";
 import { Field, FormError, Section, Sheet, Spinner, StatusPill, useToast, useUnsavedChanges } from "../../components/kit";
@@ -99,7 +100,7 @@ export function PaySheet({
     : payNow < 1
       ? "Enter the amount you're paying."
       : choice.kind !== "full" && choice.amount > c.balance
-        ? `The most you can pay for this month is ${rupees(c.balance)}.`
+        ? t("The most you can pay for this month is {amount}.", { amount: rupees(c.balance) })
         : "";
   const link =
     c && payee.upiId && payNow > 0
@@ -121,7 +122,7 @@ export function PaySheet({
     setErr("");
     setBusy(true);
     try {
-      await api(`/api/charges/${c.id}/payments`, {
+      const r = await api<{ ok: true; paymentId: number; status?: string }>(`/api/charges/${c.id}/payments`, {
         body: {
           utr: clean,
           amount: payNow,
@@ -134,7 +135,7 @@ export function PaySheet({
             : {}),
         },
       });
-      haptic("money");
+      haptic(payFeedback(r.status));
       rememberUpi(null);
       invalidate("/api/tenant");
       setSent({ amount: payNow, utr: clean });
@@ -480,25 +481,27 @@ function Breakdown({ c }: { c: LedgerRow }) {
 
 export function SentState({ amount, owner, waLink, onDone }: { amount: number; owner: string; waLink: string; onDone: () => void }) {
   const t = useT();
+  const [before, after = ""] = t("You told {owner} you paid {amount}.", { owner }).split("{amount}");
   return (
     <Section>
       <div className="center-text" style={{ padding: "12px 8px 4px" }}>
         <div className="paid-check sent-check">
-          <I.check />
+          <I.send />
         </div>
         <div className="t-title2 mt16">{t("Sent to {owner}", { owner })}</div>
         <div className="t-sub c2" style={{ marginTop: 6 }}>
-          {t("You told")} {owner} {t("you paid")} <b className="num">{rupees(amount)}</b>
-          {t(". Owners usually confirm within a day. It shows as paid here as soon as they do.")}
+          {before}
+          <b className="num">{rupees(amount)}</b>
+          {after} {t("Owners usually confirm within a day. It shows as paid here as soon as they do.")}
         </div>
       </div>
       <div className="wait-steps mt16" aria-label={t("Payment progress")}>
         <span className="ws done">
-          <I.check /> {t("Paid")}
+          <I.check /> {t("Sent")}
         </span>
         <i />
         <span className="ws done">
-          <I.check /> {t("Told")} {owner}
+          <I.check /> {t("Told {owner}", { owner })}
         </span>
         <i />
         <span className="ws now">
@@ -508,7 +511,7 @@ export function SentState({ amount, owner, waLink, onDone }: { amount: number; o
       <div className="stack-8 mt24">
         {waLink && (
           <a className="btn whatsapp" href={waLink} target="_blank" rel="noopener noreferrer">
-            <I.chat /> {t("Message")} {owner}
+            <I.chat /> {t("Message {owner}", { owner })}
           </a>
         )}
         <button className="btn gray" onClick={onDone}>

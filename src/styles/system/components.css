@@ -81,11 +81,6 @@ body {
   --blur: none;
   --lg-blur: none;
 }
-.navbar::after {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
-}
 :root .circle-btn {
   width: 42px;
   height: 42px;

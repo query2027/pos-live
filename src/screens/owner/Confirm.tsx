@@ -9,7 +9,7 @@ import { I } from "../../components/icons";
 import { METHOD } from "../tenant/History";
 import { refreshRent } from "./ChargeSheet";
 import "../../styles/owner.css";
-import { useT } from "../../lib/i18n";
+import { tr, useT } from "../../lib/i18n";
 
 export async function shareReceipt(paymentId: number): Promise<"shared" | "downloaded" | "cancelled"> {
   const r = await api<{ number: string; created: boolean }>(`/api/payments/${paymentId}/receipt`, { method: "POST" });
@@ -47,7 +47,8 @@ export function usePaymentDecisions() {
           if (opts.settle) setTimeout(refreshRent, 900);
           else refreshRent();
           const b = p.batch && p.batch.months > 1 ? p.batch : null;
-          toast(`${rupees(b ? b.amount : p.amount)} from ${firstName(who)} confirmed${b ? ` · ${b.months} months` : ""}`, "checkCircle", offerReceipt(p.id));
+          const done = tr("{amount} from {name} confirmed", { amount: rupees(b ? b.amount : p.amount), name: firstName(who) });
+          toast(b ? `${done} · ${tr("{n} months", { n: b.months })}` : done, "checkCircle", offerReceipt(p.id));
         }
         return true;
       } catch (e) {
@@ -113,8 +114,8 @@ export function usePaymentDecisions() {
       else haptic("warn");
       toast(
         ok === unique.length
-          ? `${ok} ${ok === 1 ? "payment" : "payments"} confirmed · ${rupees(total)}`
-          : `${ok} of ${unique.length} confirmed. Open the others to check them.`,
+          ? `${ok === 1 ? tr("1 payment confirmed") : tr("{n} payments confirmed", { n: ok })} · ${rupees(total)}`
+          : tr("{ok} of {n} confirmed. Open the others to check them.", { ok, n: unique.length }),
         ok ? "checkCircle" : "alert",
       );
       return ok;

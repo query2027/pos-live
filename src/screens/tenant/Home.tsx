@@ -69,26 +69,17 @@ export default function TenantHome() {
   const phone = payee.phone;
   const me = data.tenant?.fullName ?? "your tenant";
   const quick: { label: string; icon: IconName; bg: string; run: () => void }[] = [
-    { label: "Report a problem", icon: "wrench", bg: "var(--orange)", run: () => nav("/requests?new=1") },
-    ...(phone
-      ? [
-          {
-            label: "Message",
-            icon: "chat" as IconName,
-            bg: "var(--green)",
-            run: () => window.open(whatsappLink(phone, `Hi ${owner}, this is ${me} from ${unit?.label ?? "your property"}.`), "_blank", "noopener,noreferrer"),
-          },
-          {
-            label: "Call",
-            icon: "phone" as IconName,
-            bg: "var(--accent)",
-            run: () => {
-              window.location.href = telLink(phone);
-            },
-          },
-        ]
-      : []),
-    { label: "Statements", icon: "receipt", bg: "var(--indigo)", run: () => nav("/statements") },
+    { label: "Lease", icon: "key", bg: "var(--teal)", run: () => nav("/lease") },
+    { label: "Receipts", icon: "receipt", bg: "var(--green)", run: () => nav("/history") },
+    { label: "Statements", icon: "chart", bg: "var(--indigo)", run: () => nav("/statements") },
+    phone
+      ? {
+          label: "Message",
+          icon: "chat",
+          bg: "var(--brand-whatsapp)",
+          run: () => window.open(whatsappLink(phone, `Hi ${owner}, this is ${me} from ${unit?.label ?? "your property"}.`), "_blank", "noopener,noreferrer"),
+        }
+      : { label: "History", icon: "clock", bg: "var(--accent)", run: () => nav("/history") },
   ];
 
   return (
@@ -234,6 +225,19 @@ export default function TenantHome() {
           )}
 
           <Section>
+            <button
+              type="button"
+              className="btn tinted"
+              onClick={() => {
+                haptic();
+                nav("/requests?new=1");
+              }}
+            >
+              <I.wrench /> {t("New request")}
+            </button>
+          </Section>
+
+          <Section>
             <div className="quick">
               {quick.map((q) => (
                 <button
@@ -325,7 +329,20 @@ export default function TenantHome() {
                     ? t("{n} days left", { n: daysFromToday(tenancy.endDate) })
                     : undefined
                 }
+                chevron
+                to="/lease"
               />
+              {phone && (
+                <Row
+                  icon="phone"
+                  iconBg="var(--accent)"
+                  title={t("Call {owner}", { owner })}
+                  chevron
+                  onClick={() => {
+                    window.location.href = telLink(phone);
+                  }}
+                />
+              )}
             </div>
           </Section>
         </>

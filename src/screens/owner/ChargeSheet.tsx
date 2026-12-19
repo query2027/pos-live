@@ -149,7 +149,7 @@ function ChargeBody({ c, startRecording, startAmount }: { c: LedgerRow; startRec
     const parsed = parseAmount(amount);
     if (!parsed.ok) return setErr(parsed.error);
     const n = parsed.value;
-    if (n > c.balance) return setErr(`That's more than the ${rupees(c.balance)} still due.`);
+    if (n > c.balance) return setErr(tr("That's more than the {amount} still due.", { amount: rupees(c.balance) }));
     if (!paidOn) return setErr("Pick the date it was received.");
     if (paidOn > todayISO()) return setErr("The payment date can't be in the future.");
     const ok = await run(
@@ -164,12 +164,12 @@ function ChargeBody({ c, startRecording, startAmount }: { c: LedgerRow; startRec
             note: note.trim(),
           },
         }),
-      n < c.balance ? `${rupees(n)} recorded · ${rupees(c.balance - n)} left` : "Marked as paid",
+      n < c.balance ? tr("{amount} recorded · {left} left", { amount: rupees(n), left: rupees(c.balance - n) }) : "Marked as paid",
       (result) => {
         haptic("money");
         const id = (result as { paymentId?: number })?.paymentId;
         toast(
-          n < c.balance ? `${rupees(n)} recorded · ${rupees(c.balance - n)} left` : "Marked as paid",
+          n < c.balance ? tr("{amount} recorded · {left} left", { amount: rupees(n), left: rupees(c.balance - n) }) : "Marked as paid",
           "checkCircle",
           features.receipts && id
             ? {
@@ -713,7 +713,7 @@ function Breakdown({ c }: { c: LedgerRow }) {
                       value: f.waiveReason ? ` · ${f.waiveReason}` : "",
                     })
                   : t("Added {date}", {
-                      date: dateLabel(f.createdAt.slice(0, 10), true),
+                      date: dateLabel(f.createdAt, true),
                     })}
               </span>
             </span>

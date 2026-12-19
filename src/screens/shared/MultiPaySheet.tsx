@@ -5,6 +5,7 @@ import { amountOrZero, dateLabel, daysFromToday, firstName, monthLabel, rupees, 
 import { upiLink, whatsappLink } from "../../lib/links";
 import { payRef } from "../../../shared/payRef.ts";
 import { haptic } from "../../lib/ui/perf";
+import { payFeedback } from "../../lib/ui/payFeedback.ts";
 import type { PayPlanMonth, PayPlanResponse, RecordPaymentResult } from "../../lib/types";
 import { ErrorState, Field, FormError, Section, Segmented, Sheet, Skeleton, Spinner, useToast, useUnsavedChanges } from "../../components/kit";
 import { UpiPay } from "../../components/UpiPay";
@@ -174,9 +175,7 @@ function PlanBody({
     return (
       <Section>
         <div className="card center-text" style={{ padding: "26px 18px" }}>
-          <div className="paid-check">
-            <I.check />
-          </div>
+          <div className={`paid-check ${data.awaiting ? "sent-check" : ""}`}>{data.awaiting ? <I.clock /> : <I.check />}</div>
           <div className="t-title3 mt12">{t("Nothing to pay right now")}</div>
           <div className="t-sub c2" style={{ marginTop: 6 }}>
             {data.awaiting
@@ -195,7 +194,7 @@ function PlanBody({
   function validate() {
     if (mode === "amount") {
       if (!typed || typed < 1) return "Enter the amount.";
-      if (over) return `That's more than can be paid now. The most is ${rupees(data.max)}.`;
+      if (over) return t("That's more than can be paid now. The most is {amount}.", { amount: rupees(data.max) });
     }
     if (!lines.length || total < 1) return "Choose at least one month.";
     if (!isTenant && paidOn > todayISO()) return "The payment date can't be in the future.";
@@ -218,14 +217,16 @@ function PlanBody({
       if (isTenant) body.note = payee?.upiId ? "" : "Paid to owner directly";
       else Object.assign(body, { method, paidOn, note: note.trim() });
       const r = await api<RecordPaymentResult>(`/api/tenancies/${data.tenancyId}/payments`, { body });
-      haptic("money");
+      haptic(payFeedback(r.status));
       onRecorded();
       if (isTenant) {
         setSent({ amount: r.amount, utr: clean });
         setStep("sent");
       } else {
         toast(
-          `${rupees(r.amount)} recorded for ${r.months} ${r.months === 1 ? "month" : "months"}`,
+          r.months === 1
+            ? t("{amount} recorded for 1 month", { amount: rupees(r.amount) })
+            : t("{amount} recorded for {n} months", { amount: rupees(r.amount), n: r.months }),
           "checkCircle",
           features.receipts
             ? {
@@ -270,7 +271,7 @@ function PlanBody({
       <div className="center-text" style={{ padding: "4px 20px 12px" }}>
         <div className="t-sub c2">
           {first && last ? spanLabel(first, last.month) : t("Choose months")}
-          {lines.length > 0 && ` · ${lines.length} ${lines.length === 1 ? "month" : "months"}`}
+          {lines.length > 0 && ` · ${lines.length === 1 ? t("1 month") : t("{n} months", { n: lines.length })}`}
         </div>
         <div className="amount-lg mt8 money">{rupees(total)}</div>
         <div
@@ -284,7 +285,7 @@ function PlanBody({
         >
           {fullyPaidThrough && (
             <span className="pill green">
-              <I.checkCircle /> {t("Paid through")} {monthLabel(fullyPaidThrough)}
+              <I.checkCircle /> {t("Paid through {month}", { month: monthLabel(fullyPaidThrough) })}
             </span>
           )}
           {aheadCount > 0 && (
@@ -308,7 +309,8 @@ function PlanBody({
                   <b>{t("Waiting for {ownerFirst}", { ownerFirst })}</b>
                   <span>
                     {t("{value} listed here until {ownerFirst} confirms {value2}.", {
-                      value: data.awaiting === 1 ? t("One month you already reported isn't") : `${data.awaiting} months you already reported aren't`,
+                      value:
+                        data.awaiting === 1 ? t("One month you already reported isn't") : t("{n} months you already reported aren't", { n: data.awaiting }),
                       ownerFirst,
                       value2: data.awaiting === 1 ? t("it") : t("them"),
                     })}
