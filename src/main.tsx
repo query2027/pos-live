@@ -9,11 +9,7 @@ import { initSounds } from "./lib/ui/sound";
 import { initShortcuts } from "./lib/ui/shortcuts";
 import { initPointerGlow, initTouchPress, initPressPhysics } from "./lib/ui/motion";
 import { startAppUpdates } from "./lib/sync/appUpdate";
-import "./styles/global.css";
-import "./styles/system/tokens.css";
-import "./styles/system/components.css";
-import "./styles/system/motion.css";
-import "./styles/system/settings.css";
+import "./styles/app.css";
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 

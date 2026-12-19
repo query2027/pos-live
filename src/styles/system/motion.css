@@ -1,4 +1,8 @@
 body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
   inset: 0;
   background:
     radial-gradient(120vmax 70vmax at 0% -10%, var(--halo-a), transparent 60%), radial-gradient(90vmax 60vmax at 110% 0%, var(--halo-b), transparent 62%);
@@ -136,6 +140,7 @@ body::before {
   }
 }
 .navbar::before {
+  display: none !important;
   background: var(--mat-chrome);
   -webkit-backdrop-filter: var(--mat-blur);
   backdrop-filter: var(--mat-blur);
@@ -168,6 +173,7 @@ body::before {
     }
   }
   .nav-title {
+    visibility: visible;
     transition: none;
     animation: pos-title-in linear both;
     animation-timeline: scroll(root block);
@@ -189,6 +195,8 @@ body::before {
     animation-range: 0 72px;
   }
   :root:not([data-perf="lite"]) .large-title h1 {
+    animation-timeline: scroll(root block);
+    animation-range: 0 64px;
     animation: none;
   }
   @keyframes pos-large-out {
@@ -303,6 +311,7 @@ body::before {
   }
 }
 .tab[aria-current="page"] svg {
+  animation-timing-function: var(--spring-snappy);
   animation: pos-icon-pop 0.46s var(--spring-bouncy);
 }
 @keyframes pos-icon-pop {
@@ -400,6 +409,7 @@ details.disclose > :not(summary) {
   animation: none !important;
 }
 .route-fallback {
+  pointer-events: none;
   animation: pos-opacity 0.24s var(--ease-out) 140ms backwards;
 }
 .section > :is(.list, .card, .empty, .ic-stack) {
@@ -430,4 +440,10 @@ details.disclose > :not(summary) {
 }
 :root[data-motion="reduce"] .route-fallback {
   animation: none !important;
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
 }

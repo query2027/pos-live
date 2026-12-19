@@ -14,7 +14,7 @@
     var scheme = document.querySelector('meta[name="color-scheme"]');
     if (scheme) scheme.setAttribute("content", pref === "auto" ? "light dark" : pref);
 
-    var bg = dark ? "#0d0e11" : "#f3f4f8";
+    var bg = dark ? "#000000" : "#f2f2f2";
     var tags = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < tags.length; i++) {
       if (i > 0) {
