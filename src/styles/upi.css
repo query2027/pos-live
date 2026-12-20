@@ -1,3 +1,4 @@
+/* Loaded with its screens; shares the components layer with the core bundle (see app.css). */
 @layer components {
   .upi-pay .block {
     display: block;
