@@ -2,10 +2,10 @@
 
 Every file in `public/img/art/` is a 480 x 360 transparent WebP, shown at 240 x 180 by `<Empty art="…">` and the public pay-page notices (`artSrc()` in `src/components/kit.tsx`).
 
-| Source | Kind | Exported to |
-| --- | --- | --- |
-| `paid.svg`, `upi-pay.svg`, `whatsapp.svg`, `call.svg` | Vector scenes | `public/img/art/<name>.webp` |
-| `raster/*.jpg` | 3D masters on white (1152 x 864) | `public/img/art/<name>.webp` |
+| Source                                                | Kind                             | Exported to                  |
+| ----------------------------------------------------- | -------------------------------- | ---------------------------- |
+| `paid.svg`, `upi-pay.svg`, `whatsapp.svg`, `call.svg` | Vector scenes                    | `public/img/art/<name>.webp` |
+| `raster/*.jpg`                                        | 3D masters on white (1152 x 864) | `public/img/art/<name>.webp` |
 
 The other illustrations (`calendar`, `rent`, `tenants` and so on) shipped as WebP only; no source files exist for them.
 
@@ -25,14 +25,14 @@ SVGs are rendered at 2x and downsampled. For raster masters, the white backgroun
 
 ## Where each illustration is used
 
-| Art | Screen |
-| --- | --- |
-| `paid` | Owner home "Nothing left to collect", Rent "Nothing here" (settled), pay link "Rent is paid" |
-| `upi-pay` | Rent → To confirm "Nothing to confirm" |
-| `offline` / `error` | Every `ErrorState` (offline/network vs other errors), pay link / unit QR load errors |
-| `locked` | Join "Too many wrong PINs", Scan unit "Not one of your units" |
-| `statement` | Match statement "No money received found" |
-| `full-house` | New tenant sheet "No vacant units" |
-| `call` | Tenant detail "Nothing more to show" |
-| `waiting` | Tenant home "No active tenancy", pay link "Waiting for owner to confirm" |
-| `whatsapp` | Not used on any screen yet; kept for a future reminders screen |
+| Art                 | Screen                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `paid`              | Owner home "Nothing left to collect", Rent "Nothing here" (settled), pay link "Rent is paid" |
+| `upi-pay`           | Rent → To confirm "Nothing to confirm"                                                       |
+| `offline` / `error` | Every `ErrorState` (offline/network vs other errors), pay link / unit QR load errors         |
+| `locked`            | Join "Too many wrong PINs", Scan unit "Not one of your units"                                |
+| `statement`         | Match statement "No money received found"                                                    |
+| `full-house`        | New tenant sheet "No vacant units"                                                           |
+| `call`              | Tenant detail "Nothing more to show"                                                         |
+| `waiting`           | Tenant home "No active tenancy", pay link "Waiting for owner to confirm"                     |
+| `whatsapp`          | Not used on any screen yet; kept for a future reminders screen                               |
