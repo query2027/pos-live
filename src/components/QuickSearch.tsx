@@ -121,6 +121,7 @@ function useItems(open: boolean) {
       go("Match bank statement", "/more/match", "bank", "var(--green)", "reconcile csv sms utr credit import");
       go("Unit QR codes", "/more/qr", "qr", "var(--label)", "print sticker");
       go("Backup", "/more/backup", "cloudUp", "var(--gray-text)", "export json download");
+      go("Account deletion requests", "/more/deletion-requests", "shield", "var(--indigo)", "delete remove erase account former tenant staff privacy");
     } else if (role === "staff") {
       act("Scan the bill with AI", "/expenses?new=1", "sparkle", "var(--purple)", "ai bill invoice receipt expense photo");
       if (features.meterReadings) act("Scan a meter", "/meters", "sparkle", "var(--teal)", "ai meter photo electricity water reading");
@@ -152,6 +153,7 @@ function useItems(open: boolean) {
     });
     go("Notifications", "/notifications", "bell", "var(--red)");
     go("Settings", "/settings", "gear", "var(--gray-text)", "display theme dark text size contrast language password gestures swipe long press");
+    go("Delete account", "/settings/delete-account", "trash", "var(--red)", "remove erase close account workspace privacy download my data json");
 
     for (const t of tenants.data ?? []) {
       const bits = [t.unitLabel && `${t.unitLabel}${t.propertyName ? `, ${t.propertyName}` : ""}`];
@@ -223,7 +225,7 @@ function smartItems(query: string, tenants: TenantListItem[], owner: string, nav
         id: `s:wa:${t.id}`,
         title: tr("WhatsApp {name}", { name: t.fullName }),
         sub: phoneLabel(t.phone),
-        icon: "chat",
+        icon: "whatsapp",
         tint: "var(--brand-whatsapp)",
         run: () => openLink(whatsappLink(t.phone, "")),
       });
@@ -237,7 +239,7 @@ function smartItems(query: string, tenants: TenantListItem[], owner: string, nav
               amount: rupees(t.balance),
             })
           : tr("Nothing due right now · opens a blank message"),
-        icon: "chat",
+        icon: "whatsapp",
         tint: "var(--brand-whatsapp)",
         run: () => openLink(whatsappLink(t.phone, t.balance ? balanceReminderText(t, owner) : "")),
       });
@@ -501,7 +503,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                       aria-label={t("Call {name}", { name: r.title })}
                       tabIndex={-1}
                     >
-                      <I.phone aria-hidden="true" />
+                      <I.call aria-hidden="true" />
                     </a>
                   )}
                   {i === active && (

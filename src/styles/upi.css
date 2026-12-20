@@ -18,7 +18,7 @@
   }
   .upi-apps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
     gap: 6px;
     margin-top: 14px;
   }
@@ -27,7 +27,7 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    min-height: 76px;
+    min-height: 84px;
     padding: 10px 2px 8px;
     border-radius: var(--r-md);
     color: var(--label);
@@ -52,25 +52,22 @@
       var(--card-shadow);
   }
   .upi-app-mark {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-xs);
-    background: var(--app, var(--accent));
-    color: var(--on-tint);
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: -0.02em;
-    box-shadow: var(--tint-hilite);
-  }
-  .upi-app-mark.other {
-    background: var(--fill-2);
-    color: var(--label-2);
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 23%;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--label) 14%, transparent),
+      0 4px 10px color-mix(in srgb, var(--app, var(--label)) 16%, transparent);
+    transition: transform 0.18s var(--spring);
   }
   .upi-app-mark svg {
-    width: 20px;
-    height: 20px;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .upi-app:hover .upi-app-mark {
+    transform: translateY(-1px);
   }
   .upi-app-name {
     font-size: 12px;
@@ -123,7 +120,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .upi-qr,
-    .upi-app {
+    .upi-app,
+    .upi-app-mark {
       animation: none;
       transition: none;
     }

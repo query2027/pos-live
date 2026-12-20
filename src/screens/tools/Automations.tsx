@@ -484,7 +484,7 @@ function ReminderQueue({ q }: { q: ReturnType<typeof useApi<RemindersResponse>> 
                       })}
                       onClick={() => mark(r)}
                     >
-                      <I.chat />
+                      <I.whatsapp />
                     </a>
                   ) : null}
                 </>

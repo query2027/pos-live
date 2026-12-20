@@ -6,6 +6,7 @@ import { actorOf, roles, type Env, type Actor } from "../core/auth.ts";
 import { activeTenancyByUnit, ensureCharges, loadWorkspace, logActivity } from "../domain/data.ts";
 import { body, savePhoto, signKeys, validPhotoKey, isMultipart, readUpload, type Upload, rateLimit } from "../core/http.ts";
 import { scanReply } from "../core/stream.ts";
+import { isAiBusy } from "../core/ai.ts";
 import { billAiEnabled, EMPTY_BILL, readBillPhoto } from "../domain/bills.ts";
 import { getPhoto } from "../core/storage.ts";
 import { agreementData, ensureAgreement, ensureReceipt, listReceipts, paymentContext, receiptData } from "../domain/documents.ts";
@@ -275,6 +276,7 @@ export function registerToolRoutes(api: Hono<Env>) {
       const [key, guess] = await Promise.all([
         saving,
         readMeterPhoto(bytes, mime, kind, emit).catch((e) => {
+          if (isAiBusy(e)) return { reading: null, confidence: 0, busy: true, note: "The photo reader is busy right now. Type the number from the meter." };
           console.error("meter scan failed", e);
           return {
             reading: null,
@@ -315,6 +317,7 @@ export function registerToolRoutes(api: Hono<Env>) {
           body: { ...(await readBillPhoto(up.bytes, up.mime, emit)), ai: true },
         };
       } catch (e) {
+        if (isAiBusy(e)) return { body: { ...EMPTY_BILL, ai: false, busy: true, note: "The bill reader is busy right now. Fill in the details yourself." } };
         console.error("bill scan failed", e);
         return {
           body: {

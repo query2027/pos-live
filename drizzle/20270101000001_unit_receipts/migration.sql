@@ -30,7 +30,6 @@ ALTER TABLE "unit_receipts" ADD CONSTRAINT "unit_receipts_tenancy_id_tenancies_i
 ALTER TABLE "unit_receipts" ADD CONSTRAINT "unit_receipts_recorded_by_profiles_id_fkey" FOREIGN KEY ("recorded_by") REFERENCES "profiles"("id");--> statement-breakpoint
 ALTER TABLE "unit_receipts" ADD CONSTRAINT "unit_receipts_voided_by_profiles_id_fkey" FOREIGN KEY ("voided_by") REFERENCES "profiles"("id");--> statement-breakpoint
 
--- Same lockdown as the initial schema: row level security on, and no access for Supabase's public roles.
 ALTER TABLE "unit_receipts" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 DO $$
 BEGIN

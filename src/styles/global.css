@@ -1073,11 +1073,13 @@ body:has(.sheet-root) {
   }
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .empty .em-art {
+  :root:not([data-theme="light"]) .empty .em-art,
+  :root:not([data-theme="light"]) .verify-art {
     filter: brightness(0.92) saturate(0.95);
   }
 }
-:root[data-theme="dark"] .empty .em-art {
+:root[data-theme="dark"] .empty .em-art,
+:root[data-theme="dark"] .verify-art {
   filter: brightness(0.92) saturate(0.95);
 }
 @media (max-height: 640px) {

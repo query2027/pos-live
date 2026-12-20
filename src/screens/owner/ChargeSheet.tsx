@@ -291,10 +291,10 @@ function ChargeBody({ c, startRecording, startAmount }: { c: LedgerRow; startRec
                   rel="noopener noreferrer"
                   onClick={() => logReminded([c.id])}
                 >
-                  <I.chat /> {c.overdue ? t("Send reminder") : t("WhatsApp")}
+                  <I.whatsapp /> {c.overdue ? t("Send reminder") : t("WhatsApp")}
                 </a>
                 <a className="btn gray md" href={telLink(c.tenantPhone)}>
-                  <I.phone /> {t("Call")}
+                  <I.call style={{ color: "var(--green)" }} /> {t("Call")}
                 </a>
               </div>
             )}
@@ -602,7 +602,7 @@ function WhatsAppReceiptButton({ paymentId }: { paymentId: number }) {
       style={{ color: "var(--brand-whatsapp-text)" }}
       onClick={() => void send(paymentId)}
     >
-      {busy === paymentId ? <Spinner size={16} /> : <I.chat style={{ width: 18, height: 18 }} />}
+      {busy === paymentId ? <Spinner size={16} /> : <I.whatsapp style={{ width: 18, height: 18 }} />}
     </button>
   );
 }
@@ -851,7 +851,7 @@ function ReminderDraft({ c, owner, onClose }: { c: LedgerRow; owner: string; onC
             onClose();
           }}
         >
-          <I.chat /> {t("Send on WhatsApp")}
+          <I.whatsapp /> {t("Send on WhatsApp")}
         </a>
       </div>
       <button className="btn plain sm mt8" onClick={onClose}>

@@ -129,3 +129,62 @@ export async function readUpload(c: Context<Env>, a: Actor): Promise<Upload | Re
   const ext = actual === "image/png" ? "png" : actual === "image/webp" ? "webp" : "jpg";
   return { bytes, mime: actual, ext };
 }
+
+export const clientIp = (c: Context) =>
+  c.req.header("cf-connecting-ip") ?? c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+
+/** Rate-limit key for the caller's address: IPv6 callers share one bucket per /64, so rotating addresses inside a block doesn't reset the limit. */
+export const rateIp = (c: Context) => ipRateKey(clientIp(c));
+
+export function ipRateKey(ip: string): string {
+  const v = ip.trim().toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(v);
+  if (mapped) return mapped[1];
+  if (!v.includes(":")) return v.slice(0, 64);
+  const parts = v.split("::");
+  if (parts.length > 2) return v.slice(0, 64);
+  const head = parts[0] ? parts[0].split(":") : [];
+  const tail = parts.length === 2 && parts[1] ? parts[1].split(":") : [];
+  const groups = parts.length === 2 ? [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return v.slice(0, 64);
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
+}
+
+export async function cappedJson(c: Context, max: number): Promise<Record<string, unknown> | null | "too_large"> {
+  const declared = Number(c.req.header("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > max) return "too_large";
+  const stream = c.req.raw.body;
+  if (!stream) return null;
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => undefined);
+        return "too_large";
+      }
+      parts.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    bytes.set(p, at);
+    at += p.byteLength;
+  }
+  try {
+    const v = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}

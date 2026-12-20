@@ -103,7 +103,11 @@ describe("account", () => {
     const r = await session(sbToken("66", "new-owner@example.in"));
     assert.equal(r.status, 403);
     assert.equal(r.body.code, "signup_disabled");
-    assert.equal((await session(sbToken("66", "new-owner@example.in"), { invite: "abc123" })).status, 200);
+    assert.equal((await session(sbToken("66", "new-owner@example.in"), { invite: "abc123" })).status, 403, "a made-up invite token doesn't open sign-ups");
+    const { owner } = await setupWorkspace(app, "closed");
+    const inv = await owner.post("/api/invites", { role: "staff", name: "Meena" });
+    assert.equal(inv.status, 200);
+    assert.equal((await session(sbToken("66", "new-owner@example.in"), { invite: inv.body.token })).status, 200);
     assert.equal((await session(sbToken("55", "before-close@example.in"))).status, 200);
   });
 

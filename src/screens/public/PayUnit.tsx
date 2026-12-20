@@ -67,12 +67,12 @@ function UnitLookup({ code }: { code: string }) {
   if (result instanceof ApiError) {
     if (result.status === 404)
       return (
-        <Notice tone="invalid" icon={<I.x />} title={t("This QR code isn't valid")}>
+        <Notice tone="invalid" icon={<I.x />} art="qr-codes" title={t("This QR code isn't valid")}>
           {t("It may be damaged or no longer in use. Ask the owner for a new one.")}
         </Notice>
       );
     return (
-      <Notice tone="neutral" icon={<I.alert />} title={t("Couldn't check what's due")}>
+      <Notice tone="neutral" icon={<I.alert />} art="error" title={t("Couldn't check what's due")}>
         {result.message}
         <div className="verify-actions">
           <button

@@ -121,7 +121,7 @@ export function InviteQrPanel({ invite, pin, phone }: { invite: InviteCardData; 
       </p>
       <div className="stack-8 mt12">
         <button className="btn whatsapp md" onClick={send} disabled={!!busy}>
-          {busy === "send" ? <Spinner /> : <I.chat />} {t("Send QR invite card on WhatsApp")}
+          {busy === "send" ? <Spinner /> : <I.whatsapp />} {t("Send QR invite card on WhatsApp")}
         </button>
         <div className="btn-row">
           <button className="btn gray md" onClick={save} disabled={!!busy}>

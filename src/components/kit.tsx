@@ -579,7 +579,19 @@ export type EmptyArt =
   | "history"
   | "lease"
   | "synced"
-  | "link";
+  | "link"
+  | "upi-pay"
+  | "paid"
+  | "whatsapp"
+  | "call"
+  | "offline"
+  | "error"
+  | "locked"
+  | "statement"
+  | "full-house";
+
+/** Every illustration in public/img/art/ (480 x 360 transparent WebP, shown at 240 x 180). Sources: design/art-src/. */
+export const artSrc = (art: EmptyArt) => `/img/art/${art}.webp`;
 
 export function Empty({
   icon,
@@ -600,7 +612,7 @@ export function Empty({
   return (
     <div className={`empty${tone ? ` is-${tone}` : ""}${art ? " has-art" : ""}`} role={tone ? "status" : undefined}>
       {art ? (
-        <img className="em-art" src={`/img/art/${art}.webp`} alt="" aria-hidden="true" width={240} height={180} decoding="async" draggable={false} />
+        <img className="em-art" src={artSrc(art)} alt="" aria-hidden="true" width={240} height={180} decoding="async" draggable={false} />
       ) : (
         <div className="em-ic" aria-hidden="true">
           <Icon name={icon} />
@@ -827,6 +839,7 @@ export function ErrorState({ error, retry }: { error: ErrorLike; retry?: () => u
   return (
     <Empty
       tone={kind === "offline" || kind === "network" ? "offline" : "error"}
+      art={kind === "offline" || kind === "network" ? "offline" : "error"}
       icon={copy.icon}
       title={copy.title}
       text={copy.text}
@@ -1336,6 +1349,14 @@ export function Field({
   autoFocus,
   maxLength,
   autoComplete,
+  id: fixedId,
+  invalid,
+  describedBy,
+  onBlur,
+  onKeyEvent,
+  inputRef,
+  trailing,
+  enterKeyHint = "next",
 }: {
   label: string;
   value: string;
@@ -1349,8 +1370,17 @@ export function Field({
   autoFocus?: boolean;
   maxLength?: number;
   autoComplete?: string;
+  id?: string;
+  invalid?: boolean;
+  describedBy?: string;
+  onBlur?: () => void;
+  onKeyEvent?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  inputRef?: React.Ref<HTMLInputElement>;
+  trailing?: ReactNode;
+  enterKeyHint?: "next" | "done" | "go" | "send";
 }) {
-  const id = useRef(`f${Math.random().toString(36).slice(2, 8)}`).current;
+  const randomId = useRef(`f${Math.random().toString(36).slice(2, 8)}`).current;
+  const id = fixedId ?? randomId;
   const t = useT();
   placeholder = placeholder && t(placeholder);
   return (
@@ -1389,10 +1419,17 @@ export function Field({
             autoFocus={autoFocus}
             maxLength={maxLength}
             autoComplete={autoComplete}
-            enterKeyHint="next"
+            enterKeyHint={enterKeyHint}
+            ref={inputRef}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy || undefined}
+            onBlur={onBlur}
+            onKeyDown={onKeyEvent}
+            onKeyUp={onKeyEvent}
             onChange={(e) => onChange(e.target.value)}
           />
         )}
+        {trailing}
       </div>
     </div>
   );

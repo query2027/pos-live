@@ -6,6 +6,9 @@ import { isConfirmed, payFeedback } from "../../src/lib/ui/payFeedback.ts";
 import { compactRupees, niceMax, stepIndex } from "../../src/lib/chartScale.ts";
 import hi from "../../src/i18n/hi.json" with { type: "json" };
 import { addDictionary, tr } from "../../src/lib/i18n.ts";
+import { AUTH_ACTION_LABEL, AUTH_COPY, FIELD_COPY } from "../../src/lib/authCopy.ts";
+import { RELEASES } from "../../src/lib/releases.ts";
+import { OWNER_GRACE_DAYS } from "../../server/domain/dataRights.ts";
 
 const dict = hi as Record<string, string>;
 addDictionary("hi", dict);
@@ -167,6 +170,35 @@ describe("motion and language audit", () => {
         if (!dict[text]) missing.push(`${f}: "${text}"`);
       }
     assert.deepEqual(missing, [], `no Hindi for ${missing.length} strings`);
+  });
+
+  test("every sign-in message, field note and action label in authCopy has Hindi", () => {
+    const texts = [...Object.values(AUTH_COPY).map((c) => c.message), ...Object.values(FIELD_COPY), ...Object.values(AUTH_ACTION_LABEL)];
+    assert.ok(texts.length >= 20);
+    const missing = texts.filter((k) => !dict[k]);
+    assert.deepEqual(missing, [], `no Hindi for ${missing.length} sign-in strings`);
+  });
+
+  test("every release note title, summary and item has Hindi, and the deletion wait matches the server", () => {
+    const texts = RELEASES.flatMap((r) => [r.title, r.summary, ...r.items.flatMap((i) => [i.title, i.text])]);
+    const missing = texts.filter((k) => !dict[k]);
+    assert.deepEqual(missing, [], `no Hindi for ${missing.length} release note strings`);
+    const deletion = RELEASES[0].items.find((i) => i.title === "Delete your account");
+    assert.ok(deletion, "the release notes mention account deletion");
+    assert.ok(deletion.text.includes(`${OWNER_GRACE_DAYS} days`));
+    assert.ok(dict[deletion.text].includes(`${OWNER_GRACE_DAYS} दिन`));
+  });
+
+  test("every Hindi string keeps exactly the same {placeholders} as its English source", () => {
+    const names = (s: string) =>
+      [...s.matchAll(/\{(\w+)\}/g)]
+        .map((m) => m[1])
+        .sort()
+        .join(",");
+    const wrong = Object.entries(dict)
+      .filter(([en, hi]) => names(en) !== names(hi))
+      .map(([en, hi]) => `"${en}" → "${hi}"`);
+    assert.deepEqual(wrong, [], `${wrong.length} Hindi strings change their placeholders`);
   });
 
   test("the payment, QR and settings screens translate their fixed labels", () => {

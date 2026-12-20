@@ -151,7 +151,7 @@ export default function Units() {
                               tenantName: t.tenantName,
                             })}
                           >
-                            <I.phone />
+                            <I.call />
                           </a>
                         )}
                       </span>

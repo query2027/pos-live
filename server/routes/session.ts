@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db, profiles, properties, units, tenants, tenancies, invites, maintenanceRequests, requestComments, transaction } from "../db/index.ts";
 import { rateLimit, body, savePhoto, secret, readUpload } from "../core/http.ts";
 import { actorOf, roles, type Env } from "../core/auth.ts";
@@ -7,7 +7,10 @@ import { logActivity, ownerProfile } from "../domain/data.ts";
 import { seedWorkspace } from "../domain/seed.ts";
 import { normalizePhone, normalizeUpiId } from "../../shared/validate.ts";
 import { cleanStr, signPath, cleanLine } from "../core/util.ts";
-import { tryPin } from "./invites.ts";
+import { pinRefusalBody, tryPin } from "./invites.ts";
+
+/** Someone else linked this tenant record while this claim was in flight. */
+class TenantTaken extends Error {}
 
 async function adoptNamedRequests(userId: string, tenantId: number) {
   const [t] = await db.select({ fullName: tenants.fullName }).from(tenants).where(eq(tenants.id, tenantId));
@@ -98,14 +101,15 @@ export function registerSessionRoutes(api: Hono<Env>) {
       .from(invites)
       .where(eq(invites.token, c.req.param("token")))
       .limit(1);
-    if (!inv) return c.json({ error: "This invite link isn't valid." }, 404);
-    if (inv.claimedBy || inv.claimedAt) return c.json({ error: "This invite has already been used." }, 410);
-    if (inv.expiresAt < new Date()) return c.json({ error: "This invite has expired. Ask for a new one." }, 410);
+    if (!inv) return c.json({ error: "This invite link isn't valid.", code: "invite_invalid" }, 404);
+    if (inv.claimedBy || inv.claimedAt) return c.json({ error: "This invite has already been used.", code: "invite_used" }, 410);
+    if (inv.expiresAt < new Date()) return c.json({ error: "This invite has expired. Ask for a new one.", code: "invite_expired" }, 410);
     const existing = c.get("actor");
     if (existing && !(existing.role === "tenant" && inv.role === "tenant" && existing.ownerId === inv.ownerId)) {
       return c.json(
         {
           error: "This account is already set up. Sign in with a different email to accept this invite.",
+          code: "account_in_use",
         },
         409,
       );
@@ -121,45 +125,57 @@ export function registerSessionRoutes(api: Hono<Env>) {
         .limit(1);
       tenantId = tn?.tenantId ?? null;
     }
-    if (inv.role === "tenant" && !tenantId) return c.json({ error: "No tenant record is linked to this invite." }, 400);
+    if (inv.role === "tenant" && !tenantId) return c.json({ error: "No tenant record is linked to this invite.", code: "invite_unlinked" }, 400);
     if (tenantId) {
       const [t] = await db.select({ userId: tenants.userId, ownerId: tenants.ownerId }).from(tenants).where(eq(tenants.id, tenantId));
-      if (!t || t.ownerId !== inv.ownerId) return c.json({ error: "No tenant record is linked to this invite." }, 400);
-      if (t.userId && t.userId !== user.id) return c.json({ error: "This tenant has already joined. Ask the owner for help." }, 409);
+      if (!t || t.ownerId !== inv.ownerId) return c.json({ error: "No tenant record is linked to this invite.", code: "invite_unlinked" }, 400);
+      if (t.userId && t.userId !== user.id) return c.json({ error: "This tenant has already joined. Ask the owner for help.", code: "tenant_joined" }, 409);
     }
     try {
-      if (!(await rateLimit(`invite-claim:${inv.id}`, 10, 15 * 60_000))) return c.json({ error: "Too many attempts. Wait a few minutes and try again." }, 429);
+      if (!(await rateLimit(`invite-claim:${inv.id}`, 10, 15 * 60_000)))
+        return c.json({ error: "Too many attempts. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
     } catch (e) {
       console.error("invite claim rate limit unavailable", e);
-      return c.json({ error: "Joining is temporarily unavailable." }, 503);
+      return c.json({ error: "Joining is temporarily unavailable.", code: "auth_unavailable" }, 503);
     }
     const r = await tryPin(inv, pin);
-    if (!r.ok) return c.json({ error: r.error }, r.status);
+    if (!r.ok) return c.json(pinRefusalBody(r), r.status);
 
     const claimed = await db
       .update(invites)
       .set({ claimedBy: null, claimedAt: new Date() })
       .where(and(eq(invites.id, inv.id), isNull(invites.claimedAt)))
       .returning();
-    if (!claimed.length) return c.json({ error: "This invite has already been used." }, 410);
+    if (!claimed.length) return c.json({ error: "This invite has already been used.", code: "invite_used" }, 410);
 
     const fullName = cleanStr(b.fullName, 80) || inv.name || user.name || user.email;
+    const linkTo = tenantId;
     try {
-      if (!existing) {
-        await db.insert(profiles).values({
-          id: user.id,
-          role: inv.role,
-          ownerId: inv.ownerId,
-          fullName,
-          email: user.email,
-        });
-      }
-      if (tenantId) await db.update(tenants).set({ userId: user.id }).where(eq(tenants.id, tenantId));
+      await transaction(async () => {
+        if (!existing) {
+          await db.insert(profiles).values({
+            id: user.id,
+            role: inv.role,
+            ownerId: inv.ownerId,
+            fullName,
+            email: user.email,
+          });
+        }
+        if (linkTo) {
+          const linked = await db
+            .update(tenants)
+            .set({ userId: user.id })
+            .where(and(eq(tenants.id, linkTo), or(isNull(tenants.userId), eq(tenants.userId, user.id))))
+            .returning({ id: tenants.id });
+          if (!linked.length) throw new TenantTaken();
+        }
+      });
     } catch (err) {
       await db
         .update(invites)
         .set({ claimedAt: null })
         .where(and(eq(invites.id, inv.id), isNull(invites.claimedBy)));
+      if (err instanceof TenantTaken) return c.json({ error: "This tenant has already joined. Ask the owner for help.", code: "tenant_joined" }, 409);
       throw err;
     }
     await db.update(invites).set({ claimedBy: user.id }).where(eq(invites.id, inv.id));

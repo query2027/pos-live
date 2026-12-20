@@ -5,7 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { dateLabel, daysFromToday, firstName, monthLabel, rupees } from "../../lib/format";
 import { rentUpiNote, upiLink } from "../../lib/links";
 import { useT } from "../../lib/i18n";
-import { Spinner } from "../../components/kit";
+import { artSrc, Spinner, type EmptyArt } from "../../components/kit";
 import { UpiPay } from "../../components/UpiPay";
 import { choiceAmount, PayAmountPicker, type PayChoice } from "../../components/PayAmountPicker";
 import { I } from "../../components/icons";
@@ -102,12 +102,12 @@ function Lookup({ code, signedIn }: { code: string; signedIn: boolean }) {
   if (result instanceof ApiError) {
     if (result.status === 404)
       return (
-        <Notice tone="invalid" icon={<I.x />} title={t("This pay link isn't valid")}>
+        <Notice tone="invalid" icon={<I.x />} art="link" title={t("This pay link isn't valid")}>
           {t("It may have been copied only in part. Ask the owner to send it again.")}
         </Notice>
       );
     return (
-      <Notice tone="neutral" icon={<I.alert />} title={t("Couldn't open the pay link")}>
+      <Notice tone="neutral" icon={<I.alert />} art="error" title={t("Couldn't open the pay link")}>
         {result.message}
         <div className="verify-actions">
           <button
@@ -126,12 +126,16 @@ function Lookup({ code, signedIn }: { code: string; signedIn: boolean }) {
   return <Pay d={result} signedIn={signedIn} />;
 }
 
-export function Notice({ tone, icon, title, children }: { tone: string; icon: ReactNode; title: string; children: ReactNode }) {
+export function Notice({ tone, icon, art, title, children }: { tone: string; icon: ReactNode; art?: EmptyArt; title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <section className={`verify-card verdict ${tone}`} aria-live="polite">
-      <div className={`verify-seal ${tone}`}>{icon}</div>
+      {art ? (
+        <img className="verify-art" src={artSrc(art)} alt="" aria-hidden="true" width={240} height={180} decoding="async" draggable={false} />
+      ) : (
+        <div className={`verify-seal ${tone}`}>{icon}</div>
+      )}
       <h1 ref={heading} tabIndex={-1}>
         {title}
       </h1>
@@ -149,13 +153,13 @@ function Pay({ d, signedIn }: { d: PayDetails; signedIn: boolean }) {
 
   if (d.status === "paid")
     return (
-      <Notice tone="genuine" icon={<I.check />} title={t("Rent for {month} is paid", { month: monthLabel(d.month, true) })}>
+      <Notice tone="genuine" icon={<I.check />} art="paid" title={t("Rent for {month} is paid", { month: monthLabel(d.month, true) })}>
         {t("Nothing is due on this link. Thank you!")}
       </Notice>
     );
   if (d.amount === 0)
     return (
-      <Notice tone="voided" icon={<I.clock />} title={t("Waiting for {owner} to confirm", { owner: ownerFirst })}>
+      <Notice tone="voided" icon={<I.clock />} art="waiting" title={t("Waiting for {owner} to confirm", { owner: ownerFirst })}>
         {t("{amount} was reported as paid for {month}. It shows as paid once {owner} confirms it.", {
           amount: rupees(d.pending),
           month: monthLabel(d.month, true),

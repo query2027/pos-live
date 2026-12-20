@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, photoData } from "../db/index.ts";
-import { ensureBucket, storageConfigured, storageGet, storagePut } from "./supabase.ts";
+import { ensureBucket, storageConfigured, storageGet, storagePut, storageRemove } from "./supabase.ts";
 import { detectImageMime } from "./util.ts";
 
 let bucketReady: Promise<void> | null = null;
@@ -70,4 +70,10 @@ export async function getPhoto(key: string): Promise<ArrayBuffer | null> {
   if (!row) return null;
   const bytes = fromBase64(row.data);
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+export async function deletePhotos(keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  for (let i = 0; i < keys.length; i += 500) await db.delete(photoData).where(inArray(photoData.key, keys.slice(i, i + 500)));
+  if (storageConfigured()) await storageRemove(keys);
 }

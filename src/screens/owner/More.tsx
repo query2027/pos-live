@@ -216,6 +216,14 @@ export default function More() {
           words: "upi profile dark lite theme install password sign out",
         },
         {
+          to: "/more/deletion-requests",
+          title: "Account deletion requests",
+          sub: "Tenants and staff who asked to delete their account",
+          icon: "shield",
+          bg: "var(--indigo)",
+          words: "delete account remove erase privacy data request leave former tenant staff",
+        },
+        {
           to: "/?tour=1",
           title: "Platform tour",
           sub: "A one-minute walk through the app",

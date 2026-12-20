@@ -10,6 +10,8 @@ import { generateRecurringExpenses } from "./recurring.ts";
 import { sendPendingPushes } from "./notifications.ts";
 import { runInsightAlerts } from "./insights.ts";
 import { pruneRateLimits } from "../core/http.ts";
+import { pruneTrustData, type TrustPruneCounts } from "./trust.ts";
+import { processAccountDeletions } from "./dataRights.ts";
 import { todayIST, env } from "../core/util.ts";
 
 export async function reminderQueue(ownerId: string) {
@@ -96,19 +98,35 @@ export async function ownerIds(): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-async function pruneExpired() {
+export async function pruneExpired(now = Date.now()) {
   let pruned = 0;
   try {
-    pruned = await pruneRateLimits(new Date(Date.now() - 2 * 24 * 60 * 60_000));
-    await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
-    await db.delete(passwordResets).where(lt(passwordResets.expiresAt, new Date(Date.now() - 86_400_000)));
+    pruned = await pruneRateLimits(new Date(now - 2 * 24 * 60 * 60_000));
+    await db.delete(sessions).where(lt(sessions.expiresAt, new Date(now)));
+    await db.delete(passwordResets).where(lt(passwordResets.expiresAt, new Date(now - 86_400_000)));
   } catch (e) {
     console.error("pruning failed", e);
   }
-  return pruned;
+  let trust: TrustPruneCounts = { clientErrors: 0, feedback: 0, deletionRequests: 0 };
+  try {
+    trust = await pruneTrustData(now);
+  } catch (e) {
+    console.error("trust data pruning failed", e);
+  }
+  return { pruned, trust };
+}
+
+export async function runAccountDeletions(now = Date.now()) {
+  try {
+    return await processAccountDeletions(now);
+  } catch (e) {
+    console.error("account deletion queue failed", e);
+    return { done: 0, failed: 0 };
+  }
 }
 
 export async function runDailyCycle() {
+  const deletions = await runAccountDeletions();
   const owners = await ownerIds();
   let created = 0;
   let endedTotal = 0;
@@ -130,7 +148,7 @@ export async function runDailyCycle() {
     }
   };
   await Promise.all(Array.from({ length: Math.min(width, owners.length) }, worker));
-  const pruned = await pruneExpired();
+  const { pruned, trust } = await pruneExpired();
   return {
     ok: true,
     workspaces: owners.length,
@@ -138,5 +156,7 @@ export async function runDailyCycle() {
     created,
     ended: endedTotal,
     pruned,
+    trust,
+    deletions,
   };
 }

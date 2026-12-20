@@ -35,7 +35,7 @@ import { restoreBackup, RestoreError, workspaceIsEmpty } from "../domain/restore
 
 const BACKUP_VERSION = 1;
 
-async function buildBackup(ownerId: string) {
+export async function buildBackup(ownerId: string) {
   const propIds = db.select({ id: properties.id }).from(properties).where(eq(properties.ownerId, ownerId));
   const unitIds = db.select({ id: units.id }).from(units).where(inArray(units.propertyId, propIds));
   const tenancyIds = db.select({ id: tenancies.id }).from(tenancies).where(inArray(tenancies.unitId, unitIds));

@@ -1,26 +1,68 @@
-import { useState } from "react";
-import { api, ApiError } from "../../lib/api";
-import { authMessage, requireSupabase } from "../../lib/supabase";
-import { passwordProblem } from "../../../shared/validate";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { api } from "../../lib/api";
+import { requireSupabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
-import { Field, FormError, Section, Spinner, useToast } from "../../components/kit";
+import { AUTH_COPY, FIELD_COPY, type AuthAction, type AuthCopy } from "../../lib/authCopy";
+import { Section, Spinner, useOnlineNow, useToast } from "../../components/kit";
 import "../../styles/auth.css";
 import { useT } from "../../lib/i18n";
+import { AuthFailure, describeFailure, NewLinkForm, newPasswordProblem, usePasswordField } from "./AuthParts";
+
+const OFFLINE: AuthCopy = { code: "offline", ...AUTH_COPY.offline };
 
 export default function ResetPassword() {
   const t = useT();
   const { clearRecovery, signedIn } = useAuth();
   const toast = useToast();
+  const online = useOnlineNow();
+  const id = `rp${useId().replace(/[^\w-]/g, "")}`;
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
+  const [touched, setTouched] = useState({ pw: false, pw2: false });
+  const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<AuthCopy | null>(null);
+  const [needsLink, setNeedsLink] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
 
-  const save = async () => {
-    setError("");
-    const weak = passwordProblem(pw);
-    if (weak) return setError(weak);
-    if (pw !== pw2) return setError("The two passwords don't match.");
+  const problem = newPasswordProblem(pw);
+  const mismatch = pw2 && pw !== pw2 ? FIELD_COPY.passwordMismatch : !pw2 ? FIELD_COPY.confirmMissing : "";
+  const shownFailure = !online ? OFFLINE : failure;
+
+  const next = usePasswordField({
+    id: `${id}-new`,
+    label: "Password",
+    value: pw,
+    onChange: setPw,
+    onBlur: () => setTouched((s) => ({ ...s, pw: true })),
+    error: submitted || touched.pw ? problem : "",
+    isNew: true,
+    placeholder: "8+ characters",
+    inputRef: first,
+    autoFocus: true,
+  });
+  const again = usePasswordField({
+    id: `${id}-again`,
+    label: "Confirm password",
+    value: pw2,
+    onChange: setPw2,
+    onBlur: () => setTouched((s) => ({ ...s, pw2: true })),
+    error: submitted || touched.pw2 ? mismatch : "",
+    isNew: true,
+    showLength: false,
+    placeholder: "Type it again",
+    inputRef: second,
+  });
+
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (busy) return;
+    setSubmitted(true);
+    setFailure(null);
+    if (problem) return first.current?.focus();
+    if (mismatch) return second.current?.focus();
+    if (!navigator.onLine) return setFailure(OFFLINE);
     setBusy(true);
     try {
       const sb = await requireSupabase();
@@ -34,10 +76,17 @@ export default function ResetPassword() {
       toast("Password updated");
       clearRecovery();
       await signedIn();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : authMessage(e));
+    } catch (err) {
+      const copy = describeFailure(err, "new-password");
+      setFailure(copy);
+      if (copy.field === "password") first.current?.focus();
       setBusy(false);
     }
+  };
+
+  const act = (a: AuthAction) => {
+    if (a === "newLink") setNeedsLink(true);
+    else if (a === "retry" && navigator.onLine) void save();
   };
 
   return (
@@ -50,18 +99,28 @@ export default function ResetPassword() {
           {t("Choose a new password for your pOS account.")}
         </p>
       </div>
-      <Section>
-        <div className="list">
-          <Field label="Password" type="password" value={pw} onChange={setPw} placeholder="8+ characters" autoComplete="new-password" autoFocus />
-          <Field label="Confirm password" type="password" value={pw2} onChange={setPw2} placeholder="Type it again" autoComplete="new-password" />
+      {needsLink ? (
+        <div className="pad">
+          <NewLinkForm kind="reset" />
         </div>
-      </Section>
-      <FormError text={error} />
-      <div className="pad mt8">
-        <button className="btn" onClick={save} disabled={busy}>
-          {busy ? <Spinner /> : t("Save password")}
-        </button>
-      </div>
+      ) : (
+        <form noValidate onSubmit={save}>
+          <Section>
+            <div className="list">
+              {next.field}
+              {again.field}
+            </div>
+            {next.notes}
+            {again.notes}
+          </Section>
+          <AuthFailure copy={shownFailure} onAction={act} busy={busy} />
+          <div className="pad mt8">
+            <button className="btn" type="submit" disabled={busy || !online} aria-busy={busy || undefined}>
+              {busy ? <Spinner /> : !online ? t("You're offline") : t("Save password")}
+            </button>
+          </div>
+        </form>
+      )}
     </main>
   );
 }

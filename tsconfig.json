@@ -7,6 +7,7 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": false,
     "moduleDetection": "force",
     "jsx": "react-jsx",
@@ -17,5 +18,5 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "server", "functions", "cron", "shared", "tests", "vite.config.ts", "drizzle/drizzle.config.ts"]
+  "include": ["src", "server", "functions", "cron", "shared", "tests", "vite.config.ts", "playwright.config.ts", "drizzle/drizzle.config.ts"]
 }

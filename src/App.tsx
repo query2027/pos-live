@@ -29,6 +29,7 @@ import { usePullToRefresh, useEdgeSwipeBack, useTabSwipe } from "./lib/ui/gestur
 import { takeUpdatedFlag } from "./lib/sync/appUpdate";
 import { FreshNotice, OfflineAge, useOnline } from "./components/FreshNotice";
 import { InfoCard, type CardArt } from "./components/InfoCard";
+import { reportError } from "./lib/clientErrors";
 
 type Loader<P = {}> = () => Promise<{ default: ComponentType<P> }>;
 type Screen = LazyExoticComponent<ComponentType> & { preload: Loader };
@@ -107,6 +108,8 @@ const Requests = L(() => import("./screens/shared/Requests"));
 const RequestDetail = L(() => import("./screens/shared/RequestDetail"));
 const Expenses = L(() => import("./screens/shared/Expenses"));
 const Settings = L(() => import("./screens/shared/Settings"));
+const DeleteAccount = L(() => import("./screens/shared/DeleteAccount"));
+const DeletionRequests = L(() => import("./screens/owner/DeletionRequests"));
 
 const TenantHome = L(() => import("./screens/tenant/Home"));
 const History = L(() => import("./screens/tenant/History"));
@@ -290,6 +293,7 @@ class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string },
   }
   componentDidCatch(error: unknown) {
     console.error(error);
+    reportError("boundary", error);
   }
   render() {
     if (!this.state.failed) return this.props.children;
@@ -494,12 +498,14 @@ function OwnerApp() {
           <Route path="/more/statements" element={<Statements />} />
           <Route path="/more/qr" element={<QrCodes />} />
           <Route path="/more/match" element={<MatchStatement />} />
+          <Route path="/more/deletion-requests" element={<DeletionRequests />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/outbox" element={<Outbox />} />
           <Route path="/u/:code" element={<ScanUnit />} />
           <Route path="/verify" element={<VerifyReceipt />} />
           <Route path="/verify/:code" element={<VerifyReceipt />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/delete-account" element={<DeleteAccount />} />
           <Route path="/join/:token" element={<Join />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -535,6 +541,7 @@ function TenantApp() {
           <Route path="/verify" element={<VerifyReceipt />} />
           <Route path="/verify/:code" element={<VerifyReceipt />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/delete-account" element={<DeleteAccount />} />
           <Route path="/join/:token" element={<Join />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -569,6 +576,7 @@ function StaffApp() {
           <Route path="/verify" element={<VerifyReceipt />} />
           <Route path="/verify/:code" element={<VerifyReceipt />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/delete-account" element={<DeleteAccount />} />
           <Route path="/join/:token" element={<Join />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

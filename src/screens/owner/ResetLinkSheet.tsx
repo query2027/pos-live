@@ -68,7 +68,7 @@ export function ResetLinkSheet({ person, onClose }: { person: Person | null; onC
           <div className="link-box">{url}</div>
           <div className="stack-8 mt12">
             <a className="btn whatsapp" href={whatsappLink("", text)} target="_blank" rel="noopener noreferrer">
-              <I.chat /> {t("Send on WhatsApp")}
+              <I.whatsapp /> {t("Send on WhatsApp")}
             </a>
             <div className="btn-row">
               <button

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, clearCache, useApi } from "../../lib/api";
 import { useAuth, clearPendingInvite, readPendingInvite, savePendingInvite } from "../../lib/auth";
 import { firstName } from "../../lib/format";
 import type { InviteInfo } from "../../lib/types";
-import { Empty, FormError, Spinner } from "../../components/kit";
+import { Empty, Spinner, useOnlineNow } from "../../components/kit";
 import { I } from "../../components/icons";
 import AuthForm from "./AuthForm";
+import { AuthFailure, describeFailure, useCountdown } from "./AuthParts";
+import { AUTH_COPY, countdownLabel, JOIN_COPY, joinCopy, type AuthAction, type JoinCopy } from "../../lib/authCopy";
 import "../../styles/auth.css";
 import { useT } from "../../lib/i18n";
 
@@ -27,8 +29,20 @@ export default function Join() {
   const [pin, setPin] = useState(pending?.token === token ? pending.pin : scannedPin.current);
   const [unlocked, setUnlocked] = useState(pending?.token === token);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<JoinCopy | null>(null);
   const claiming = useRef(false);
+  const pinInput = useRef<HTMLInputElement>(null);
+  const online = useOnlineNow();
+  const wait = useCountdown();
+  const id = `join${useId().replace(/[^\w-]/g, "")}`;
+
+  const fail = (e: unknown, where: string) => {
+    const copy = joinCopy(e, (err) => describeFailure(err, where));
+    if (copy.cooldown) wait.start(copy.cooldown);
+    setFailure(copy);
+    if (copy.final) void info.reload();
+    if (copy.field === "pin") requestAnimationFrame(() => pinInput.current?.focus());
+  };
 
   const signedIn = status === "setup" || status === "ready";
 
@@ -47,7 +61,7 @@ export default function Join() {
     if (!unlocked || !signedIn || claiming.current) return;
     claiming.current = true;
     setBusy(true);
-    setError("");
+    setFailure(null);
     api<{ ok: true; role: string }>(`/api/invites/${encodeURIComponent(token)}/claim`, {
       body: { pin, fullName: info.data?.name ?? "" },
     })
@@ -57,17 +71,22 @@ export default function Join() {
         await refresh();
         nav("/", { replace: true });
       })
-      .catch((e: Error) => {
+      .catch((e: unknown) => {
         clearPendingInvite();
-        setError(e.message);
+        fail(e, "join-claim");
         setBusy(false);
       });
   }, [unlocked, signedIn]);
 
   const check = async () => {
-    setError("");
+    if (busy || wait.left > 0) return;
+    setFailure(null);
     const p = pin.replace(/\D/g, "");
-    if (p.length !== 6) return setError("Enter the 6-digit PIN the owner gave you.");
+    if (p.length !== 6) {
+      setFailure({ code: "pin_missing", ...JOIN_COPY.pin_missing });
+      return pinInput.current?.focus();
+    }
+    if (!navigator.onLine) return setFailure({ code: "offline", message: AUTH_COPY.offline.message, action: AUTH_COPY.offline.action });
     setBusy(true);
     try {
       await api(`/api/invites/${encodeURIComponent(token)}/check`, {
@@ -77,12 +96,17 @@ export default function Join() {
       setPin(p);
       setUnlocked(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't check the PIN.");
+      fail(e, "join-check");
     } finally {
       setBusy(false);
     }
   };
 
+  const act = (a: AuthAction) => {
+    if (a === "retry" && navigator.onLine) void check();
+  };
+  const pinError = failure?.field === "pin" ? failure : null;
+  const formFailure = failure && !pinError ? failure : null;
   const inv = info.data;
   const roleText =
     inv?.role === "staff" ? "as staff" : inv?.unitLabel ? `for ${inv.unitLabel}${inv.propertyName ? `, ${inv.propertyName}` : ""}` : "as a tenant";
@@ -95,8 +119,21 @@ export default function Join() {
       </div>
     );
   } else if (info.error || !inv) {
-    body = (
-      <Empty icon="link" art="link" title="This link isn't valid" text={info.error?.message ?? t("Check that you opened the full link the owner sent you.")} />
+    const missing = !info.error || info.error.status === 404;
+    body = missing ? (
+      <Empty icon="link" art="link" title="This link isn't valid" text="Check that you opened the full link the owner sent you." />
+    ) : (
+      <Empty
+        icon="link"
+        art="link"
+        title="Couldn't open your invite"
+        text={describeFailure(info.error, "join-info").message}
+        action={
+          <button className="btn md auto" onClick={() => void info.reload()}>
+            {t("Try again")}
+          </button>
+        }
+      />
     );
   } else if (inv.state !== "valid" && !(signedIn && unlocked)) {
     const copy = {
@@ -108,7 +145,7 @@ export default function Join() {
     body = (
       <Empty
         icon="lock"
-        art={inv.state === "claimed" ? "invites" : "link"}
+        art={inv.state === "claimed" ? "invites" : inv.state === "locked" ? "locked" : "link"}
         title={copy[0]}
         text={copy[1]}
         action={
@@ -120,28 +157,47 @@ export default function Join() {
     );
   } else if (!unlocked) {
     body = (
-      <div className="stack-12">
+      <form
+        className="stack-12"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void check();
+        }}
+      >
         <input
+          ref={pinInput}
+          id={`${id}-pin`}
           className="input-solo pin"
           aria-label={t("6-digit PIN")}
+          aria-invalid={pinError ? true : undefined}
+          aria-describedby={pinError ? `${id}-pin-error` : undefined}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
           placeholder="••••••"
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          onKeyDown={(e) => e.key === "Enter" && check()}
+          onChange={(e) => {
+            setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+            if (pinError) setFailure(null);
+          }}
+          enterKeyHint="go"
           autoFocus
           style={{ height: 72 }}
         />
-        <FormError text={error} />
-        <button className="btn" onClick={check} disabled={busy || pin.length !== 6}>
-          {busy ? <Spinner /> : t("Continue")}
+        {pinError && (
+          <p id={`${id}-pin-error`} className="field-note is-error" role="alert">
+            {t(pinError.message, pinError.vars)}
+          </p>
+        )}
+        <AuthFailure copy={formFailure} onAction={act} busy={busy} />
+        <button className="btn" type="submit" disabled={busy || pin.length !== 6 || wait.left > 0 || !online} aria-busy={busy || undefined}>
+          {busy ? <Spinner /> : !online ? t("You're offline") : wait.left > 0 ? t("Try again in {time}", { time: countdownLabel(wait.left) }) : t("Continue")}
         </button>
         <p className="legal" style={{ marginTop: 8 }}>
           {t("The owner shares the PIN separately from the link, by phone or in person.")}
         </p>
-      </div>
+      </form>
     );
   } else if (!signedIn) {
     body = <AuthForm initialMode="signup" defaultName={inv.name} hint="PIN accepted. Now create your account, or sign in if you already have one." />;
@@ -155,7 +211,7 @@ export default function Join() {
           </>
         ) : (
           <>
-            <FormError text={error} />
+            <AuthFailure copy={failure} />
             {me?.profile && <p className="t-sub c2">{t("You're signed in as {email}.", { email: me.user.email })}</p>}
             <button className="btn gray" onClick={signOut}>
               {t("Sign in with a different account")}

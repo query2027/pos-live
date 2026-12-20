@@ -121,6 +121,15 @@
     height: 15px;
   }
 
+  .verify-art {
+    display: block;
+    width: min(220px, 70%);
+    height: auto;
+    margin: -12px auto 4px;
+    user-select: none;
+    pointer-events: none;
+    animation: em-art-in 0.7s var(--spring) both;
+  }
   .verify-seal {
     width: 76px;
     height: 76px;
@@ -504,6 +513,7 @@
   @media (prefers-reduced-motion: reduce) {
     .verify-card,
     .slip-wrap,
+    .verify-art,
     .verify-seal::after {
       animation: none;
     }

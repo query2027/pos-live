@@ -151,7 +151,7 @@ function Preview({ path, owner }: { path: string; owner: boolean }) {
   if (loading) return <PreviewSkeleton />;
   if (error || !data)
     return error?.status === 404 ? (
-      <Empty icon="calendar" title="No rent in this period" text={error.message} />
+      <Empty icon="calendar" art="calendar" title="No rent in this period" text={error.message} />
     ) : (
       <ErrorState error={error ?? { message: "Couldn't load this statement." }} retry={reload} />
     );

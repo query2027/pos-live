@@ -275,7 +275,7 @@ function PdfActions({
       </div>
       {phone && waText && (
         <a className="btn whatsapp md" href={whatsappLink(phone, waText)} target="_blank" rel="noopener noreferrer">
-          <I.chat /> {t("Tell them on WhatsApp")}
+          <I.whatsapp /> {t("Tell them on WhatsApp")}
         </a>
       )}
     </div>
@@ -306,7 +306,7 @@ function ReceiptActions({ r }: { r: ReceiptItem }) {
             <Spinner />
           ) : (
             <>
-              <I.chat /> {t("Send receipt image on WhatsApp")}
+              <I.whatsapp /> {t("Send receipt image on WhatsApp")}
             </>
           )}
         </button>

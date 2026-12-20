@@ -125,17 +125,17 @@ export function useWhatsAppReceipt() {
         const res = await whatsappReceipt(paymentId, phone);
         const text = whatsappToast(res);
         if (res.kind === "retry")
-          toast(text ?? "Receipt image ready", "chat", {
+          toast(text ?? "Receipt image ready", "whatsapp", {
             label: "Send",
             run: () =>
               void whatsappReceipt(paymentId, phone)
                 .then((r) => {
                   const again = whatsappToast(r);
-                  if (again && r.kind !== "retry") toast(again, "chat");
+                  if (again && r.kind !== "retry") toast(again, "whatsapp");
                 })
                 .catch((e) => toast(e instanceof ApiError ? e.message : "Couldn't open WhatsApp.", "alert")),
           });
-        else if (text) toast(text, "chat");
+        else if (text) toast(text, "whatsapp");
       } catch (e) {
         toast(e instanceof ApiError ? e.message : "Couldn't prepare the receipt image.", "alert");
       } finally {

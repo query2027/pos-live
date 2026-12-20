@@ -1,5 +1,7 @@
 import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import { api } from "./api";
+import { authCopy, authReportMessage, AuthUnavailableError, linkErrorCode, AUTH_COPY, type AuthErrorCode } from "./authCopy";
+import { reportClientError } from "./clientErrors";
 
 export interface AuthConfig {
   configured: boolean;
@@ -44,7 +46,7 @@ function supabase(): Promise<SupabaseClient | null> {
 
 export async function requireSupabase(): Promise<SupabaseClient> {
   const sb = await supabase();
-  if (!sb) throw new Error("Sign-in isn't set up on this deployment yet. Ask the owner to add the Supabase settings.");
+  if (!sb) throw new AuthUnavailableError();
   return sb;
 }
 
@@ -70,32 +72,41 @@ export function returnUrl(extra = ""): string {
   return u.toString();
 }
 
-export function authMessage(e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e ?? "");
-  if (/invalid login credentials/i.test(msg)) return "That email and password don't match.";
-  if (/email not confirmed/i.test(msg)) return "Confirm your email first: open the link we sent you, then sign in.";
-  if (/already registered|already been registered/i.test(msg)) return "That email already has a pOS account. Sign in instead.";
-  if (/rate limit|too many/i.test(msg)) return "Too many tries. Wait a few minutes and try again.";
-  if (/password should be|weak password/i.test(msg)) return "Choose a longer password (8+ characters, not a common one).";
-  if (/failed to fetch|network/i.test(msg)) return "Couldn't reach pOS. Check your connection.";
-  return msg || "Something went wrong. Please try again.";
+export function reportAuthError(e: unknown, where: string) {
+  reportClientError({ kind: "error", message: authReportMessage(e, where) });
 }
 
-export async function completeAuthRedirect(): Promise<{
+export type LinkKind = "confirm" | "reset";
+
+export interface RedirectResult {
   recovery: boolean;
   error: string;
+  errorCode: AuthErrorCode | "";
+  link: LinkKind | null;
   started: boolean;
-}> {
+}
+
+export async function completeAuthRedirect(): Promise<RedirectResult> {
   const params = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const reset = params.get("reset");
   const code = params.get("code");
   const wantsRecovery = params.get("recovery") === "1" || !!reset;
-  const failed = params.get("error_description");
+  const link: LinkKind = wantsRecovery ? "reset" : "confirm";
+  const failed = linkErrorCode(params) ?? linkErrorCode(hash);
+  const fail = (c: AuthErrorCode): RedirectResult => ({
+    recovery: false,
+    error: AUTH_COPY[c].message,
+    errorCode: c,
+    link: AUTH_COPY[c].action === "newLink" ? link : null,
+    started: false,
+  });
   if (failed) {
     cleanAuthParams();
-    return { recovery: false, error: failed.replace(/\+/g, " "), started: false };
+    if (failed === "unknown") reportAuthError({ name: "LinkError", code: params.get("error_code") ?? hash.get("error_code") ?? "" }, "link");
+    return fail(failed);
   }
-  if (!reset && !code) return { recovery: false, error: "", started: false };
+  if (!reset && !code) return { recovery: false, error: "", errorCode: "", link: null, started: false };
   try {
     const sb = await requireSupabase();
     let session: Session | null = null;
@@ -111,23 +122,27 @@ export async function completeAuthRedirect(): Promise<{
       if (error) throw error;
       session = data.session;
     }
-    if (!session)
-      return {
-        recovery: false,
-        error: "This link has expired or was already used. Ask for a new one.",
-        started: false,
-      };
+    if (!session) return fail("otp_expired");
     await startSession(session);
-    return { recovery: wantsRecovery, error: "", started: true };
+    return { recovery: wantsRecovery, error: "", errorCode: "", link: null, started: true };
   } catch (e) {
-    return {
-      recovery: false,
-      error: /expired|invalid/i.test(String((e as Error)?.message)) ? "This link has expired or was already used. Ask for a new one." : authMessage(e),
-      started: false,
-    };
+    const copy = authCopy(e);
+    const status = (e as { status?: unknown })?.status;
+    if (copy.code === "unknown" && (status === 401 || status === 403 || status === 400)) return fail("otp_expired");
+    if (copy.report) reportAuthError(e, "link");
+    return fail(copy.code);
   } finally {
     cleanAuthParams();
   }
+}
+
+export async function sendNewLink(kind: LinkKind, email: string): Promise<void> {
+  const sb = await requireSupabase();
+  const { error } =
+    kind === "reset"
+      ? await sb.auth.resetPasswordForEmail(email, { redirectTo: returnUrl("recovery") })
+      : await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: returnUrl() } });
+  if (error) throw error;
 }
 
 function cleanAuthParams() {
@@ -139,6 +154,10 @@ function cleanAuthParams() {
         u.searchParams.delete(k);
         changed = true;
       }
+    if (/(?:^#|&)error(?:_code|_description)?=/.test(u.hash)) {
+      u.hash = "";
+      changed = true;
+    }
     if (changed) window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
   } catch {}
 }

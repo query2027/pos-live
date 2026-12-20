@@ -901,3 +901,21 @@ export interface StatementMatchLine {
   recordedOn: string | null;
   unknownRef: boolean;
 }
+
+export interface DeletionState {
+  role: "owner" | "staff" | "tenant";
+  request: { id: number; status: "pending" | "declined" | "approved"; reason: string; createdAt: string; decidedAt: string | null } | null;
+  scheduled: { requestedAt: string; dueAt: string } | null;
+  graceDays: number;
+}
+
+export interface DeletionRequestItem {
+  id: number;
+  role: "staff" | "tenant";
+  status: "pending" | "approved" | "declined";
+  reason: string;
+  createdAt: string;
+  decidedAt: string | null;
+  name: string;
+  email: string;
+}

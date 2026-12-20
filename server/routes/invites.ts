@@ -10,13 +10,17 @@ export const PIN_LIMIT = 5;
 
 const LOCKED = "Too many wrong PINs. Ask for a new invite.";
 
-export async function tryPin(inv: typeof invites.$inferSelect, pin: string): Promise<{ ok: true } | { ok: false; status: 400 | 429; error: string }> {
+type PinRefusal = { ok: false; status: 400 | 429; error: string; code: "pin_wrong" | "pin_locked"; left?: number };
+
+export const pinRefusalBody = (r: PinRefusal) => ({ error: r.error, code: r.code, ...(r.left ? { left: r.left } : {}) });
+
+export async function tryPin(inv: typeof invites.$inferSelect, pin: string): Promise<{ ok: true } | PinRefusal> {
   const [row] = await db
     .update(invites)
     .set({ attempts: sql`${invites.attempts} + 1` })
     .where(and(eq(invites.id, inv.id), lt(invites.attempts, PIN_LIMIT)))
     .returning({ attempts: invites.attempts });
-  if (!row || row.attempts > PIN_LIMIT) return { ok: false, status: 429, error: LOCKED };
+  if (!row || row.attempts > PIN_LIMIT) return { ok: false, status: 429, error: LOCKED, code: "pin_locked" };
   if (await verifyPin(pin, inv.pinHash)) {
     await db
       .update(invites)
@@ -25,11 +29,9 @@ export async function tryPin(inv: typeof invites.$inferSelect, pin: string): Pro
     return { ok: true };
   }
   const left = PIN_LIMIT - row.attempts;
-  return {
-    ok: false,
-    status: 400,
-    error: left > 0 ? `That PIN is incorrect. ${left} ${left === 1 ? "try" : "tries"} left.` : LOCKED,
-  };
+  return left > 0
+    ? { ok: false, status: 400, error: `That PIN is incorrect. ${left} ${left === 1 ? "try" : "tries"} left.`, code: "pin_wrong", left }
+    : { ok: false, status: 400, error: LOCKED, code: "pin_locked" };
 }
 
 async function invitePlaces(unitIds: (number | null)[]) {
@@ -52,7 +54,7 @@ export function registerPublicInviteRoutes(api: Hono<Env>) {
       .from(invites)
       .where(eq(invites.token, c.req.param("token")))
       .limit(1);
-    if (!inv) return c.json({ error: "This invite link isn't valid." }, 404);
+    if (!inv) return c.json({ error: "This invite link isn't valid.", code: "invite_invalid" }, 404);
     const owner = await ownerProfile(inv.ownerId);
     let unitLabel = "";
     let propertyName = "";
@@ -82,18 +84,18 @@ export function registerPublicInviteRoutes(api: Hono<Env>) {
       .from(invites)
       .where(eq(invites.token, c.req.param("token")))
       .limit(1);
-    if (!inv) return c.json({ error: "This invite link isn't valid." }, 404);
-    if (inv.claimedBy || inv.claimedAt) return c.json({ error: "This invite has already been used." }, 410);
-    if (inv.expiresAt < new Date()) return c.json({ error: "This invite has expired. Ask for a new one." }, 410);
+    if (!inv) return c.json({ error: "This invite link isn't valid.", code: "invite_invalid" }, 404);
+    if (inv.claimedBy || inv.claimedAt) return c.json({ error: "This invite has already been used.", code: "invite_used" }, 410);
+    if (inv.expiresAt < new Date()) return c.json({ error: "This invite has expired. Ask for a new one.", code: "invite_expired" }, 410);
     try {
       if (!(await rateLimit(`invite-pin:${inv.id}`, 10, 15 * 60_000)))
-        return c.json({ error: "Too many PIN attempts. Wait a few minutes and try again." }, 429);
+        return c.json({ error: "Too many PIN attempts. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
     } catch (e) {
       console.error("invite PIN rate limit unavailable", e);
-      return c.json({ error: "Sign-in checks are temporarily unavailable." }, 503);
+      return c.json({ error: "Sign-in checks are temporarily unavailable.", code: "auth_unavailable" }, 503);
     }
     const r = await tryPin(inv, cleanStr(b.pin, 12));
-    if (!r.ok) return c.json({ error: r.error }, r.status);
+    if (!r.ok) return c.json(pinRefusalBody(r), r.status);
     return c.json({ ok: true });
   });
 }

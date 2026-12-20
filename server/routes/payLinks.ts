@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import { charges, db, payments, properties, tenancies, tenants, units } from "../db/index.ts";
 import { actorOf, roles, type Env } from "../core/auth.ts";
-import { readCode, signedCode, appOrigin, rateLimit } from "../core/http.ts";
+import { readCode, signedCode, appOrigin, rateLimit, rateIp } from "../core/http.ts";
 import { computeStatus, idParam, monthOf, todayIST } from "../core/util.ts";
 import { activeTenancyByUnit, ensureCharges, loadLedger, loadWorkspace, ownerProfile } from "../domain/data.ts";
 import { firstName } from "../../shared/format.ts";
@@ -93,7 +93,7 @@ export async function publicUnitPayDetails(unitId: number) {
 
 export function registerPublicPayRoutes(api: Hono<Env>) {
   api.get("/pay/u/:code", async (c) => {
-    const ip = c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const ip = rateIp(c);
     try {
       if (!(await rateLimit(`pay:${ip}`, 120, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {
@@ -106,7 +106,7 @@ export function registerPublicPayRoutes(api: Hono<Env>) {
   });
 
   api.get("/pay/:code", async (c) => {
-    const ip = c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const ip = rateIp(c);
     try {
       if (!(await rateLimit(`pay:${ip}`, 120, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {

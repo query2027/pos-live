@@ -1,0 +1,13 @@
+title = "pOS gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "localStorage key names such as pos.launch.me.v1 are not secrets"
+regexTarget = "line"
+regexes = ['''^\s*(export\s+)?const\s+[A-Z_]+_KEY\s*=\s*"pos\.[a-z0-9.]+"''']
+
+[[allowlists]]
+description = "The example env file lists variable names with empty values"
+paths = ['''^\.env\.example$''']

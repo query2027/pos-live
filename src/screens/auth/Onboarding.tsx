@@ -1,41 +1,71 @@
-import { useState } from "react";
-import { api } from "../../lib/api";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { api, ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { Field, FormError, Section, Spinner } from "../../components/kit";
+import {
+  firstProblem,
+  ONBOARDING_COPY,
+  ONBOARDING_NAME_MAX,
+  onboardingName,
+  onboardingProblems,
+  type OnboardingField,
+  type OnboardingProblems,
+} from "../../lib/onboarding";
+import { errorText, Field, FormError, Section, Spinner, useOnlineNow, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
+import { FieldNote } from "./AuthParts";
 import "../../styles/auth.css";
 import { useT } from "../../lib/i18n";
 
+type FieldKey = OnboardingField;
+
 export default function Onboarding() {
   const t = useT();
+  const toast = useToast();
+  const online = useOnlineNow();
   const { me, refresh, signOut } = useAuth();
   const [fullName, setFullName] = useState(me?.user.name ?? "");
   const [phone, setPhone] = useState("");
   const [upiId, setUpiId] = useState("");
   const [seed, setSeed] = useState(true);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const [problems, setProblems] = useState<OnboardingProblems>({});
   const [error, setError] = useState("");
+  const id = `onb${useId().replace(/[^\w-]/g, "")}`;
+  const refs = { name: useRef<HTMLInputElement>(null), phone: useRef<HTMLInputElement>(null), upi: useRef<HTMLInputElement>(null) };
 
-  const submit = async () => {
+  const edit = (key: FieldKey, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (problems[key]) setProblems((p) => ({ ...p, [key]: undefined }));
+  };
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (sending.current) return;
     setError("");
-    if (!fullName.trim()) return setError("Enter your name.");
-    if (upiId && !/^[\w.-]{2,}@[a-zA-Z][\w.-]*$/.test(upiId.trim())) return setError("That UPI ID doesn't look right. It's usually like name@okhdfcbank.");
+    const found = onboardingProblems({ fullName, phone, upiId });
+    setProblems(found);
+    const first = firstProblem(found);
+    if (first) return refs[first].current?.focus();
+    if (!navigator.onLine) return setError(ONBOARDING_COPY.offline);
+    sending.current = true;
     setBusy(true);
     try {
-      await api("/api/onboard", {
-        body: {
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          upiId: upiId.trim(),
-          seed,
-        },
+      const r = await api<{ ok: true; seeded?: boolean }>("/api/onboard", {
+        body: { fullName: onboardingName(fullName), phone: phone.trim(), upiId: upiId.trim(), seed },
       });
+      if (seed && r.seeded === false) toast(ONBOARDING_COPY.sampleFailed, "alert");
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't set up your account.");
+      if (e instanceof ApiError && e.status === 409) return void (await refresh());
+      setError(errorText(e, ONBOARDING_COPY.failed));
+      sending.current = false;
       setBusy(false);
     }
   };
+
+  const note = (key: FieldKey) => (problems[key] ? `${id}-${key}-error` : undefined);
 
   return (
     <main className="page fade no-tabs intro-split onboarding" style={{ paddingTop: "calc(var(--safe-t) + 28px)" }}>
@@ -51,47 +81,93 @@ export default function Onboarding() {
           {t("You'll be the owner. You can invite tenants and a caretaker next.")}
         </p>
       </div>
-      <Section title="About you" footer="Tenants pay rent to this UPI ID. You can change it any time in Settings.">
-        <div className="list">
-          <Field label="Name" value={fullName} onChange={setFullName} placeholder="Your full name" autoComplete="name" />
-          <Field label="Phone" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="98450 12345" autoComplete="tel" />
-          <Field label="UPI ID" value={upiId} onChange={setUpiId} placeholder="name@okhdfcbank" autoComplete="off" />
-        </div>
-      </Section>
-      <Section title="How do you want to start?">
-        <div className="stack-8">
-          <button type="button" className="choice" aria-pressed={seed} onClick={() => setSeed(true)}>
-            <span className="icon-sq" style={{ background: "var(--indigo)" }}>
-              <I.sparkle />
-            </span>
-            <span className="grow">
-              <b>{t("Explore with sample data")}</b>
-              <span>{t("Two properties, six tenants, rent in every state and a few requests. Edit or delete anything later.")}</span>
-            </span>
-            <span className="radio">{seed && <I.check />}</span>
+      <form onSubmit={submit} noValidate>
+        <Section title="About you" footer="Tenants pay rent to this UPI ID. You can change it any time in Settings.">
+          <div className="list">
+            <Field
+              id={`${id}-name`}
+              label="Name"
+              value={fullName}
+              onChange={edit("name", setFullName)}
+              placeholder="Your full name"
+              autoComplete="name"
+              maxLength={ONBOARDING_NAME_MAX}
+              invalid={!!problems.name}
+              describedBy={note("name")}
+              inputRef={refs.name}
+            />
+            <Field
+              id={`${id}-phone`}
+              label="Phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={edit("phone", setPhone)}
+              placeholder="98450 12345"
+              autoComplete="tel"
+              maxLength={20}
+              invalid={!!problems.phone}
+              describedBy={note("phone")}
+              inputRef={refs.phone}
+            />
+            <Field
+              id={`${id}-upi`}
+              label="UPI ID"
+              value={upiId}
+              onChange={edit("upi", setUpiId)}
+              placeholder="name@okhdfcbank"
+              autoComplete="off"
+              maxLength={128}
+              enterKeyHint="done"
+              invalid={!!problems.upi}
+              describedBy={note("upi")}
+              inputRef={refs.upi}
+            />
+          </div>
+          <FieldNote id={`${id}-name-error`} text={problems.name ?? ""} />
+          <FieldNote id={`${id}-phone-error`} text={problems.phone ?? ""} />
+          <FieldNote id={`${id}-upi-error`} text={problems.upi ?? ""} />
+        </Section>
+        <Section title="How do you want to start?">
+          <div className="stack-8">
+            <button type="button" className="choice" aria-pressed={seed} onClick={() => setSeed(true)}>
+              <span className="icon-sq" style={{ background: "var(--indigo)" }}>
+                <I.sparkle />
+              </span>
+              <span className="grow">
+                <b>{t("Explore with sample data")}</b>
+                <span>{t("Two properties, six tenants, rent in every state and a few requests. Edit or delete anything later.")}</span>
+              </span>
+              <span className="radio">{seed && <I.check />}</span>
+            </button>
+            <button type="button" className="choice" aria-pressed={!seed} onClick={() => setSeed(false)}>
+              <span className="icon-sq" style={{ background: "var(--green)" }}>
+                <I.building />
+              </span>
+              <span className="grow">
+                <b>{t("Start empty")}</b>
+                <span>{t("Add your own properties, units and tenants.")}</span>
+              </span>
+              <span className="radio">{!seed && <I.check />}</span>
+            </button>
+          </div>
+        </Section>
+        <FormError text={error} />
+        <div className="pad mt16">
+          <button className="btn" type="submit" disabled={busy || !online} aria-busy={busy || undefined}>
+            {busy ? <Spinner /> : online ? t("Continue") : t("You're offline")}
           </button>
-          <button type="button" className="choice" aria-pressed={!seed} onClick={() => setSeed(false)}>
-            <span className="icon-sq" style={{ background: "var(--green)" }}>
-              <I.building />
-            </span>
-            <span className="grow">
-              <b>{t("Start empty")}</b>
-              <span>{t("Add your own properties, units and tenants.")}</span>
-            </span>
-            <span className="radio">{!seed && <I.check />}</span>
+          <button className="onb-switch" onClick={signOut} type="button">
+            {t("Use a different account")}
           </button>
+          <p className="legal">{t("Here to pay rent or help as staff? Open the invite link the owner sent you instead.")}</p>
+          <p className="legal">{t("By continuing you agree to the Terms of use and the Privacy policy.")}</p>
+          <nav className="legal-inline" aria-label={t("Legal")}>
+            <Link to="/privacy">{t("Privacy policy")}</Link>
+            <Link to="/terms">{t("Terms of use")}</Link>
+          </nav>
         </div>
-      </Section>
-      <FormError text={error} />
-      <div className="pad mt16">
-        <button className="btn" onClick={submit} disabled={busy}>
-          {busy ? <Spinner /> : t("Continue")}
-        </button>
-        <button className="onb-switch" onClick={signOut} type="button">
-          {t("Use a different account")}
-        </button>
-        <p className="legal">{t("Here to pay rent or help as staff? Open the invite link the owner sent you instead.")}</p>
-      </div>
+      </form>
     </main>
   );
 }

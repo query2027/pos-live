@@ -97,6 +97,36 @@ export const RELEASES: Release[] = [
         text: "Amounts, mobile numbers, UPI IDs, UTRs and dates are checked as you type them. A UTR used before or a second tenant, unit or property with the same name asks for a second look instead of being saved twice.",
       },
       {
+        icon: "lock",
+        tone: "var(--indigo)",
+        title: "Sign-in problems explained",
+        text: "A wrong or weak password, a used invite or a wrong PIN is explained under the field it belongs to, with the tries left or how long to wait.",
+      },
+      {
+        icon: "download",
+        tone: "var(--teal)",
+        title: "Download my data",
+        text: "Settings → Privacy & security saves a copy of what pOS holds about you. Owners also get their full workspace backup.",
+      },
+      {
+        icon: "trash",
+        tone: "var(--red-fill)",
+        title: "Delete your account",
+        text: "Owners delete their workspace in Settings → Privacy & security, with 14 days to change their mind. Tenants and staff ask their owner, who approves or declines with a reason.",
+      },
+      {
+        icon: "chat",
+        tone: "var(--green-fill)",
+        title: "Send feedback",
+        text: "Tell the team what's confusing, broken or missing from Settings → Help & support. App errors are reported with emails, phone numbers and UPI IDs removed.",
+      },
+      {
+        icon: "sparkle",
+        tone: "var(--orange)",
+        title: "When the reader is busy",
+        text: "If the payment, bill or meter reader is busy, pOS says so and leaves the form ready for you to fill in.",
+      },
+      {
         icon: "laptop",
         tone: "var(--indigo)",
         title: "Made for every screen",
