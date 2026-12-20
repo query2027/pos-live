@@ -113,3 +113,35 @@ export async function ensureBucket(): Promise<void> {
   });
   if (!res.ok && res.status !== 400 && res.status !== 409) throw new Error(`Supabase Storage bucket answered ${res.status}`);
 }
+
+type AuthUserDeleter = (id: string) => Promise<void>;
+let deleterOverride: AuthUserDeleter | null = null;
+export function setAuthUserDeleter(fn: AuthUserDeleter | null) {
+  deleterOverride = fn;
+}
+
+export async function deleteAuthUser(id: string): Promise<void> {
+  if (deleterOverride) return deleterOverride(id);
+  if (!adminConfigured()) throw new Error("the Supabase service role key is not set, so the sign-in can't be removed yet");
+  const res = await fetch(`${supabaseUrl()}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: adminHeaders(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  await res.body?.cancel().catch(() => {});
+  if (res.status === 404) return;
+  if (!res.ok) throw new Error(`Supabase delete user answered ${res.status}`);
+}
+
+export async function storageRemove(keys: string[]): Promise<void> {
+  for (let i = 0; i < keys.length; i += 100) {
+    const res = await fetch(`${supabaseUrl()}/storage/v1/object/${encodeURIComponent(bucket())}`, {
+      method: "DELETE",
+      headers: adminHeaders({ "content-type": "application/json" }),
+      body: JSON.stringify({ prefixes: keys.slice(i, i + 100) }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    await res.body?.cancel().catch(() => {});
+    if (!res.ok && res.status !== 404) throw new Error(`Supabase Storage delete answered ${res.status}`);
+  }
+}

@@ -84,6 +84,7 @@ export const profiles = pgTable(
     createdAt: createdAt(),
     pan: text().notNull().default(""),
     locale: text().notNull().default("en"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
   },
   (t) => [index("profiles_owner_idx").on(t.ownerId), check("profiles_role_check", sql`${t.role} in ('owner', 'staff', 'tenant')`)],
 );
@@ -834,5 +835,77 @@ export const unitReceipts = pgTable(
     check("unit_receipts_method_check", sql`${t.method} in ('upi', 'cash', 'bank', 'cheque')`),
     check("unit_receipts_status_check", sql`${t.status} in ('confirmed', 'void')`),
     check("unit_receipts_amount_check", sql`${t.amount} > 0`),
+  ],
+);
+
+export const clientErrors = pgTable(
+  "client_errors",
+  {
+    id: integer().primaryKey().generatedByDefaultAsIdentity(),
+    kind: text().notNull(),
+    message: text().notNull().default(""),
+    stack: text().notNull().default(""),
+    path: text().notNull().default(""),
+    release: text().notNull().default(""),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("client_errors_created_idx").on(t.createdAt), check("client_errors_kind_check", sql`${t.kind} in ('boundary', 'error', 'rejection')`)],
+);
+
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: integer().primaryKey().generatedByDefaultAsIdentity(),
+    userId: text("user_id"),
+    ownerId: text("owner_id"),
+    role: text().notNull().default(""),
+    message: text().notNull(),
+    release: text().notNull().default(""),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("feedback_created_idx").on(t.createdAt), index("feedback_user_idx").on(t.userId)],
+);
+
+export const accountDeletions = pgTable(
+  "account_deletions",
+  {
+    userId: text("user_id").primaryKey(),
+    requestedAt: timestamp("requested_at", { withTimezone: true, mode: "date" }).notNull().$defaultFn(now),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }).notNull(),
+    attempts: integer().notNull().default(0),
+    lastError: text("last_error").notNull().default(""),
+    authId: text("auth_id").notNull().default(""),
+  },
+  (t) => [index("account_deletions_due_idx").on(t.dueAt)],
+);
+
+export const deletionRequests = pgTable(
+  "deletion_requests",
+  {
+    id: integer().primaryKey().generatedByDefaultAsIdentity(),
+    requesterId: text("requester_id")
+      .notNull()
+      .references(() => profiles.id),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => profiles.id),
+    role: text().notNull(),
+    status: text().notNull().default("pending"),
+    reason: text().notNull().default(""),
+    createdAt: createdAt(),
+    decidedAt: timestamp("decided_at", { withTimezone: true, mode: "date" }),
+    decidedBy: text("decided_by"),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [
+    index("deletion_requests_owner_idx").on(t.ownerId, t.status),
+    index("deletion_requests_requester_idx").on(t.requesterId, t.createdAt),
+    uniqueIndex("deletion_requests_open_uq")
+      .on(t.requesterId)
+      .where(sql`status = 'pending'`),
+    check("deletion_requests_status_check", sql`${t.status} in ('pending', 'approved', 'declined', 'cancelled')`),
+    check("deletion_requests_role_check", sql`${t.role} in ('staff', 'tenant')`),
   ],
 );

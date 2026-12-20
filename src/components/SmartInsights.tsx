@@ -133,7 +133,7 @@ function InsightCard({ insight: i, owner }: { insight: Insight; owner: string })
                   tenantName: r.tenantName,
                 })}
               >
-                <I.chat /> {contacts.length > 1 ? firstName(r.tenantName) : t("Send heads-up")}
+                <I.whatsapp /> {contacts.length > 1 ? firstName(r.tenantName) : t("Send heads-up")}
               </a>
             ))}
             {i.to && (

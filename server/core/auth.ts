@@ -92,7 +92,13 @@ export async function endSession(c: Context) {
   else deleteCookie(c, DEV_COOKIE, { path: "/" });
 }
 
-async function sessionUser(token: string): Promise<IdentityUser | null> {
+interface SessionRow {
+  user: IdentityUser;
+  profile: { role: string; ownerId: string; fullName: string } | null;
+}
+
+/** One query for the session, its user and their profile, so a signed-in request costs one round trip before the route runs. */
+async function sessionUser(token: string): Promise<SessionRow | null> {
   const hash = await sha256(token);
   const now = Date.now();
   const [row] = await db
@@ -101,9 +107,13 @@ async function sessionUser(token: string): Promise<IdentityUser | null> {
       email: users.email,
       name: users.name,
       seenAt: sessions.seenAt,
+      role: profiles.role,
+      ownerId: profiles.ownerId,
+      fullName: profiles.fullName,
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
+    .leftJoin(profiles, eq(profiles.id, users.id))
     .where(and(eq(sessions.tokenHash, hash), gt(sessions.expiresAt, new Date(now)), gte(sessions.createdAt, users.passwordChangedAt)))
     .limit(1);
   if (!row) return null;
@@ -113,19 +123,21 @@ async function sessionUser(token: string): Promise<IdentityUser | null> {
       .set({ seenAt: new Date(now), expiresAt: new Date(now + SESSION_MS) })
       .where(eq(sessions.tokenHash, hash));
   }
-  return { id: row.id, email: row.email, name: row.name };
+  return {
+    user: { id: row.id, email: row.email, name: row.name },
+    profile: row.role && row.ownerId ? { role: row.role, ownerId: row.ownerId, fullName: row.fullName ?? "" } : null,
+  };
 }
 
-async function loadActor(user: IdentityUser): Promise<Actor | null> {
-  const [p] = await db.select().from(profiles).where(eq(profiles.id, user.id)).limit(1);
+async function loadActor({ user, profile: p }: SessionRow): Promise<Actor | null> {
   if (!p) return null;
   let tenantIds: number[] = [];
   if (p.role === "tenant") {
-    const rows = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.userId, p.id));
+    const rows = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.userId, user.id));
     tenantIds = rows.map((r) => r.id);
   }
   return {
-    id: p.id,
+    id: user.id,
     role: p.role as Role,
     ownerId: p.ownerId,
     name: p.fullName || user.email,
@@ -144,10 +156,10 @@ export const requireUser: MiddlewareHandler<Env> = async (c, next) => {
   if (missingClientHeader(c)) return c.json({ error: "Missing client header." }, 403);
   const token = readToken(c);
   if (!token) return c.json({ error: "Please sign in." }, 401);
-  const user = await sessionUser(token);
-  if (!user) return c.json({ error: "Your session has expired. Please sign in again." }, 401);
-  c.set("user", user);
-  c.set("actor", await loadActor(user));
+  const session = await sessionUser(token);
+  if (!session) return c.json({ error: "Your session has expired. Please sign in again." }, 401);
+  c.set("user", session.user);
+  c.set("actor", await loadActor(session));
   await next();
 };
 

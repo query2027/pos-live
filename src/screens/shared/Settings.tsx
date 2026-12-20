@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../lib/auth";
 import { api, ApiError, invalidate, useApi } from "../../lib/api";
-import { authMessage, requireSupabase, supabaseSignOut } from "../../lib/supabase";
-import { passwordProblem } from "../../../shared/validate";
+import { requireSupabase, supabaseSignOut } from "../../lib/supabase";
+import { AUTH_COPY, FIELD_COPY, PASSWORD_CHANGE_COPY, type AuthCopy } from "../../lib/authCopy";
+import { AuthFailure, describeFailure, newPasswordProblem, usePasswordField } from "../auth/AuthParts";
 import { phoneLabel, relTime } from "../../lib/format";
 import { phoneE164 } from "../../../shared/validate";
 import { deviceInfo, deviceLabel } from "../../lib/device";
@@ -37,6 +38,7 @@ import { I, Icon, type IconName } from "../../components/icons";
 import { Alert } from "../../components/Alert";
 import { openQuickSearch } from "../../components/QuickSearch";
 import { UpdateStatusCard } from "../../components/UpdateCards";
+import { DownloadMyDataRow } from "../../components/DownloadMyDataRow";
 
 const samePhone = (input: string, saved: string | null | undefined) => {
   const a = input.trim();
@@ -61,6 +63,7 @@ export default function Settings() {
   const [pwOpen, setPwOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [everywhere, setEverywhere] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [bars, setBars] = useState<ImmersivePref>(getImmersivePref);
   const changePerf = (v: PerfPref) => {
     setPerfState(v);
@@ -155,7 +158,17 @@ export default function Settings() {
         <DevicesSection />
         <div className="list icons mt12">
           <Row icon="lock" iconBg="var(--label-2)" title="Your data" sub="Only people in your workspace can see it" />
+          <DownloadMyDataRow sub="A copy of everything pOS holds about you, as a JSON file" />
           <Row icon="out" iconBg="var(--red)" title="Sign out everywhere" danger onClick={() => setEverywhere(true)} />
+          <Row
+            icon="trash"
+            iconBg="var(--red)"
+            title="Delete account"
+            sub={role === "owner" ? "Close your workspace, with 14 days to change your mind" : "Ask your owner to delete your account"}
+            danger
+            chevron
+            to="/settings/delete-account"
+          />
         </div>
         <Alert
           open={everywhere}
@@ -235,6 +248,14 @@ export default function Settings() {
             chevron
             onClick={() => openQuickSearch()}
           />
+          <Row
+            icon="chat"
+            iconBg="var(--green)"
+            title="Send feedback"
+            sub="Tell us what's confusing, broken or missing"
+            chevron
+            onClick={() => setFeedbackOpen(true)}
+          />
           <InstallRow />
           <Row icon="gift" iconBg="var(--purple-fill)" title="What's new" sub="What's in this version" value={`v${__APP_VERSION__}`} chevron to="/whats-new" />
         </div>
@@ -267,6 +288,7 @@ export default function Settings() {
       </Section>
       <ProfileSheet open={editOpen} onClose={() => setEditOpen(false)} />
       <PasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </Page>
   );
 }
@@ -453,6 +475,53 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
+const FEEDBACK_MAX = 2000;
+
+function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  const toast = useToast();
+  const [message, setMessage] = useState("");
+  const submit = useSubmit(async () => {
+    await api("/api/feedback", { body: { message: message.trim(), version: __APP_VERSION__ } });
+  }, "Couldn't send your feedback. Try again.");
+  const dirty = message.trim() !== "";
+  useUnsavedChanges(open && dirty && !submit.busy);
+  useEffect(() => {
+    if (open) submit.setError("");
+  }, [open]);
+
+  async function send() {
+    if (!dirty) return submit.setError("Write a few words first.");
+    if (await submit.run()) {
+      setMessage("");
+      toast("Thanks, your feedback was sent");
+      onClose();
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Send feedback" onDone={send} doneLabel="Send" busy={submit.busy}>
+      <Section footer="It goes to the team that runs this pOS site, with the app version and device type. Don't include passwords or bank details. Feedback is kept for 12 months.">
+        <div className="list">
+          <Field
+            label="Your feedback"
+            type="textarea"
+            value={message}
+            onChange={setMessage}
+            placeholder="What were you trying to do, and what happened?"
+            maxLength={FEEDBACK_MAX}
+            stack
+          />
+        </div>
+        <FormError text={submit.error} />
+        <button type="button" className="btn mt12" onClick={send} disabled={submit.busy} aria-busy={submit.busy || undefined}>
+          {submit.busy ? <Spinner /> : t("Send")}
+        </button>
+      </Section>
+    </Sheet>
+  );
+}
+
 interface DeviceSession {
   id: string;
   current: boolean;
@@ -537,7 +606,7 @@ function DevicesSection() {
   );
 }
 
-const MIN_PASSWORD = 8;
+type PwField = "current" | "next" | "confirm";
 
 function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tx = useT();
@@ -546,23 +615,57 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
-  const submit = useSubmit(async () => {
-    const email = me?.user.email ?? "";
-    const sb = await requireSupabase();
-    const signedIn = await sb.auth.signInWithPassword({ email, password: current });
-    if (signedIn.error) {
-      if (/invalid login/i.test(signedIn.error.message)) throw { message: "Your current password isn't right.", status: 400 };
-      throw { message: authMessage(signedIn.error), status: 400 };
-    }
-    const updated = await sb.auth.updateUser({ password: next });
-    if (updated.error) throw { message: authMessage(updated.error), status: 400 };
-    const { data } = await sb.auth.getSession();
-    await api("/api/account/password", {
-      method: "POST",
-      body: { accessToken: data.session?.access_token ?? "" },
-    });
-  }, "Couldn't change your password. Try again.");
+  const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [fieldFailure, setFieldFailure] = useState<{ field: PwField; message: string } | null>(null);
+  const [failure, setFailure] = useState<AuthCopy | null>(null);
+  const refs = { current: useRef<HTMLInputElement>(null), next: useRef<HTMLInputElement>(null), confirm: useRef<HTMLInputElement>(null) };
+  const focus = (f: PwField) => requestAnimationFrame(() => refs[f].current?.focus());
   useUnsavedChanges(open && !!(current || next || confirm));
+
+  const problems: Record<PwField, string> = {
+    current: current ? "" : PASSWORD_CHANGE_COPY.currentMissing,
+    next: newPasswordProblem(next),
+    confirm: !confirm ? FIELD_COPY.confirmMissing : confirm !== next ? PASSWORD_CHANGE_COPY.confirmMismatch : "",
+  };
+  const shown = (f: PwField) => (fieldFailure?.field === f ? fieldFailure.message : submitted ? problems[f] : "");
+  const edit = (f: PwField, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (fieldFailure?.field === f) setFieldFailure(null);
+  };
+
+  const fields = {
+    current: usePasswordField({
+      id: "pw-current",
+      label: "Current",
+      value: current,
+      onChange: edit("current", setCurrent),
+      error: shown("current"),
+      isNew: false,
+      inputRef: refs.current,
+      autoFocus: true,
+    }),
+    next: usePasswordField({
+      id: "pw-next",
+      label: "New",
+      value: next,
+      onChange: edit("next", setNext),
+      error: shown("next"),
+      isNew: true,
+      placeholder: "8+ characters",
+      inputRef: refs.next,
+    }),
+    confirm: usePasswordField({
+      id: "pw-confirm",
+      label: "Confirm password",
+      value: confirm,
+      onChange: edit("confirm", setConfirm),
+      error: shown("confirm"),
+      isNew: true,
+      showLength: false,
+      inputRef: refs.confirm,
+    }),
+  };
 
   function close() {
     onClose();
@@ -570,44 +673,72 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
       setCurrent("");
       setNext("");
       setConfirm("");
-      submit.setError("");
+      setSubmitted(false);
+      setFieldFailure(null);
+      setFailure(null);
     }, 300);
   }
 
   async function save() {
-    if (!current) return submit.setError("Enter your current password.");
-    const weak = passwordProblem(next);
-    if (weak) return submit.setError(weak);
-    if (next !== confirm) return submit.setError("The new passwords don't match.");
-    if (await submit.run()) {
+    if (busy) return;
+    setSubmitted(true);
+    setFieldFailure(null);
+    setFailure(null);
+    const first = (["current", "next", "confirm"] as const).find((f) => problems[f]);
+    if (first) return focus(first);
+    if (!navigator.onLine) return setFailure({ code: "offline", ...AUTH_COPY.offline });
+    setBusy(true);
+    let step: "verify" | "update" | "session" = "verify";
+    try {
+      const sb = await requireSupabase();
+      const signedIn = await sb.auth.signInWithPassword({ email: me?.user.email ?? "", password: current });
+      if (signedIn.error) throw signedIn.error;
+      step = "update";
+      const updated = await sb.auth.updateUser({ password: next });
+      if (updated.error) throw updated.error;
+      step = "session";
+      const { data } = await sb.auth.getSession();
+      await api("/api/account/password", { method: "POST", body: { accessToken: data.session?.access_token ?? "" } });
       toast("Password changed. Other devices were signed out.");
       invalidate(SESSIONS_KEY);
       close();
+    } catch (e) {
+      const copy = describeFailure(e, `change-password-${step}`);
+      if (step === "verify" && copy.code === "invalid_credentials") {
+        setFieldFailure({ field: "current", message: PASSWORD_CHANGE_COPY.currentWrong });
+        focus("current");
+      } else if (copy.code === "weak_password" || copy.code === "same_password") {
+        setFieldFailure({ field: "next", message: copy.message });
+        focus("next");
+      } else setFailure(copy);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <Sheet open={open} onClose={close} title="Change password" onDone={save} doneLabel="Save" busy={submit.busy}>
+    <Sheet open={open} onClose={close} title="Change password" onDone={save} doneLabel="Save" busy={busy}>
       <Section footer="Changing your password signs you out on every other device.">
-        <div className="list">
-          <Field label="Current" value={current} onChange={setCurrent} type="password" autoComplete="current-password" maxLength={256} autoFocus />
-          <Field
-            label="New"
-            value={next}
-            onChange={setNext}
-            type="password"
-            autoComplete="new-password"
-            placeholder={tx("At least {MIN_PASSWORD} characters", {
-              MIN_PASSWORD,
-            })}
-            maxLength={256}
-          />
-          <Field label="Confirm password" value={confirm} onChange={setConfirm} type="password" autoComplete="new-password" maxLength={256} />
-        </div>
-        <FormError text={submit.error} />
-        <button className="btn mt12" onClick={save} disabled={submit.busy} aria-busy={submit.busy || undefined}>
-          {submit.busy ? <Spinner /> : tx("Change password")}
-        </button>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <div className="list">
+            {fields.current.field}
+            {fields.next.field}
+            {fields.confirm.field}
+          </div>
+          {fields.current.notes}
+          {fields.next.notes}
+          {fields.confirm.notes}
+          <AuthFailure copy={failure} onAction={(a) => a === "retry" && void save()} busy={busy} />
+          <button className="btn mt12" type="submit" disabled={busy} aria-busy={busy || undefined}>
+            {busy ? <Spinner /> : tx("Change password")}
+          </button>
+        </form>
       </Section>
     </Sheet>
   );

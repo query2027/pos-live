@@ -3,14 +3,14 @@ import { browserStore, clearLaunch, isOld, readSnapshot, SNAPSHOT_KEYS, writeDat
 import type { DocumentModel } from "../../shared/pdf/models";
 
 export class ApiError extends Error {
+  status: number;
   code?: string;
-  constructor(
-    message: string,
-    public status: number,
-    code?: string,
-  ) {
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) {
     super(message);
+    this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -67,7 +67,7 @@ async function reply<T>(res: Response, method: string): Promise<T> {
   }
   if (!res.ok) {
     const d = parsed as { error?: string; code?: string } | null;
-    throw new ApiError(d?.error ?? "Something went wrong.", res.status, d?.code);
+    throw new ApiError(d?.error ?? "Something went wrong.", res.status, d?.code, d && typeof d === "object" ? (d as Record<string, unknown>) : undefined);
   }
   if (method !== "GET") writeHook?.();
   return parsed as T;

@@ -6,6 +6,7 @@ import { actorOf, roles, type Env, type Actor } from "../core/auth.ts";
 import { body, savePhoto, validPhotoKey, isMultipart, readUpload, type Upload, rateLimit } from "../core/http.ts";
 import { scanReply } from "../core/stream.ts";
 import { getPhoto } from "../core/storage.ts";
+import { isAiBusy } from "../core/ai.ts";
 import { ensureCharges, loadLedger, loadWorkspace, ownerProfile } from "../domain/data.ts";
 import { attachProof, cleanDetails, matchTenancies, proofAiEnabled, proofWarnings, readPaymentProof, syncVersion, type ProofGuess } from "../domain/proofs.ts";
 
@@ -80,6 +81,7 @@ export function registerProofRoutes(api: Hono<Env>) {
           const guess = await readPaymentProof(bytes, upload ? upload.mime : mimeOf(photoKey), emit);
           return { guess, note: guess.note };
         } catch (e) {
+          if (isAiBusy(e)) return { guess: null, note: "The screenshot reader is busy right now. Fill in the details yourself." };
           console.error("proof scan failed", e);
           return {
             guess: null,

@@ -68,7 +68,7 @@ export function InviteResult({ invite, ownerName, phone, onDone }: { invite: Cre
         <div className="link-box">{link}</div>
         <div className="stack-8 mt12">
           <a className="btn whatsapp" href={whatsappLink(phone ?? "", text)} target="_blank" rel="noopener noreferrer">
-            <I.chat /> {t("Send on WhatsApp")}
+            <I.whatsapp /> {t("Send on WhatsApp")}
           </a>
           <div className="btn-row">
             <button className="btn gray md" onClick={() => copy(link, "Link")}>

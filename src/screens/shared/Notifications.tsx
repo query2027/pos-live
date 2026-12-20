@@ -27,6 +27,7 @@ const KIND: Record<string, { icon: IconName; bg: string }> = {
   expense_pending: { icon: "wallet", bg: "var(--brown)" },
   meter_pending: { icon: "gauge", bg: "var(--orange)" },
   recurring_expense: { icon: "calendar", bg: "var(--indigo)" },
+  account_deletion: { icon: "trash", bg: "var(--red)" },
   push_test: { icon: "sparkle", bg: "var(--accent)" },
 };
 

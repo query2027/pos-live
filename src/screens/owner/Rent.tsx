@@ -272,7 +272,7 @@ export default function Rent() {
                     </div>
                     {overdueRows.some((r) => r.tenantPhone) && (
                       <button className="btn sm whatsapp" onClick={() => setRemindAll(true)}>
-                        <I.chat /> {t("Remind all")}
+                        <I.whatsapp /> {t("Remind all")}
                       </button>
                     )}
                   </div>
@@ -420,7 +420,7 @@ export default function Rent() {
                     <div className="card">
                       <Empty
                         icon="checkCircle"
-                        art="quiet"
+                        art="upi-pay"
                         title="Nothing to confirm"
                         text="When a tenant taps “I have paid”, it lands here for you to check against your bank app."
                       />
@@ -486,6 +486,7 @@ export default function Rent() {
                     <div className="card">
                       <Empty
                         icon="checkCircle"
+                        art={filter === "paid" ? "rent" : "paid"}
                         title="Nothing here"
                         text={filter === "paid" ? t("No charges are fully paid for this month yet.") : t("Every charge in this view is settled.")}
                       />
@@ -541,7 +542,7 @@ export default function Rent() {
             </span>
             <div className="acts">
               <button type="button" className="btn whatsapp" disabled={!pickedRows.some((r) => r.tenantPhone)} onClick={() => setBulkRemind(true)}>
-                <I.chat /> {t("Remind")}
+                <I.whatsapp /> {t("Remind")}
               </button>
               <button
                 type="button"
@@ -821,7 +822,7 @@ function RemindAllSheet({ open, rows, title = "Remind overdue tenants", onClose 
                     <StatusPill status="done" label="Sent" />
                   ) : (
                     <span className="mini-btn wa-btn">
-                      <I.chat /> {t("Send")}
+                      <I.whatsapp /> {t("Send")}
                     </span>
                   )}
                 </span>

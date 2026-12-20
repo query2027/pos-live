@@ -1,32 +1,35 @@
 import { and, desc, eq, gt, like } from "drizzle-orm";
 import type { Context, Hono } from "hono";
-import { db, profiles, sessions, users } from "../db/index.ts";
+import { db, invites, profiles, sessions, users } from "../db/index.ts";
 import { actorOf, currentSessionHash, endSession, requireClientHeader, roles, startSession, type Env } from "../core/auth.ts";
 import { env, cleanLine, cleanStr, randomToken } from "../core/util.ts";
-import { appOrigin, body, rateLimit } from "../core/http.ts";
+import { appOrigin, body, rateIp, rateLimit } from "../core/http.ts";
 import { adminConfigured, authConfigured, recoveryToken, supabaseAnonKey, supabaseUrl, supabaseUser, type SupabaseUser } from "../core/supabase.ts";
 import { MIN_PASSWORD } from "../../shared/validate.ts";
+import { PIN_LIMIT } from "./invites.ts";
 
 const AUTH_SUPABASE = "supabase:";
 
 const DEVICE_ID_LEN = 16;
 const DEVICE_ID = new RegExp(`^[0-9a-f]{${DEVICE_ID_LEN}}$`);
-const ip = (c: Context) => c.req.header("cf-connecting-ip") ?? c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 
 async function limited(c: Context, key: string, limit: number, windowMs: number) {
   try {
     if (await rateLimit(key, limit, windowMs)) return null;
-    return c.json({ error: "Too many tries. Wait a few minutes and try again." }, 429);
+    return c.json({ error: "Too many tries. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
   } catch (e) {
     console.error("auth rate limit unavailable", e);
-    return c.json({ error: "Sign-in is temporarily unavailable." }, 503);
+    return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
   }
 }
 
 const tokenOf = (b: Record<string, unknown>) => (typeof b.accessToken === "string" && b.accessToken.length < 8192 ? b.accessToken.trim() : "");
 
 async function verified(c: Context, token: string): Promise<SupabaseUser | Response> {
-  if (!authConfigured()) return c.json({ error: "Sign-in isn't set up on this deployment yet." }, 503);
+  if (!authConfigured()) {
+    console.error("sign-in: Supabase Auth is not configured on this deployment");
+    return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
+  }
   if (!token) return c.json({ error: "Please sign in." }, 401);
   try {
     const u = await supabaseUser(token);
@@ -34,8 +37,19 @@ async function verified(c: Context, token: string): Promise<SupabaseUser | Respo
     return u;
   } catch (e) {
     console.error("supabase auth check failed", e);
-    return c.json({ error: "Sign-in is temporarily unavailable." }, 503);
+    return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
   }
+}
+
+/** True only for an invite link that can still be claimed, so a made-up token can't get round closed sign-ups. */
+async function openInvite(token: string): Promise<boolean> {
+  if (!token) return false;
+  const [inv] = await db
+    .select({ claimedBy: invites.claimedBy, claimedAt: invites.claimedAt, expiresAt: invites.expiresAt, attempts: invites.attempts })
+    .from(invites)
+    .where(eq(invites.token, token))
+    .limit(1);
+  return !!inv && !inv.claimedBy && !inv.claimedAt && inv.expiresAt > new Date() && inv.attempts < PIN_LIMIT;
 }
 
 type Linked = { id: string; email: string; name: string } | { error: string; status: 403 | 409 };
@@ -84,11 +98,11 @@ export function registerAuthRoutes(api: Hono<Env>) {
 
   api.post("/auth/session", async (c) => {
     const b = await body(c);
-    const stop = await limited(c, `session-ip:${ip(c)}`, 60, 15 * 60_000);
+    const stop = await limited(c, `session-ip:${rateIp(c)}`, 60, 15 * 60_000);
     if (stop) return stop;
     const sb = await verified(c, tokenOf(b));
     if (sb instanceof Response) return sb;
-    const allowNew = env("SIGNUPS") !== "closed" || !!cleanStr(b.invite, 64);
+    const allowNew = env("SIGNUPS") !== "closed" || (await openInvite(cleanStr(b.invite, 64)));
     const linked = await linkAccount(`${AUTH_SUPABASE}${sb.id}`, sb.email, cleanLine(b.name, 80) || sb.name, allowNew);
     if ("error" in linked) return linkFailed(c, linked);
     await startSession(c, linked.id);
@@ -167,9 +181,18 @@ export function registerAccountRoutes(api: Hono<Env>) {
     if (!p || p.ownerId !== a.ownerId || p.id === a.id) return c.json({ error: "Person not found." }, 404);
     const stop = await limited(c, `reset-link:${a.ownerId}`, 20, 60 * 60_000);
     if (stop) return stop;
-    if (!adminConfigured()) return c.json({ error: "Reset links need SUPABASE_SERVICE_ROLE_KEY on this deployment." }, 501);
+    if (!adminConfigured()) {
+      console.error("reset links: the Supabase service role key is not set on this deployment");
+      return c.json({ error: "Reset links aren't available on this deployment yet.", code: "reset_links_unavailable" }, 501);
+    }
     const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, p.id)).limit(1);
-    const token = u ? await recoveryToken(u.email).catch(() => null) : null;
+    let token: string | null = null;
+    try {
+      token = u ? await recoveryToken(u.email) : null;
+    } catch (e) {
+      console.error("reset links: Supabase generate_link failed", e);
+      return c.json({ error: "Couldn't make a reset link right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
+    }
     if (!token) return c.json({ error: "This person doesn't have a sign-in account yet." }, 404);
     return c.json({
       url: `${appOrigin(c)}/?reset=${encodeURIComponent(token)}`,

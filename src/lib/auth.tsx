@@ -4,7 +4,7 @@ import { browserStore, clearLaunch, hasAuthParams, keepStorage, readMe, writeMe 
 import { isStandalone } from "./ui/install";
 import { setLocale } from "./i18n";
 import { startOutbox, stopOutbox } from "./sync/outbox";
-import { completeAuthRedirect, supabaseSignOut } from "./supabase";
+import { completeAuthRedirect, supabaseSignOut, type LinkKind } from "./supabase";
 
 type Role = "owner" | "staff" | "tenant";
 interface Me {
@@ -27,6 +27,8 @@ interface AuthState {
   error: string;
   errorCode: string;
   notice: string;
+  noticeLink: LinkKind | null;
+  clearNotice: () => void;
   recovery: string;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -53,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeLink, setNoticeLink] = useState<LinkKind | null>(null);
   const [recovery, setRecovery] = useState("");
 
   const meRef = useRef<Me | null>(boot);
@@ -126,7 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const link = await completeAuthRedirect();
       if (!live) return;
       if (link.recovery) setRecovery("1");
-      if (link.error) setNotice(link.error);
+      if (link.error) {
+        setNotice(link.error);
+        setNoticeLink(link.link);
+      }
       if (link.started) {
         clearCache();
         put(null);
@@ -181,13 +187,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       errorCode,
       notice,
+      noticeLink,
+      clearNotice: () => {
+        setNotice("");
+        setNoticeLink(null);
+      },
       recovery,
       refresh,
       signOut,
       signedIn,
       clearRecovery: () => setRecovery(""),
     }),
-    [status, me, error, errorCode, notice, recovery, refresh, signOut, signedIn],
+    [status, me, error, errorCode, notice, noticeLink, recovery, refresh, signOut, signedIn],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

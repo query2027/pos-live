@@ -24,6 +24,7 @@ type NotifyKind =
   | "expense_pending"
   | "meter_pending"
   | "recurring_expense"
+  | "account_deletion"
   | "push_test";
 
 export interface NotifyInput {

@@ -1,5 +1,6 @@
 import { env } from "./util.ts";
 import { toBase64 } from "./storage.ts";
+import { rateLimit } from "./http.ts";
 
 export const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
 export const CLOUDFLARE_DEFAULT_MODEL = "google-ai-studio/gemini-2.5-flash";
@@ -11,6 +12,67 @@ const GROQ_TEXT_ONLY = /^openai\/gpt-oss/i;
 const GROQ_QWEN = /^qwen\//i;
 const REASONING_HEADROOM = 1024;
 const MAX_RATE_WAIT_MS = 5_000;
+
+export class AiBusyError extends Error {
+  readonly retryAfterMs: number;
+  constructor(retryAfterMs: number) {
+    super("AI is busy");
+    this.name = "AiBusyError";
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+export const isAiBusy = (e: unknown): e is AiBusyError => e instanceof AiBusyError;
+
+const DEFAULT_AI_PER_MINUTE = 20;
+const DEFAULT_AI_IN_FLIGHT = 4;
+const BUSY_DEFAULT_MS = 20_000;
+const BUSY_MAX_MS = 60_000;
+const MINUTE = 60_000;
+
+const intEnv = (name: string, min: number, max: number, fallback: number) => {
+  const n = Number(env(name));
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+};
+export const aiPerMinute = () => intEnv("AI_PER_MINUTE", 1, 600, DEFAULT_AI_PER_MINUTE);
+export const aiInFlightLimit = () => intEnv("AI_MAX_IN_FLIGHT", 1, 50, DEFAULT_AI_IN_FLIGHT);
+
+let inFlight = 0;
+let busyUntil = 0;
+
+export const aiBusyFor = (now = Date.now()) => Math.max(0, busyUntil - now);
+
+export function markAiBusy(ms: number | null, now = Date.now()) {
+  const wait = Math.min(Math.max(ms ?? BUSY_DEFAULT_MS, 1_000), BUSY_MAX_MS);
+  busyUntil = Math.max(busyUntil, now + wait);
+}
+
+export function resetAiBusy() {
+  busyUntil = 0;
+  inFlight = 0;
+}
+
+export async function withAiSlot<T>(run: () => Promise<T>, now = Date.now()): Promise<T> {
+  const wait = aiBusyFor(now);
+  if (wait > 0) throw new AiBusyError(wait);
+  if (inFlight >= aiInFlightLimit()) throw new AiBusyError(5_000);
+  inFlight++;
+  try {
+    let allowed = true;
+    try {
+      allowed = await rateLimit("ai-calls", aiPerMinute(), MINUTE, now);
+    } catch (e) {
+      console.error("AI rate limit unavailable", (e as Error)?.name);
+    }
+    if (!allowed) {
+      const left = MINUTE - (now % MINUTE);
+      markAiBusy(left, now);
+      throw new AiBusyError(left);
+    }
+    return await run();
+  } finally {
+    inFlight--;
+  }
+}
 
 const TIMEOUT_MS = () => {
   const n = Number(env("AI_TIMEOUT_MS"));
@@ -163,6 +225,10 @@ async function readStream(res: Response, onText: (soFar: string) => void): Promi
 async function chat(body: Record<string, unknown>, onText?: (soFar: string) => void): Promise<string | null> {
   const ep = resolveEndpoint();
   if (!ep) throw new Error("AI isn't configured (GROQ_API_KEY, CF_AI_GATEWAY or AI_BASE_URL)");
+  return withAiSlot(() => callProvider(ep, body, onText));
+}
+
+async function callProvider(ep: AiEndpoint, body: Record<string, unknown>, onText?: (soFar: string) => void): Promise<string | null> {
   const ctrl = new AbortController();
   const started = Date.now();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS());
@@ -197,6 +263,12 @@ async function chat(body: Record<string, unknown>, onText?: (soFar: string) => v
         await new Promise((r) => setTimeout(r, wait));
         res = await send(sent);
       }
+    }
+    if (res.status === 429 || res.status === 503) {
+      const wait = retryAfterMs(res);
+      await res.body?.cancel().catch(() => {});
+      markAiBusy(wait);
+      throw new AiBusyError(aiBusyFor());
     }
     if (!res.ok) throw new Error(`AI request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
     if (onText && (res.headers.get("content-type") ?? "").includes("event-stream")) return await readStream(res, onText);
@@ -312,7 +384,8 @@ export async function runText({ system, prompt, maxTokens, temperature = 0 }: Te
     });
     return text && text.trim() ? text.trim() : null;
   } catch (e) {
-    console.error("assistant: AI call failed", e);
+    if (isAiBusy(e)) console.warn("assistant: AI busy, using the template");
+    else console.error("assistant: AI call failed", e);
     return null;
   }
 }

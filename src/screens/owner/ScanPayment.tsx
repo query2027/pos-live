@@ -451,7 +451,7 @@ export default function ScanPayment() {
                   <Spinner />
                 ) : (
                   <>
-                    <I.chat />{" "}
+                    <I.whatsapp />{" "}
                     {t("Send receipt to {name} on WhatsApp", {
                       name: firstName(saved.match.tenantName),
                     })}

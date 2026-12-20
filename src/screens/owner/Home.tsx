@@ -421,7 +421,7 @@ export default function OwnerHome() {
                                     tenantName: c.tenantName,
                                   })}
                                 >
-                                  <I.chat /> <span className="mini-label">{tx("Remind")}</span>
+                                  <I.whatsapp /> <span className="mini-label">{tx("Remind")}</span>
                                 </a>
                               )}
                               <button
@@ -818,7 +818,7 @@ function CollectSheet({
           </div>
         ) : (
           <div className="card">
-            <Empty icon="checkCircle" art="quiet" title="Nothing left to collect" text="Every charge so far is paid or waiting for you to confirm." />
+            <Empty icon="checkCircle" art="paid" title="Nothing left to collect" text="Every charge so far is paid or waiting for you to confirm." />
           </div>
         )}
       </Section>

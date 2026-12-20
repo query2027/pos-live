@@ -47,7 +47,7 @@ export default function ScanUnit() {
     return (
       <Page title="Unit" back tabs={false} grouped>
         {error?.status === 404 ? (
-          <Empty icon="qr" title="Not one of your units" text={error.message} />
+          <Empty icon="qr" art="locked" title="Not one of your units" text={error.message} />
         ) : (
           <ErrorState error={error ?? { message: "Couldn't open this unit." }} retry={reload} />
         )}

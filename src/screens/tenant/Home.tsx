@@ -170,7 +170,7 @@ export default function TenantHome() {
                         rel="noopener noreferrer"
                         style={{ flex: "none" }}
                       >
-                        <I.chat /> {t("Message")}
+                        <I.whatsapp /> {t("Message")}
                       </a>
                     )}
                   </div>

@@ -1,4 +1,7 @@
 :root {
+  --vvh: 100dvh;
+  --vv-top: 0px;
+  --kb: 0px;
   --ink: #0b0d12;
   --accent: #2448e6;
   --accent-press: #1c3bc4;
@@ -11,7 +14,7 @@
   --accent-grad: linear-gradient(135deg, #2f5bff 0%, #5a4cff 55%, #7d55f5 100%);
   --accent-glow: rgba(47, 91, 255, 0.28);
 
-  --bg: #f3f4f8;
+  --bg: #f2f2f2;
   --bg-elevated: #ffffff;
   --bg-sheet: #f6f7fa;
   --bg-tertiary: #e9ebf1;
@@ -191,11 +194,11 @@
   --paper: #ffffff;
   --paper-ink: #1c1c1e;
   --knob: #ffffff;
-  --preview-light-bg: #f3f4f8;
+  --preview-light-bg: #f2f2f2;
   --preview-light-card: #ffffff;
   --preview-light-ink: #1c1c1e;
   --preview-light-ink-2: #d1d3da;
-  --preview-dark-bg: #0d0e11;
+  --preview-dark-bg: #000000;
   --preview-dark-card: #18191d;
   --preview-dark-ink: #f2f2f7;
   --preview-dark-ink-2: #3a3b41;
@@ -384,7 +387,7 @@
     --ios-blue: #3d63ff;
     --accent-tint: rgba(110, 139, 255, 0.18);
     --accent-glow: rgba(61, 99, 255, 0.24);
-    --bg: #0d0e11;
+    --bg: #000000;
     --bg-elevated: #18191d;
     --bg-sheet: #141519;
     --bg-tertiary: #25272d;
@@ -463,7 +466,7 @@
   --ios-blue: #3d63ff;
   --accent-tint: rgba(110, 139, 255, 0.18);
   --accent-glow: rgba(61, 99, 255, 0.24);
-  --bg: #0d0e11;
+  --bg: #000000;
   --bg-elevated: #18191d;
   --bg-sheet: #141519;
   --bg-tertiary: #25272d;

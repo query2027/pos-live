@@ -161,6 +161,7 @@ export default function MatchStatement() {
         <Section>
           <Empty
             icon="bank"
+            art="statement"
             title="No money received found"
             text="Only credits are read. Check that the statement has amounts in a Deposit or Credit column, or paste the credit SMS."
             action={

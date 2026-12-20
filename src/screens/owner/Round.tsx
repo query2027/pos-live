@@ -408,7 +408,7 @@ export default function Round() {
                       setAfterCall(current.id);
                     }}
                   >
-                    <I.phone />
+                    <I.call style={{ color: "var(--green)" }} />
                     {t("Call")}
                   </a>
                 ) : (
@@ -425,12 +425,12 @@ export default function Round() {
                     rel="noopener noreferrer"
                     onClick={() => reminded(current)}
                   >
-                    <I.chat />
+                    <I.whatsapp />
                     {t("Remind")}
                   </a>
                 ) : (
                   <button className="btn whatsapp" disabled>
-                    <I.chat />
+                    <I.whatsapp />
                     {t("Remind")}
                   </button>
                 )}
@@ -485,7 +485,7 @@ export default function Round() {
                       rel="noopener noreferrer"
                       onClick={() => reminded(current)}
                     >
-                      <I.chat /> {t("Send on WhatsApp")}
+                      <I.whatsapp /> {t("Send on WhatsApp")}
                     </a>
                   )}
                 </div>

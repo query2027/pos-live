@@ -36,8 +36,77 @@ jobs:
           name: dist
           path: dist
 
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Scan the history with gitleaks
+        run: |
+          docker run --rm -v "$PWD":/repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://pos-live.pages.dev' }}
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+      - run: npx playwright test
+      - name: Upload the report and traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
+
+  preview:
+    needs: [check, e2e]
+    if: github.event_name == 'pull_request' && vars.PREVIEW_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Deploy a preview
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx wrangler pages deploy --branch "pr-${{ github.event.pull_request.number }}" \
+            --commit-hash "${{ github.event.pull_request.head.sha }}" --commit-dirty=true | tee deploy.log
+          url="$(grep -Eo 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)"
+          echo "Preview: ${url:-see the Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
-    needs: check
+    needs: [check, secrets, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -45,6 +114,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      APP_URL: ${{ vars.APP_URL || 'https://pos-live.pages.dev' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -68,5 +138,20 @@ jobs:
       - name: Deploy the daily Cron Worker
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npm run deploy:cron -- --var APP_URL:"$APP_URL"
-        env:
-          APP_URL: ${{ vars.APP_URL || 'https://pos-live.pages.dev' }}
+      - name: Check the live API is healthy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          expected="$(node -p "require('./package.json').version")"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            body="$(curl -sS --max-time 15 -w '\n%{http_code}' "$APP_URL/api/health" || true)"
+            code="$(printf '%s' "$body" | tail -n1)"
+            json="$(printf '%s' "$body" | sed '$d')"
+            if [ "$code" = "200" ] && printf '%s' "$json" | grep -q '"ok":true' && printf '%s' "$json" | grep -q "\"version\":\"$expected\""; then
+              echo "Healthy: $APP_URL/api/health answered $json"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $code $json"
+            sleep 15
+          done
+          echo "::error title=Post-deploy health check failed::$APP_URL/api/health did not answer ok with version $expected after 10 attempts. The deploy is live but unhealthy: check the database (Hyperdrive) and Pages variables now, and roll back in Cloudflare Pages if needed."
+          exit 1

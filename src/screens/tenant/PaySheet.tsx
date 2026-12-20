@@ -511,7 +511,7 @@ export function SentState({ amount, owner, waLink, onDone }: { amount: number; o
       <div className="stack-8 mt24">
         {waLink && (
           <a className="btn whatsapp" href={waLink} target="_blank" rel="noopener noreferrer">
-            <I.chat /> {t("Message {owner}", { owner })}
+            <I.whatsapp /> {t("Message {owner}", { owner })}
           </a>
         )}
         <button className="btn gray" onClick={onDone}>

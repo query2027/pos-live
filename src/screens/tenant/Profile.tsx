@@ -100,7 +100,7 @@ export default function Profile() {
                     aria-label={tx("WhatsApp {ownerName}", { ownerName })}
                     style={{ color: "var(--accent)" }}
                   >
-                    <I.chat />
+                    <I.whatsapp />
                   </a>
                   <a
                     className="circle-btn plain"
@@ -108,7 +108,7 @@ export default function Profile() {
                     aria-label={tx("Call {ownerName}", { ownerName })}
                     style={{ color: "var(--accent)" }}
                   >
-                    <I.phone />
+                    <I.call />
                   </a>
                 </span>
               ) : undefined

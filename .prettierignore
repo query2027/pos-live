@@ -7,3 +7,7 @@ drizzle/**/snapshot.json
 drizzle/**/migration.sql
 public/icons/
 public/img/
+playwright-report/
+test-results/
+tests/e2e/__screenshots__/
+HINDI_REVIEW.md

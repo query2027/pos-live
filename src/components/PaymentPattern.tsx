@@ -119,7 +119,7 @@ export function PaymentPattern({ ledger, tenancyId, ownerName }: { ledger: Ledge
                 rel="noopener noreferrer"
                 onClick={() => haptic()}
               >
-                <I.chat /> {t("Send now")}
+                <I.whatsapp /> {t("Send now")}
               </a>
             )}
           </div>

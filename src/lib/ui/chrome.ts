@@ -43,7 +43,7 @@ export function useChromeAutoHide() {
 }
 
 function syncSystemBars() {
-  const bg = getComputedStyle(root()).getPropertyValue("--bg").trim() || "#f2f2f7";
+  const bg = getComputedStyle(root()).getPropertyValue("--bg").trim() || "#f2f2f2";
   let tags = document.querySelectorAll('meta[name="theme-color"]');
   if (!tags.length) {
     const m = document.createElement("meta");

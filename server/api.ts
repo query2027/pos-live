@@ -26,6 +26,8 @@ import { registerExpenseRoutes } from "./routes/expenses.ts";
 import { registerInviteRoutes, registerPublicInviteRoutes } from "./routes/invites.ts";
 import { registerPayLinkRoutes, registerPublicPayRoutes } from "./routes/payLinks.ts";
 import { registerUnitReceiptRoutes } from "./routes/unitReceipts.ts";
+import { registerPublicTrustRoutes, registerTrustRoutes } from "./routes/trust.ts";
+import { registerDataRightsRoutes } from "./routes/dataRights.ts";
 
 const api = new Hono<Env>().basePath("/api");
 
@@ -64,10 +66,11 @@ api.post("/cron/daily", cronDaily);
 
 registerPublicDocumentRoutes(api);
 registerPublicPayRoutes(api);
+registerPublicTrustRoutes(api);
 
 api.use("/*", requireUser);
 
-const NO_SYNC = /^\/api\/(photos|payments\/scan|meters\/scan|expenses\/scan|push|notifications|account|auth|session)(\/|$)/;
+const NO_SYNC = /^\/api\/(photos|payments\/scan|meters\/scan|expenses\/scan|push|notifications|account|auth|session|feedback)(\/|$)/;
 api.use("/*", async (c, next) => {
   await next();
   if (c.req.method === "GET" || c.req.method === "HEAD" || c.res.status >= 400 || NO_SYNC.test(c.req.path)) return;
@@ -95,6 +98,8 @@ registerPaymentRoutes(api);
 registerPayLinkRoutes(api);
 registerProofRoutes(api);
 registerUnitReceiptRoutes(api);
+registerTrustRoutes(api);
+registerDataRightsRoutes(api);
 
 api.notFound((c) => c.json({ error: "Not found" }, 404));
 

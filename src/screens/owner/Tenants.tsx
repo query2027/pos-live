@@ -343,7 +343,7 @@ function AddTenantSheet({ open, onClose, onAdded, unitId }: { open: boolean; onC
           <Skeleton rows={3} avatar={false} />
         </Section>
       ) : !vacant.length ? (
-        <Empty icon="key" title="No vacant units" text="Every unit has an active tenant. Add a unit, or end a tenancy first." />
+        <Empty icon="key" art="full-house" title="No vacant units" text="Every unit has an active tenant. Add a unit, or end a tenancy first." />
       ) : (
         <>
           <Section title="Tenant">

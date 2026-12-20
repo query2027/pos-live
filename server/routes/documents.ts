@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { db, documents, maintenanceRequests, meterReadings, profiles, tenants } from "../db/index.ts";
 import { actorOf, roles, type Env, type Actor } from "../core/auth.ts";
-import { body, readCode, signedCode, rateLimit } from "../core/http.ts";
+import { body, readCode, signedCode, rateLimit, rateIp } from "../core/http.ts";
 import { cleanStr, todayIST, idParam } from "../core/util.ts";
 import { activeTenancyByUnit, ensureCharges, loadLedger, loadWorkspace, ownerProfile } from "../domain/data.ts";
 import { buildStatement, fysOf, periodRange, type StatementPeriod } from "../domain/statements.ts";
@@ -198,7 +198,7 @@ export function registerDocumentRoutes(api: Hono<Env>) {
 
 export function registerPublicDocumentRoutes(api: Hono<Env>) {
   api.get("/verify/:code", async (c) => {
-    const ip = c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const ip = rateIp(c);
     try {
       if (!(await rateLimit(`verify:${ip}`, 60, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {

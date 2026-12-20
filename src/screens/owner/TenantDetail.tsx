@@ -437,7 +437,7 @@ export default function TenantDetail() {
           />
         </>
       )}
-      {!ledger && !requests.length && !active && <Empty icon="person" title="Nothing more to show" text="This tenant has no active tenancy." />}
+      {!ledger && !requests.length && !active && <Empty icon="person" art="call" title="Nothing more to show" text="This tenant has no active tenancy." />}
     </Page>
   );
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../lib/auth";
 import { Icon, type IconName } from "../../components/icons";
 import AuthForm from "./AuthForm";
+import { NewLinkForm } from "./AuthParts";
 import "../../styles/auth.css";
 import { useT } from "../../lib/i18n";
 
@@ -29,7 +30,7 @@ const PERKS: { icon: IconName; bg: string; title: string; text: string }[] = [
 
 export default function Welcome() {
   const t = useT();
-  const { notice } = useAuth();
+  const { notice, noticeLink, clearNotice } = useAuth();
   useEffect(() => {
     document.title = t("pOS · Rent, tenants and requests");
   }, [t]);
@@ -70,11 +71,20 @@ export default function Welcome() {
         {notice && (
           <div className="banner blue notice" role="status">
             <span className="grow" style={{ fontSize: 15 }}>
-              {notice}
+              {t(notice)}
             </span>
           </div>
         )}
-        <AuthForm />
+        {noticeLink ? (
+          <div className="stack-12">
+            <NewLinkForm kind={noticeLink} />
+            <button type="button" className="t-sub c-accent auth-link" onClick={clearNotice}>
+              {t("Back to sign in")}
+            </button>
+          </div>
+        ) : (
+          <AuthForm />
+        )}
         <p className="legal">{t("Tenants and staff: open the invite link the owner sent you, then enter your PIN.")}</p>
         <nav className="legal-inline" aria-label={t("Legal")}>
           <Link to="/privacy">{t("Privacy policy")}</Link>

@@ -5,6 +5,7 @@ import { useT } from "../lib/i18n";
 import { appPayLink, appsFor, lastUpiApp, rememberUpiApp, upiPlatform, type UpiApp } from "../lib/upiApps";
 import { copyText, QR, Spinner, useToast } from "./kit";
 import { I } from "./icons";
+import { BrandIcon } from "./brandIcons";
 import "../styles/upi.css";
 
 interface Props {
@@ -97,14 +98,14 @@ export function UpiPay({ link, amount, note, payee, onOpen, guard, saveCard, ref
                 style={{ ["--app" as string]: app.color }}
               >
                 <span className="upi-app-mark" aria-hidden="true">
-                  {app.mark}
+                  <BrandIcon id={app.id} />
                 </span>
                 <span className="upi-app-name">{app.name}</span>
               </a>
             ))}
             <a className={`upi-app${last ? "" : " is-last"}`} href={link} onClick={open(null)}>
-              <span className="upi-app-mark other" aria-hidden="true">
-                <I.more />
+              <span className="upi-app-mark" aria-hidden="true">
+                <BrandIcon id="upi" />
               </span>
               <span className="upi-app-name">{t("Other app")}</span>
             </a>
