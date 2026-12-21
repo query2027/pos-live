@@ -333,7 +333,7 @@
       order: 4;
     }
   }
-  @media (min-width: 768px) and (min-height: 600px) {
+  @media (min-width: 768px) and (min-height: 500px) {
     body:has(.welcome) .welcome > .wx-scroll-cue {
       grid-column: 1 / -1;
       margin-top: 24px;
@@ -1110,7 +1110,7 @@
    * Landscape tablets and up: the hero and the perks sit side by side in one card, with sign-in beside it.
    * Sizes scale with the viewport so a 1280px tablet gets the same composition as a desktop monitor.
    */
-  @media (min-width: 1180px) and (min-height: 600px) and (orientation: landscape), (min-width: 1440px) and (min-height: 600px) {
+  @media (min-width: 1180px) and (min-height: 500px) and (orientation: landscape), (min-width: 1440px) and (min-height: 500px) {
     :root body:has(.welcome-home) .wx .welcome.welcome-home {
       max-width: 1320px;
       grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
@@ -1139,20 +1139,20 @@
       padding: 16px 18px;
     }
   }
-  @media (min-width: 1440px) and (min-height: 600px) {
+  @media (min-width: 1440px) and (min-height: 500px) {
     .wx .wx-more {
       max-width: 1320px;
       padding-inline: 48px;
     }
   }
-  @media (min-width: 1180px) and (min-height: 600px) and (max-height: 900px) and (orientation: landscape),
-    (min-width: 1440px) and (min-height: 600px) and (max-height: 900px) {
+  @media (min-width: 1180px) and (min-height: 500px) and (max-height: 900px) and (orientation: landscape),
+    (min-width: 1440px) and (min-height: 500px) and (max-height: 900px) {
     :root body:has(.welcome-home) .wx .welcome-home .welcome-hero .welcome-art {
       width: min(100%, 340px);
     }
   }
   /* Short landscape tablets (browser bars eat height): tighten so the whole card stays on one screen. */
-  @media (min-width: 1180px) and (min-height: 600px) and (max-height: 780px) and (orientation: landscape) {
+  @media (min-width: 1180px) and (min-height: 500px) and (max-height: 780px) and (orientation: landscape) {
     :root body:has(.welcome-home) .wx .welcome-home .welcome-intro {
       padding-block: 20px 24px;
     }
@@ -1182,7 +1182,7 @@
   }
 
   /* The hero art is smaller than on a monitor, so the floating chips shrink with it. */
-  @media (min-width: 768px) and (max-width: 1439px) and (min-height: 600px) {
+  @media (min-width: 768px) and (max-width: 1439px) and (min-height: 500px) {
     .wx .wx-chip {
       gap: 6px;
       padding: 4px 9px 4px 4px;
@@ -1216,8 +1216,8 @@
    * Portrait tablets and narrow landscape tablets: the intro becomes a wide card with the hero on the left,
    * brand and role picker on the right, and the three perks in a row underneath.
    */
-  @media (min-width: 768px) and (max-width: 1179px) and (min-height: 600px),
-    (min-width: 1180px) and (max-width: 1439px) and (min-height: 600px) and (orientation: portrait) {
+  @media (min-width: 768px) and (max-width: 1179px) and (min-height: 500px),
+    (min-width: 1180px) and (max-width: 1439px) and (min-height: 500px) and (orientation: portrait) {
     :root body:has(.welcome-home) .wx .welcome-home .welcome-intro {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -1305,8 +1305,8 @@
   }
 
   /* Portrait tablets: one centred column, intro card first, then the sign-in card. */
-  @media (min-width: 768px) and (max-width: 1023px) and (min-height: 600px),
-    (min-width: 1024px) and (max-width: 1439px) and (min-height: 600px) and (orientation: portrait) {
+  @media (min-width: 768px) and (max-width: 1023px) and (min-height: 500px),
+    (min-width: 1024px) and (max-width: 1439px) and (min-height: 500px) and (orientation: portrait) {
     :root body:has(.welcome-home) .wx .welcome.welcome-home {
       display: flex;
       flex-direction: column;
@@ -1323,7 +1323,7 @@
   }
 
   /* Narrow landscape tablets (about 1024 to 1179px wide): intro card and sign-in card side by side. */
-  @media (min-width: 1024px) and (max-width: 1179px) and (min-height: 600px) and (orientation: landscape) {
+  @media (min-width: 1024px) and (max-width: 1179px) and (min-height: 500px) and (orientation: landscape) {
     :root body:has(.welcome-home) .wx .welcome.welcome-home {
       max-width: 1100px;
       grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
@@ -1356,7 +1356,7 @@
     }
   }
 
-  @media (min-width: 1920px) and (min-height: 600px) {
+  @media (min-width: 1920px) and (min-height: 500px) {
     :root body:has(.welcome-home) .wx .welcome.welcome-home {
       max-width: 1440px;
       grid-template-columns: minmax(0, 1fr) minmax(400px, 440px);
