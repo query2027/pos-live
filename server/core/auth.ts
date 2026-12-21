@@ -97,7 +97,6 @@ interface SessionRow {
   profile: { role: string; ownerId: string; fullName: string } | null;
 }
 
-/** One query for the session, its user and their profile, so a signed-in request costs one round trip before the route runs. */
 async function sessionUser(token: string): Promise<SessionRow | null> {
   const hash = await sha256(token);
   const now = Date.now();

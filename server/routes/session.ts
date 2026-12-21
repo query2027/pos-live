@@ -9,7 +9,6 @@ import { normalizePhone, normalizeUpiId } from "../../shared/validate.ts";
 import { cleanStr, signPath, cleanLine } from "../core/util.ts";
 import { pinRefusalBody, tryPin } from "./invites.ts";
 
-/** Someone else linked this tenant record while this claim was in flight. */
 class TenantTaken extends Error {}
 
 async function adoptNamedRequests(userId: string, tenantId: number) {

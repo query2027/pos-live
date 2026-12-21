@@ -588,9 +588,14 @@ export type EmptyArt =
   | "error"
   | "locked"
   | "statement"
-  | "full-house";
+  | "full-house"
+  | "role-owner"
+  | "role-tenant"
+  | "role-staff"
+  | "trust"
+  | "languages"
+  | "install";
 
-/** Every illustration in public/img/art/ (480 x 360 transparent WebP, shown at 240 x 180). Sources: design/art-src/. */
 export const artSrc = (art: EmptyArt) => `/img/art/${art}.webp`;
 
 export function Empty({

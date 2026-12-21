@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, prefetch, useApi } from "../../lib/api";
@@ -11,6 +11,7 @@ import type { ChargeStatus, Dashboard, LedgerResponse, LedgerRow } from "../../l
 import {
   Avatar,
   copyText,
+  CountUp,
   Empty,
   ErrorState,
   Field,
@@ -28,6 +29,7 @@ import {
   MenuPicker,
 } from "../../components/kit";
 import { I } from "../../components/icons";
+import "../../styles/hero-art.css";
 import { Swipeable, type RowAction } from "../../components/Swipeable";
 import { ChargeSheet, chargeSub, refreshRent } from "./ChargeSheet";
 import { AwaitingCard, pendingOf, usePaymentDecisions } from "./Confirm";
@@ -151,6 +153,9 @@ export default function Rent() {
 
   const monthRows = all.filter((r) => r.month === m && (!prop || r.propertyId === prop));
   const sum = (k: "amount" | "paid" | "balance") => monthRows.reduce((s, r) => s + r[k], 0);
+  const due = sum("amount");
+  const collected = sum("paid");
+  const left = sum("balance");
 
   const pickMonth = (v: string) => {
     stopSelecting();
@@ -308,19 +313,36 @@ export default function Rent() {
               ) : (
                 <>
                   <Section>
-                    <div className="summary-strip">
-                      <div className="stat">
-                        <div className="k">{t("Due")}</div>
-                        <div className="v">{rupees(sum("amount"))}</div>
-                      </div>
-                      <div className="stat">
-                        <div className="k c-green">{t("Collected")}</div>
-                        <div className="v">{rupees(sum("paid"))}</div>
-                      </div>
-                      <div className="stat">
-                        <div className={`k ${sum("balance") ? "c-orange" : ""}`}>{t("Left")}</div>
-                        <div className="v">{rupees(sum("balance"))}</div>
-                      </div>
+                    <div className="summary-strip" role="group" aria-label={t("Filters")}>
+                      {(
+                        [
+                          { key: "all", label: "Due", tile: "", ink: "", value: due },
+                          { key: "paid", label: "Collected", tile: "is-paid", ink: "c-green", value: collected },
+                          { key: "unpaid", label: "Left", tile: "is-left", ink: left ? "c-orange" : "", value: left },
+                        ] as const
+                      ).map((s) => (
+                        <button
+                          type="button"
+                          key={s.key}
+                          className={`stat tap rs-stat ${s.tile}`}
+                          aria-pressed={filter === s.key}
+                          onClick={() => {
+                            haptic();
+                            stopSelecting();
+                            setFilter(filter === s.key ? "all" : s.key);
+                          }}
+                        >
+                          <div className={`k ${s.ink}`}>{t(s.label)}</div>
+                          <div className="v">
+                            <CountUp id={`rent-${s.key}`} value={s.value} format={rupees} />
+                          </div>
+                          {s.key !== "all" && (
+                            <span className="rs-bar" aria-hidden="true">
+                              <i style={{ "--p": due ? s.value / due : 0 } as CSSProperties} />
+                            </span>
+                          )}
+                        </button>
+                      ))}
                     </div>
                   </Section>
                   <Section>

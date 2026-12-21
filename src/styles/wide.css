@@ -1,0 +1,58 @@
+/*
+ * Wide-screen refinements for the signed-in app (desktop monitors, 1680px and up).
+ * Loaded last in the components layer so these win over the base desktop rules in global.css.
+ */
+
+/* Use more of very wide monitors instead of leaving large empty gutters beside the content. */
+@media (min-width: 1920px) and (min-height: 500px) {
+  :root {
+    --col: min(1500px, calc(100vw - var(--side-w) - 96px));
+    --dock-w: 480px;
+  }
+}
+@media (min-width: 2400px) and (min-height: 500px) {
+  :root {
+    --col: min(1680px, calc(100vw - var(--side-w) - 160px));
+    --dock-w: 520px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 500px) {
+  /*
+   * A page whose only section is a long-enough list (Tenants, for example) shows it as a grid.
+   * Let that grid fill the content column so it lines up with the search bar above it,
+   * instead of being squeezed into a narrow centred box that truncates names.
+   */
+  .page.auto-cols > section.section.span-all:only-of-type:has(> .list > :nth-child(4)):not(:has(> .list > .field)) {
+    width: calc(100% - 2 * var(--gap));
+    margin-inline: var(--gap);
+  }
+}
+
+@media (min-width: 1680px) and (min-height: 500px) {
+  /* Three columns for lists of six or more rows once there is room for them. */
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :nth-child(3)::before {
+    display: none;
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :nth-child(even) {
+    border-left: 0;
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :not(:nth-child(3n + 1)) {
+    border-left: 0.5px solid var(--separator);
+  }
+}
+
+/* Settings: keep the light/dark/system previews from turning into huge posters on wide screens. */
+@media (min-width: 1280px) and (min-height: 500px) {
+  .set-grid .theme-swatches .sw-art {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (min-width: 1680px) and (min-height: 500px) {
+  .set-grid .theme-swatches .sw-art {
+    aspect-ratio: 2 / 1;
+  }
+}

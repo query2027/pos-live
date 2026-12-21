@@ -39,6 +39,7 @@ import { markReminded, smartReminder } from "../../lib/followups";
 import { FollowBadge } from "./FollowUps";
 import { Band, WeekStrip } from "./HomeBands";
 import { buildInsights } from "../../lib/insights";
+import { HeroArt, TiltHero } from "../../components/HeroArt";
 import "../../styles/owner.css";
 
 export default function OwnerHome() {
@@ -255,7 +256,7 @@ export default function OwnerHome() {
       <div className="wide-cols home-cols">
         <div className="wide-col">
           <Section>
-            <div className="hero collect-hero">
+            <TiltHero className="hero collect-hero">
               <button
                 type="button"
                 style={{ width: "100%", textAlign: "left", display: "block" }}
@@ -263,7 +264,10 @@ export default function OwnerHome() {
                 onPointerDown={() => prefetch("/api/ledger")}
               >
                 <div className="between">
-                  <span className="k">{tx("{value} rent collected", { value: monthName(data.month) })}</span>
+                  <span className="ha-row">
+                    <HeroArt art={data.due > 0 && left <= 0 ? "paid" : "rent"} />
+                    <span className="k">{tx("{value} rent collected", { value: monthName(data.month) })}</span>
+                  </span>
                   <span className="pill green">
                     <CountUp id="home-pct" value={Math.round(pct * 100)} format={(n) => `${n}%`} />
                   </span>
@@ -305,7 +309,7 @@ export default function OwnerHome() {
                 )}
               </button>
               <PropertyProgress rows={rows} month={data.month} />
-            </div>
+            </TiltHero>
           </Section>
 
           <Section>
@@ -342,9 +346,7 @@ export default function OwnerHome() {
             <Section>
               {inboxCount === 0 ? (
                 <div className="card tight caught-up">
-                  <span className="cu-ic">
-                    <I.checkCircle />
-                  </span>
+                  <HeroArt art="caught-up" size="md" />
                   <span className="grow">
                     <span className="t-headline" style={{ display: "block" }}>
                       {tx("You're all caught up")}

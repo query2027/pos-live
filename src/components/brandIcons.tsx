@@ -1,11 +1,5 @@
 import { useId, type ReactElement, type SVGProps } from "react";
 
-/*
- * Brand tiles for the UPI apps, WhatsApp and Call.
- * Source of truth: public/img/brand/*.svg (same artwork, standalone files for emails, share cards and docs).
- * Simplified redraws, not the vendors' official files. See public/img/brand/README.md.
- */
-
 type P = SVGProps<SVGSVGElement>;
 const frame = (p: P) => ({ viewBox: "0 0 96 96", "aria-hidden": true, focusable: false, ...p }) as P;
 

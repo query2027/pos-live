@@ -1,17 +1,8 @@
-# AGENTS.md
+# Agent notes
 
-pOS is a React 19 + Vite 8 PWA (`src/`) with a Hono API (`server/`), Drizzle on Postgres and Supabase. It is hosted on **Cloudflare only**: Pages (`functions/[[path]].ts`, `wrangler.jsonc`) plus a Cron Worker (`cron/`). Do not move the hosting to another platform.
-
-## Key directories
-
-- `src/screens` (screens grouped by role), `src/components`, `src/lib`
-- `src/styles/app.css` is the single stylesheet entry, imported from `src/main.tsx`
-- `src/styles/system/*` holds the design tokens and core components; `src/styles/*.css` holds the per-screen sheets, which are imported by their screens
-- `shared/` holds code used by both client and server, `tests/` uses `node --test` with PGlite
-
-## Styling conventions
-
-- Tailwind CSS v4 runs through `@tailwindcss/vite`. Utilities use the `tw:` prefix (`tw:flex`, `tw:bg-bg`, `tw:dark:text-label`) so they don't collide with existing class names like `.grow` or `.hidden`.
-- Cascade layers set the order: `theme, base, components, utilities`. Every app stylesheet lives in `@layer components`. To change a component, edit its one rule. Don't add a later rule that overrides it, and don't add `!important`. The only places that use `!important` are reduced-motion, print and accessibility rules.
-- Colours come from the tokens in `system/tokens.css`. The page background is `--bg`: `#f2f2f2` in light mode and `#000000` in dark mode. Keep `index.html`, `public/theme-boot.js` and `vite.config.ts` in sync with it.
-- Dark mode follows `data-theme` on `<html>` when the user has chosen a theme, and the system preference otherwise. The `tw:dark:` variant follows the same rule.
+- `src/screens/<role>/` holds the screens for each role: owner, tenant, staff, auth, public, shared and tools. `src/components/kit.tsx` holds the shared UI pieces.
+- Styles live in `src/styles`. `app.css` imports `global.css` (large; contains the base desktop rules) followed by `system/*.css`, all in the `components` layer. `wide.css` is imported last and holds the refinements for 1680px+ monitors. Welcome-page styles are in `welcome.css`, and its wide-screen block sits at the end of that file.
+- Desktop layout is driven by the CSS variables `--col` (content width), `--side-w` (sidebar width) and `--dock-w` (docked side panel width). Docked sheets and the FAB position themselves from `--col`, so change it through those variables.
+- Don't nest `:has()` inside `:has()`. Browsers drop the whole rule.
+- The app switches itself to `data-perf="lite"` on low-core machines, including headless Chrome. Set `localStorage["pos.perf"]="full"` to see the animations.
+- `tests/e2e/support` provides an in-process API plus a PGlite backend. It can be reused to screenshot signed-in screens with seeded data.

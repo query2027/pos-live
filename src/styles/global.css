@@ -6406,7 +6406,7 @@ body:has(.welcome-home) .perk + .perk::before {
   position: absolute;
   top: 0;
   right: 0;
-  left: 68px;
+  left: 86px;
   height: 0.5px;
   background: var(--separator);
 }

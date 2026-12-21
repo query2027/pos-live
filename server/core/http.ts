@@ -133,7 +133,6 @@ export async function readUpload(c: Context<Env>, a: Actor): Promise<Upload | Re
 export const clientIp = (c: Context) =>
   c.req.header("cf-connecting-ip") ?? c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 
-/** Rate-limit key for the caller's address: IPv6 callers share one bucket per /64, so rotating addresses inside a block doesn't reset the limit. */
 export const rateIp = (c: Context) => ipRateKey(clientIp(c));
 
 export function ipRateKey(ip: string): string {

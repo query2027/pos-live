@@ -12,6 +12,7 @@ import { UpdateReadyCard, WhatsNewCard } from "../../components/UpdateCards";
 import { OutboxButton } from "../../components/OutboxButton";
 import { PaySheet, readUpiReturn } from "./PaySheet";
 import { MultiPaySheet } from "../shared/MultiPaySheet";
+import { HeroArt, TiltHero } from "../../components/HeroArt";
 import "../../styles/tenant.css";
 import { tr, useT } from "../../lib/i18n";
 
@@ -112,9 +113,12 @@ export default function TenantHome() {
         <>
           {main ? (
             <Section>
-              <div className={`hero due-hero ${main.overdue ? "is-overdue" : ""}`}>
+              <TiltHero className={`hero due-hero ${main.overdue ? "is-overdue" : ""}`}>
                 <div className="between">
-                  <span className="t-sub w6 due-k">{t("{value} rent", { value: monthLabel(main.month, true) })}</span>
+                  <span className="ha-row">
+                    <HeroArt art={main.pending > 0 ? "waiting" : main.overdue ? "calendar" : "upi-pay"} />
+                    <span className="t-sub w6 due-k">{t("{value} rent", { value: monthLabel(main.month, true) })}</span>
+                  </span>
                   <StatusPill status={main.status} />
                 </div>
                 <div className="amount mt8 money">{rupees(main.balance)}</div>
@@ -195,15 +199,13 @@ export default function TenantHome() {
                     <I.checkCircle /> {t("Last payment")} {rupees(lastPaid.amount)} {t("on")} {dateLabel(lastPaid.paidOn, true)}
                   </div>
                 )}
-              </div>
+              </TiltHero>
             </Section>
           ) : (
             <Section>
-              <div className="hero paid-hero center-text">
-                <div className="paid-check">
-                  <I.check />
-                </div>
-                <div className="t-title2 mt12">{t("You're all paid up")}</div>
+              <TiltHero className="hero paid-hero center-text">
+                <HeroArt art="paid" size="lg" />
+                <div className="t-title2 mt8">{t("You're all paid up")}</div>
                 <div className="t-sub c2" style={{ marginTop: 4 }}>
                   {ahead.length
                     ? t("Rent is covered ahead. Next {amount} is due after {value}.", {
@@ -220,7 +222,7 @@ export default function TenantHome() {
                     <I.calendar /> {t("Pay rent ahead")}
                   </button>
                 )}
-              </div>
+              </TiltHero>
             </Section>
           )}
 

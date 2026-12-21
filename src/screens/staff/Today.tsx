@@ -13,6 +13,7 @@ import "../../styles/ops.css";
 import "../../styles/owner.css";
 import { useT } from "../../lib/i18n";
 import { UpdateReadyCard, WhatsNewCard } from "../../components/UpdateCards";
+import { HeroArt } from "../../components/HeroArt";
 
 const RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 const SHOWN = 5;
@@ -125,9 +126,7 @@ export default function Today() {
           {caughtUp && (
             <Section>
               <div className="card tight caught-up">
-                <span className="cu-ic">
-                  <I.checkCircle />
-                </span>
+                <HeroArt art="caught-up" size="md" />
                 <span className="grow">
                   <span className="t-headline" style={{ display: "block" }}>
                     {t("Nothing left for today")}

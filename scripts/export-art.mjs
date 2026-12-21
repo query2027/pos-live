@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Exports the illustration sources in design/art-src/ to public/img/art/*.webp (480 x 360, transparent).
-//
-//   npm i --no-save sharp && node scripts/export-art.mjs            # everything
-//   npm i --no-save sharp && node scripts/export-art.mjs paid upi-pay  # only these
-//
-// - design/art-src/*.svg        vector scenes (paid, upi-pay, whatsapp, call). The Google Pay, PhonePe, Paytm, BHIM
-//                               and UPI marks inside paid.svg and upi-pay.svg are verbatim copies of public/img/brand/*.svg.
-//                               If you swap a brand file, paste its artwork into the matching tile group, then re-run.
-// - design/art-src/raster/*.jpg 3D masters on a white background. The white that touches the edge is keyed out,
-//                               the art is trimmed and centred with a 14px margin.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -62,7 +52,6 @@ async function exportRaster(input, output) {
     if (i >= w) push(i - w);
     if (i < n - w) push(i + w);
   }
-  // distance (in px, up to BAND) from the background region, for soft anti-aliased edges
   const near = new Uint8Array(n);
   let ring = [];
   for (let i = 0; i < n; i++) if (bg[i]) ring.push(i);

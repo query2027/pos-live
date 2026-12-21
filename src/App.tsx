@@ -89,7 +89,8 @@ const L = (f: Loader): Screen => {
   const load = resilient(f);
   return Object.assign(lazy(load), { preload: f });
 };
-const Welcome = L(() => import("./screens/auth/Welcome"));
+const loadWelcome: Loader<{ unlinked?: boolean }> = () => import("./screens/auth/Welcome");
+const Welcome = Object.assign(lazy(resilient(loadWelcome)), { preload: loadWelcome });
 const Onboarding = L(() => import("./screens/auth/Onboarding"));
 const Join = L(() => import("./screens/auth/Join"));
 const ResetPassword = L(() => import("./screens/auth/ResetPassword"));
@@ -643,13 +644,9 @@ function Gate() {
     );
   if (status === "error" && errorCode === "backend_unavailable")
     return (
-      <FullError
-        art="offline"
-        title="pOS isn't connected yet"
-        message="This copy of pOS is published, but its server isn't linked to it yet. Once it is, sign-in and your rent, tenants and requests appear here."
-        retry={refresh}
-        showOfflineHint={false}
-      />
+      <Suspense fallback={<Splash />}>
+        <Welcome unlinked />
+      </Suspense>
     );
   if (status === "error") return <FullError message={error} retry={refresh} />;
   if (recovery)

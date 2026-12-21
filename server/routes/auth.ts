@@ -41,7 +41,6 @@ async function verified(c: Context, token: string): Promise<SupabaseUser | Respo
   }
 }
 
-/** True only for an invite link that can still be claimed, so a made-up token can't get round closed sign-ups. */
 async function openInvite(token: string): Promise<boolean> {
   if (!token) return false;
   const [inv] = await db
