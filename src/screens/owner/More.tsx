@@ -152,8 +152,8 @@ export default function More() {
           to: "/more/statements",
           title: "Rent statements",
           sub: "Monthly, yearly and FY statements for HRA",
-          icon: "receipt",
-          bg: "var(--teal)",
+          icon: "print",
+          bg: "var(--accent)",
           words: "hra pan tax statement financial year annual",
         },
         {
@@ -236,11 +236,14 @@ export default function More() {
   ];
 
   const s = q.trim().toLowerCase();
-  const matches = s ? [...tiles, ...groups.flatMap((g) => g.items)].filter((i) => [i.title, i.sub, i.words].some((x) => x.toLowerCase().includes(s))) : [];
+  const matches = s
+    ? [...tiles, ...groups.flatMap((g) => g.items)].filter((i) => [i.title, t(i.title), i.sub, t(i.sub), i.words].some((x) => x.toLowerCase().includes(s)))
+    : [];
 
   const line = (i: HubItem) => (
     <Row
       key={i.to}
+      className="wrap-text"
       icon={i.icon}
       iconBg={i.bg}
       title={i.title}

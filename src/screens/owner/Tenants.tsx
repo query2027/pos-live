@@ -215,7 +215,7 @@ function TenantButton({ t, onOpen }: { t: TenantListItem; onOpen: () => void }) 
     );
   else end = <StatusPill status="paid" label="Paid up" />;
   return (
-    <button type="button" className="row" onClick={onOpen}>
+    <button type="button" className="row wrap-text" onClick={onOpen}>
       <Avatar name={t.fullName} />
       <span className="grow">
         <span className="title" style={{ display: "block" }}>

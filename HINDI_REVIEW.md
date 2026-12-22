@@ -447,3 +447,24 @@ Shown once after the launch update, and in Settings → Help & support → What'
 | 338 | Big buttons and iOS-style motion on phones, and on laptops and tablets a side rail with two columns on every screen. | फ़ोन पर बड़े बटन और iOS जैसी हलचल, और लैपटॉप व टैबलेट पर साइड रेल के साथ हर स्क्रीन पर दो कॉलम। | | |
 | 339 | Works offline | ऑफ़लाइन भी चलता है | | |
 | 340 | Entries saved without a connection are sent as soon as you're back online, and updates download only what changed. | बिना इंटरनेट के सहेजी गई एंट्री ऑनलाइन होते ही भेज दी जाती हैं, और अपडेट में सिर्फ़ बदला हुआ हिस्सा डाउनलोड होता है। | | |
+
+## Added on 22 December 2026
+
+The Automations screen had no Hindi for these texts. The last one appears only on copies of pOS that run on sample data.
+
+| # | English | Hindi | OK? | Suggested Hindi |
+| - | - | - | - | - |
+| A1 | Add meter bills to rent | मीटर बिल किराये में जोड़ें | | |
+| A2 | Readings you save add their bill to that month's rent. Staff readings wait for your approval first | आपकी सेव की गई रीडिंग का बिल उसी महीने के किराये में जुड़ जाता है। स्टाफ़ की रीडिंग पहले आपकी मंज़ूरी का इंतज़ार करती है | | |
+| A3 | Rent reminder queue | किराया रिमाइंडर की सूची | | |
+| A4 | Lines up one-tap WhatsApp reminders before and after the due date | देय तारीख से पहले और बाद के लिए एक टैप वाले WhatsApp रिमाइंडर तैयार करता है | | |
+| A5 | Receipt for every payment | हर भुगतान की रसीद | | |
+| A6 | Issues a numbered PDF receipt the moment a payment is confirmed | भुगतान की पुष्टि होते ही नंबर वाली PDF रसीद बनाता है | | |
+| A7 | Tenants can pay several months at once, including months ahead (never past the lease end) | किरायेदार एक साथ कई महीनों का किराया दे सकते हैं, आगे के महीनों का भी (लीज़ खत्म होने के बाद का नहीं) | | |
+| A8 | Reminds you before a lease ends, and flags leases that ran past their end date | लीज़ खत्म होने से पहले आपको याद दिलाता है और तारीख निकल चुकी लीज़ को चिह्नित करता है | | |
+| A9 | Pro-rate move-in and move-out | आने और जाने के महीने का दिनों के हिसाब से किराया | | |
+| A10 | Charges only the days lived in during the first and last month | पहले और आखिरी महीने में सिर्फ़ रहने के दिनों का किराया लेता है | | |
+| A11 | Late fees | लेट फ़ीस | | |
+| A12 | Adds a late fee to rent that is still unpaid after the grace period. You can waive any fee | छूट की अवधि के बाद भी बकाया किराये पर लेट फ़ीस जोड़ता है। आप कोई भी फ़ीस माफ़ कर सकते हैं | | |
+| A13 | Logs society maintenance, taxes and other regular bills on their due date | सोसाइटी मेंटेनेंस, टैक्स और दूसरे नियमित बिल उनकी देय तारीख पर दर्ज करता है | | |
+| A14 | Made-up tenants and payments, safe to change. Choose a role, and sign out to try another. | नकली किरायेदार और भुगतान, बेझिझक बदलें। एक भूमिका चुनें; दूसरी आज़माने के लिए साइन आउट करें। | | |

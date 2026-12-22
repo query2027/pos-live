@@ -647,6 +647,7 @@ details.disclose > summary:focus-visible {
   margin-top: 10px;
 }
 .state-note .grow {
+  flex: 1;
   min-width: 0;
 }
 .state-note > .btn {
@@ -1287,7 +1288,7 @@ html {
   align-items: center;
 }
 :root .state-note.warn .btn.tinted {
-  background: color-mix(in srgb, var(--orange-text) 14%, transparent);
+  background: var(--bg-elevated);
   color: var(--orange-text);
 }
 .route-fallback-note {

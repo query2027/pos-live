@@ -390,6 +390,9 @@ body:has(.tabbar) .app {
 .row .value {
   white-space: nowrap;
 }
+.row.wrap-text :is(.title, .sub) {
+  white-space: normal;
+}
 .row .chev {
   flex: none;
 }
@@ -1516,6 +1519,10 @@ body:has(.sheet-root) {
 }
 .ai-scan-card:active {
   transform: scale(0.98);
+}
+.ai-scan-card .grow {
+  flex: 1;
+  min-width: 0;
 }
 .ai-scan-card b {
   display: block;
@@ -2814,13 +2821,15 @@ body:has(.sheet-root) {
 .stack-toggle:active {
   transform: scale(0.94);
 }
-.stack {
+/* Card piles only: ".stack" is also used by list-row amounts and form fields, which must not get this spacing. */
+.stack-group > .stack,
+.stack.single {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.stack:not([data-open]) {
+.stack-group > .stack:not([data-open]) {
   gap: 0;
   padding-bottom: calc(var(--peek, 2) * 8px);
   cursor: pointer;
@@ -4790,6 +4799,11 @@ p,
   }
   .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(4)) > :nth-child(2)::before {
     display: none;
+  }
+  /* Rows in one grid line share a height, so shorter ones still centre their content. */
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(4)) > .swipe-row > .swipe-content,
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(4)) > .swipe-row > .swipe-content > .row {
+    height: 100%;
   }
   .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(4)) > :nth-child(even) {
     border-left: 0.5px solid var(--separator);
@@ -7078,7 +7092,6 @@ body:has(.welcome-home) .welcome-hero .app-icon {
 :root .follow-badge .fb-date {
   white-space: nowrap;
   font-weight: 500;
-  opacity: 0.85;
 }
 
 :root .row.toggle-row .switch-state {

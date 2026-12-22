@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { invalidate, useApi } from "../../lib/api";
-import { dateLabel, daysFromToday, dueDayShort, firstName, greeting, longToday, monthLabel, nextDueDate, rupees } from "../../lib/format";
+import { dateLabel, daysFromToday, dueDayShort, firstName, greeting, longToday, monthLabel, nextDueDate, relTime, rupees } from "../../lib/format";
 import { telLink, whatsappLink } from "../../lib/links";
-import type { LedgerRow, TenantHome as TenantHomeData } from "../../lib/types";
-import { AccountButton, Empty, ErrorState, Page, Row, Section, SkeletonPage, StatusPill, AiScanCard, Bell } from "../../components/kit";
+import type { LedgerRow, RequestListItem, TenantHome as TenantHomeData } from "../../lib/types";
+import { AccountButton, Empty, ErrorState, Page, PRIORITY_COLOR, Row, Section, SkeletonPage, StatusPill, AiScanCard, Bell } from "../../components/kit";
 import { I, Icon, type IconName } from "../../components/icons";
 import { haptic } from "../../lib/ui/perf";
 import { InstallCard } from "../../components/InstallCard";
@@ -19,6 +19,7 @@ import { tr, useT } from "../../lib/i18n";
 export default function TenantHome() {
   const t = useT();
   const { data, error, loading, reload } = useApi<TenantHomeData>("/api/tenant/home");
+  const requests = useApi<RequestListItem[]>("/api/requests");
   const [paying, setPaying] = useState<LedgerRow | null>(null);
   const [returned, setReturned] = useState(false);
   const [multi, setMulti] = useState(false);
@@ -40,6 +41,16 @@ export default function TenantHome() {
       for (const p of r.payments) if (p.status === "confirmed" && (!best || p.paidOn > best.paidOn)) best = { amount: p.amount, paidOn: p.paidOn };
     return best;
   }, [data]);
+
+  const recentPayments = useMemo(
+    () =>
+      (data?.ledger ?? [])
+        .flatMap((r) => r.payments.filter((p) => p.status === "confirmed").map((p) => ({ id: p.id, month: r.month, amount: p.amount, paidOn: p.paidOn })))
+        .sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.id - a.id)
+        .slice(0, 3),
+    [data],
+  );
+  const openRequests = (requests.data ?? []).filter((r) => r.status !== "done");
 
   const name = firstName(data?.tenant?.fullName ?? "");
   const title = name ? `${t(greeting())}, ${name}` : greeting();
@@ -309,6 +320,25 @@ export default function TenantHome() {
             </Section>
           )}
 
+          {openRequests.length > 0 && (
+            <Section title="Open requests" action={<Link to="/requests">{t("See all")}</Link>}>
+              <div className="list icons">
+                {openRequests.slice(0, 3).map((r) => (
+                  <Row
+                    key={r.id}
+                    icon="wrench"
+                    iconBg={PRIORITY_COLOR[r.priority]}
+                    title={r.title}
+                    sub={t("Updated {age}", { age: relTime(r.updatedAt) })}
+                    end={<StatusPill status={r.status} plain />}
+                    chevron
+                    to={`/requests/${r.id}`}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
+
           {(totalDue > 0 || canMulti) && (
             <Section>
               <AiScanCard role="tenant" />
@@ -316,6 +346,25 @@ export default function TenantHome() {
           )}
 
           {ahead.length > 0 && <PaidAhead rows={ahead} owner={owner} />}
+
+          {recentPayments.length > 0 && (
+            <Section title="Payment history" action={<Link to="/history">{t("See all")}</Link>}>
+              <div className="list icons">
+                {recentPayments.map((p) => (
+                  <Row
+                    key={p.id}
+                    icon="check"
+                    iconBg="var(--green)"
+                    title={monthLabel(p.month, true)}
+                    sub={t("Paid {date}", { date: dateLabel(p.paidOn, true) })}
+                    value={<span className="num">{rupees(p.amount)}</span>}
+                    chevron
+                    to="/history"
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
 
           <Section title="Your tenancy" action={<Link to="/profile">{t("Details")}</Link>}>
             <div className="list icons">

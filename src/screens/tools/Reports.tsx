@@ -273,6 +273,7 @@ function ReportBody({ r }: { r: ReportResponse }) {
               {r.latePayers.map((p) => (
                 <Row
                   key={p.tenantId}
+                  className="wrap-text"
                   avatar={p.tenantName}
                   title={p.tenantName}
                   sub={tx("Late {n} of {n2} {value} · about {n3} {value2} late", {
@@ -335,6 +336,7 @@ function TaxSections({ r }: { r: ReportResponse }) {
             {r.byTenant.map((b) => (
               <Row
                 key={b.tenantId}
+                className="wrap-text"
                 avatar={b.tenantName}
                 title={b.tenantName}
                 sub={
@@ -357,9 +359,9 @@ function TaxSections({ r }: { r: ReportResponse }) {
       <Section title="Income from house property" footer={tx("{value}. An estimate for your CA. Home-loan interest isn't included.", { value: r.label })}>
         <div className="list tax-sheet">
           <Row title="Rent received" value={<span className="num">{rupees(x.rentReceived)}</span>} />
-          <Row title="Less municipal tax paid" value={<span className="num">− {rupees(x.municipalTax)}</span>} />
+          <Row className="wrap-text" title="Less municipal tax paid" value={<span className="num">− {rupees(x.municipalTax)}</span>} />
           <Row title="Net annual value" value={<span className="num w6">{rupees(x.netAnnualValue)}</span>} />
-          <Row title="Less standard deduction (30%)" value={<span className="num">− {rupees(x.standardDeduction)}</span>} />
+          <Row className="wrap-text" title="Less standard deduction (30%)" value={<span className="num">− {rupees(x.standardDeduction)}</span>} />
           <Row title="Taxable income" value={<span className="num w7">{rupees(x.taxable)}</span>} />
         </div>
       </Section>

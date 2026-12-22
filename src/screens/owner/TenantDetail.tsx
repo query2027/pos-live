@@ -268,9 +268,11 @@ export default function TenantDetail() {
 
       {active && <TenancyCard tn={active} isOwner={isOwner} onEdit={() => setEditTn(active)} />}
       {isOwner && (active ?? tenancies[0]) && (
-        <LeaseSection key={(active ?? tenancies[0]).id} tenancyId={(active ?? tenancies[0]).id} tenantId={t.id} tenantName={t.fullName} />
+        <LeaseSection key={`lease-${(active ?? tenancies[0]).id}`} tenancyId={(active ?? tenancies[0]).id} tenantId={t.id} tenantName={t.fullName} />
       )}
-      {isOwner && active && <UnitReceiptsSection key={active.unitId} unitId={active.unitId} unitLabel={active.unitLabel} tenantName={t.fullName} />}
+      {isOwner && active && (
+        <UnitReceiptsSection key={`receipts-${active.unitId}`} unitId={active.unitId} unitLabel={active.unitLabel} tenantName={t.fullName} />
+      )}
 
       <Section title="Contact">
         <div className="list">

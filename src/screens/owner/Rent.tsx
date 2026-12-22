@@ -111,8 +111,9 @@ export default function Rent() {
   const m = month || data?.months?.find((x) => x <= thisMonth) || data?.months?.[0] || "";
 
   const all = data?.rows ?? [];
-  const overdueRows = all.filter((r) => r.overdue);
-  const overdueTotal = overdueRows.reduce((s, r) => s + r.balance, 0);
+  const overdueRows = all.filter((r) => r.overdue && r.balance > r.pending);
+  const remindRows = overdueRows.map((r) => ({ ...r, balance: r.balance - r.pending }));
+  const overdueTotal = remindRows.reduce((s, r) => s + r.balance, 0);
   const awaitingCount = all.filter((r) => r.status === "awaiting").length;
   const followRows = all.filter((r) => r.balance > 0 && !!r.followUp?.state);
   const followTotal = followRows.reduce((s, r) => s + r.balance, 0);
@@ -275,7 +276,7 @@ export default function Rent() {
                       <b>{t("{amount} overdue", { amount: rupees(overdueTotal) })}</b>
                       <span>{t("Tap a charge to record a payment, or remind everyone in one go.")}</span>
                     </div>
-                    {overdueRows.some((r) => r.tenantPhone) && (
+                    {remindRows.some((r) => r.tenantPhone) && (
                       <button className="btn sm whatsapp" onClick={() => setRemindAll(true)}>
                         <I.whatsapp /> {t("Remind all")}
                       </button>
@@ -605,7 +606,7 @@ export default function Rent() {
           </div>,
           document.body,
         )}
-      <RemindAllSheet open={remindAll} rows={overdueRows} onClose={() => setRemindAll(false)} />
+      <RemindAllSheet open={remindAll} rows={remindRows} onClose={() => setRemindAll(false)} />
       <RemindAllSheet
         open={bulkRemind}
         rows={pickedRows}

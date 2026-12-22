@@ -439,12 +439,13 @@ export function PaySheet({
 function Breakdown({ c }: { c: LedgerRow }) {
   const t = useT();
   const extra = c.extra ?? 0;
+  const fees = c.fees ?? 0;
   const late = c.overdue ? -daysFromToday(c.dueDate) : 0;
   return (
     <div className="list breakdown">
       <div className="row">
         <span className="grow">{t("Rent")}</span>
-        <span className="num">{rupees(c.amount - extra)}</span>
+        <span className="num">{rupees(c.amount - extra - fees)}</span>
       </div>
       {extra > 0 && (
         <div className="row">
@@ -452,6 +453,12 @@ function Breakdown({ c }: { c: LedgerRow }) {
             {t("Meter bill")} <span className="c2">{t("(electricity / water)")}</span>
           </span>
           <span className="num">{rupees(extra)}</span>
+        </div>
+      )}
+      {fees > 0 && (
+        <div className="row">
+          <span className="grow">{t("Late fee{value}", { value: "" })}</span>
+          <span className="num">{rupees(fees)}</span>
         </div>
       )}
       {c.paid > 0 && (
