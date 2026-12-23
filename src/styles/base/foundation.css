@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  --hindi: "Kohinoor Devanagari", "Nirmala UI", "Noto Sans Devanagari", "pOS Devanagari";
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter Variable", Inter, var(--hindi), system-ui, sans-serif;
+  --font-display: -apple-system-headline, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", Inter, var(--hindi), system-ui, sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", var(--font);
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(svg[viewBox]:not([width])) {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+:focus-visible {
+  border-radius: var(--r-xs);
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.t-large {
+  font-family: var(--font-display);
+}
+.t-title1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+}
+.t-title2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+}
+.t-callout {
+  letter-spacing: -0.02em;
+}
+.t-sub {
+  letter-spacing: -0.015em;
+}
+.t-foot {
+  letter-spacing: -0.006em;
+}
+.c-accent {
+  color: var(--accent);
+}
+.c-red {
+  color: var(--red-text);
+}
+.c-green {
+  color: var(--green-text);
+}
+.c-orange {
+  color: var(--orange-text);
+}
+.w6 {
+  font-weight: 600;
+}
+.w7 {
+  font-weight: 700;
+}
+
+#root {
+  min-height: 100dvh;
+}
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  position: relative;
+}
+body:has(.tabbar) .app {
+  overflow-x: clip;
+}
+@media (max-width: 767px) {
+  .app {
+    overflow-x: clip;
+  }
+}
+.page {
+  min-height: 100dvh;
+  padding: max(calc(var(--safe-t) + 52px), 60px) calc(var(--safe-r)) calc(var(--safe-b) + var(--tabbar-h) + 40px) calc(var(--safe-l));
+}
+.page.no-tabs {
+  padding-bottom: calc(var(--safe-b) + 32px);
+}
+@media not ((min-width: 768px) and (min-height: 500px)) {
+  body:has(.tabbar) .page.no-tabs {
+    padding-bottom: calc(var(--safe-b) + var(--tabbar-h) + 40px);
+  }
+}
+.page.hide-large {
+  padding-top: max(calc(var(--safe-t) + 68px), 76px);
+}
+.page.push {
+  animation: push-in 0.42s var(--spring) backwards;
+}
+.page.fade {
+  animation: fade-in 0.22s ease-out backwards;
+}
+@keyframes push-in {
+  from {
+    transform: translate3d(28%, 0, 0);
+    opacity: 0.4;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}

@@ -1,0 +1,291 @@
+@layer components {
+  .upi-pay .block {
+    display: block;
+  }
+  .upi-pay .pay-btn {
+    height: 60px;
+    border-radius: var(--r-pill);
+    font-size: 19px;
+    gap: 6px;
+    box-shadow:
+      0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent),
+      var(--tint-hilite);
+  }
+  .pay-btn-app {
+    font-weight: 500;
+    opacity: 0.86;
+  }
+  .upi-apps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .upi-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 84px;
+    padding: 10px 2px 8px;
+    border-radius: var(--r-md);
+    color: var(--label);
+    text-decoration: none;
+    background: var(--bg-elevated);
+    box-shadow: var(--card-shadow);
+    transition:
+      transform 0.18s var(--spring),
+      box-shadow 0.18s var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .upi-app:active {
+    transform: scale(0.94);
+  }
+  .upi-app:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .upi-app.is-last {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent),
+      var(--card-shadow);
+  }
+  .upi-app-mark {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 23%;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--label) 14%, transparent),
+      0 4px 10px color-mix(in srgb, var(--app, var(--label)) 16%, transparent);
+    transition: transform 0.18s var(--spring);
+  }
+  .upi-app-mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .upi-app:hover .upi-app-mark {
+    transform: translateY(-1px);
+  }
+  .upi-app-name {
+    font-size: 12px;
+    line-height: 15px;
+    font-weight: 500;
+    text-align: center;
+    color: var(--label-2);
+  }
+  .upi-hint {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    margin: 12px 4px 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--label-2);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .upi-hint svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--green);
+  }
+  .upi-hint.desk {
+    margin: 0 4px 14px;
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .upi-hint.desk svg {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--accent);
+  }
+  .upi-qr {
+    animation: upi-qr-in 0.35s var(--spring) both;
+  }
+  .upi-qr .btn {
+    width: 100%;
+  }
+  @keyframes upi-qr-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .upi-qr,
+    .upi-app,
+    .upi-app-mark {
+      animation: none;
+      transition: none;
+    }
+  }
+  .share-pay-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: var(--r-md);
+    background: var(--fill-3);
+    color: var(--label);
+    text-align: left;
+  }
+  .share-pay-link .ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-xs);
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+  .share-pay-link .ico svg {
+    width: 18px;
+    height: 18px;
+  }
+  .share-pay-link b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .share-pay-link small {
+    display: block;
+    font-size: 13px;
+    color: var(--label-2);
+  }
+
+  .pay-card {
+    position: relative;
+    overflow: hidden;
+    padding: 26px 22px 22px;
+    border-radius: var(--r-xl);
+    color: var(--on-tint);
+    text-align: center;
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--v-brand-2) 70%, transparent), transparent 60%),
+      linear-gradient(150deg, var(--v-brand-ink), var(--v-brand) 60%, var(--v-brand-hi));
+    box-shadow:
+      0 18px 40px color-mix(in srgb, var(--v-brand-ink) 34%, transparent),
+      var(--tint-hilite);
+    animation: verify-in 0.45s var(--spring) both;
+  }
+  .pay-card::after {
+    content: "";
+    position: absolute;
+    inset: auto -40px -70px auto;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--on-tint-veil), transparent 70%);
+    pointer-events: none;
+  }
+  .pay-card p {
+    margin: 0;
+  }
+  .pay-card-k {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.82;
+  }
+  .pay-card-amount {
+    margin: 6px 0 2px;
+    font-family: var(--font-display);
+    font-size: 46px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .pay-card-place {
+    font-size: 15.5px;
+    opacity: 0.9;
+  }
+  .pay-card-due {
+    display: inline-block;
+    margin-top: 12px !important;
+    padding: 5px 12px;
+    border-radius: var(--r-pill);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--on-tint-veil);
+  }
+  .pay-card-due.late {
+    background: color-mix(in srgb, var(--red) 78%, transparent);
+  }
+  .pay-card-to {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pay-card-to svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+  }
+  .pay-actions {
+    text-align: left;
+    padding: 20px 16px 18px;
+  }
+  .pay-after ol {
+    list-style: none;
+    counter-reset: step;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--r-lg);
+    background: var(--bg-elevated);
+    box-shadow: var(--card-shadow);
+  }
+  .pay-after li {
+    counter-increment: step;
+    position: relative;
+    padding: 14px 16px 14px 56px;
+  }
+  .pay-after li + li {
+    border-top: 0.5px solid var(--separator);
+  }
+  .pay-after li::before {
+    content: counter(step);
+    position: absolute;
+    left: 16px;
+    top: 14px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .pay-after b {
+    display: block;
+    font-size: 15.5px;
+  }
+  .pay-after span {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--label-2);
+  }
+  .pay-after .btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,45 @@
+@media (min-width: 1920px) and (min-height: 500px) {
+  :root {
+    --col: min(1500px, calc(100vw - var(--side-w) - 96px));
+    --dock-w: 480px;
+  }
+}
+@media (min-width: 2400px) and (min-height: 500px) {
+  :root {
+    --col: min(1680px, calc(100vw - var(--side-w) - 160px));
+    --dock-w: 520px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 500px) {
+  .page.auto-cols > section.section.span-all:only-of-type:has(> .list > :nth-child(4)):not(:has(> .list > .field)) {
+    width: calc(100% - 2 * var(--gap));
+    margin-inline: var(--gap);
+  }
+}
+
+@media (min-width: 1680px) and (min-height: 500px) {
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :nth-child(3)::before {
+    display: none;
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :nth-child(even) {
+    border-left: 0;
+  }
+  .page.auto-cols > .section.span-all > .list:not(:has(> .field)):has(> :nth-child(6)) > :not(:nth-child(3n + 1)) {
+    border-left: 0.5px solid var(--separator);
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 500px) {
+  .set-grid .theme-swatches .sw-art {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (min-width: 1680px) and (min-height: 500px) {
+  .set-grid .theme-swatches .sw-art {
+    aspect-ratio: 2 / 1;
+  }
+}

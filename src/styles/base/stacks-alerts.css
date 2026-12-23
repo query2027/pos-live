@@ -1,0 +1,293 @@
+.stack-group {
+  --stack-r: var(--r-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.stack-group.await-stack,
+.stack-section > .stack-group {
+  --stack-r: var(--r-xl);
+}
+.stack-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 4px 0 6px;
+}
+.stack-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label);
+}
+.stack-label svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.stack-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.stack-toggle {
+  flex: none;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.3s var(--spring-bouncy, ease);
+}
+.stack-toggle:active {
+  transform: scale(0.94);
+}
+.stack-group > .stack,
+.stack.single {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.stack-group > .stack:not([data-open]) {
+  gap: 0;
+  padding-bottom: calc(var(--peek, 2) * 8px);
+  cursor: pointer;
+}
+.stack-item {
+  position: relative;
+  border-radius: var(--stack-r, var(--r-lg));
+  transform-origin: 0 0;
+  min-width: 0;
+}
+.stack-item[data-depth="0"] {
+  z-index: 3;
+}
+.stack-item:is([data-depth="1"], [data-depth="2"]) {
+  position: absolute;
+  inset: 0 0 calc(var(--peek, 2) * 8px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.stack-item[data-depth="1"] {
+  z-index: 2;
+  transform: translate(2.5%, calc(5% + 8px)) scale(0.95);
+}
+.stack-item[data-depth="2"] {
+  z-index: 1;
+  transform: translate(5%, calc(10% + 16px)) scale(0.9);
+}
+.stack-item[data-depth="3"] {
+  display: none;
+}
+.stack-item:is([data-depth="1"], [data-depth="2"])::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+}
+.stack-item[data-depth="2"]::after {
+  background: color-mix(in srgb, var(--bg-elevated) 92%, var(--label));
+}
+.stack-item[data-depth="1"]::after {
+  background: color-mix(in srgb, var(--bg-elevated) 96%, var(--label));
+}
+@media (forced-colors: active) {
+  .stack-item:is([data-depth="1"], [data-depth="2"])::after {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+}
+
+.hover-tip {
+  position: fixed;
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 5px 10px;
+  border-radius: var(--r-xs);
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--label);
+  background: var(--glass-solid);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--separator),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.92;
+  transition:
+    opacity 0.12s ease,
+    scale 0.2s var(--spring);
+}
+.hover-tip[data-side="below"] {
+  transform-origin: top center;
+}
+.hover-tip[data-side="above"] {
+  transform-origin: bottom center;
+}
+.hover-tip[data-on="1"] {
+  opacity: 1;
+  scale: 1;
+}
+.hover-tip kbd,
+.sc-keys kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--r-2xs);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--label-2);
+  background: var(--fill-3);
+  box-shadow: inset 0 -1px 0 var(--separator);
+}
+.sc-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+.sc-keys kbd {
+  min-width: 26px;
+  padding: 3px 8px;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hover-tip {
+    transition: none;
+  }
+}
+:root[data-motion="reduce"] .hover-tip {
+  transition: none;
+}
+
+.alert-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: max(var(--safe-t), 16px) 16px max(var(--safe-b), 16px);
+}
+.alert-root .scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: fade-in 0.2s ease-out backwards;
+}
+.alert {
+  position: relative;
+  width: min(100%, 290px);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.22);
+  text-align: center;
+  animation: alert-in 0.34s var(--spring-bouncy, ease-out) backwards;
+}
+.alert-text h2 {
+  margin: 0;
+  line-height: 22px;
+  color: var(--label);
+  text-wrap: balance;
+}
+.alert-actions {
+  display: grid;
+  border-top: 0.5px solid var(--separator);
+}
+.alert-actions.pair {
+  grid-template-columns: 1fr 1fr;
+}
+.alert-actions button {
+  min-height: 46px;
+  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--accent);
+  transition: background-color 0.2s ease;
+}
+.alert-actions button + button {
+  border-top: 0.5px solid var(--separator);
+}
+.alert-actions.pair button + button {
+  border-top: 0;
+  border-left: 0.5px solid var(--separator);
+}
+.alert-actions button[data-tone="cancel"] {
+  font-weight: 400;
+}
+.alert-actions button[data-tone="destructive"] {
+  color: var(--red-text);
+}
+.alert-actions button:active {
+  background: var(--fill-3);
+  transition-duration: 0s;
+}
+.alert-actions button:disabled {
+  opacity: 0.5;
+}
+.alert-root.closing .scrim {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.alert-root.closing .alert {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alert,
+  .alert-root .scrim {
+    animation: none;
+  }
+}
+:root[data-motion="reduce"] :is(.alert, .alert-root .scrim) {
+  animation: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .alert {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .alert {
+    border: 1px solid CanvasText;
+  }
+}

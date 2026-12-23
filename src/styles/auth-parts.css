@@ -1,0 +1,79 @@
+@layer components {
+  .field-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 4px 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--label-2);
+  }
+  .field-note.is-error {
+    color: var(--red-text);
+    font-weight: 520;
+  }
+  .field-note.is-met {
+    color: var(--green-text);
+  }
+  .field-note svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .pw-toggle {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .form-error .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .form-error-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .form-error-action svg {
+    width: 16px;
+    height: 16px;
+  }
+  .form-error-action:disabled {
+    opacity: 0.6;
+  }
+  .email-sent-title {
+    margin: 0 0 6px;
+    outline: none;
+  }
+  .email-sent .t-sub,
+  .new-link .t-sub {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+  }
+  .email-sent .t-foot,
+  .new-link .t-foot {
+    margin: 0;
+  }
+  .auth-link {
+    display: block;
+    margin: 6px auto 0;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .form-error-action,
+  .auth-link,
+  .pw-toggle {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

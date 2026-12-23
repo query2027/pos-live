@@ -1,0 +1,89 @@
+:root .icon-sq.is-clay {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.icon-sq.is-clay::after {
+  display: none;
+}
+.icon-sq.is-clay > img {
+  display: block;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  max-width: none;
+  margin: -3px;
+  object-fit: contain;
+}
+.icon-sq.is-clay.is-muted > img {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+
+:root .tile .icon-sq.is-clay {
+  width: 42px;
+  height: 42px;
+}
+.tile {
+  box-shadow: var(--card-shadow);
+}
+:root .round-cta .icon-sq.is-clay {
+  width: 42px;
+  height: 42px;
+}
+:root .round-done .icon-sq.is-clay {
+  width: 60px;
+  height: 60px;
+}
+:root .icon-sq.is-clay.receipt-hero-ic {
+  width: 68px;
+  height: 68px;
+}
+:root .follow-kind .icon-sq.is-clay {
+  width: 34px;
+  height: 34px;
+}
+:root .icon-sq.is-clay.is-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fill-3);
+  box-shadow: var(--clay-well);
+}
+.icon-sq.is-clay.is-disc > img {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+:root body .quick .q-ic.is-clay {
+  overflow: visible;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 7%, var(--bg-elevated));
+  box-shadow: var(--card-shadow);
+}
+:root .quick .q-ic.is-clay::before {
+  display: none;
+}
+.quick .q-ic.is-clay > img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .quick .q-ic.is-clay > img {
+    transition: transform 0.4s var(--spring-bouncy);
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .quick button:hover .q-ic.is-clay > img {
+    transform: translateY(-2px) scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .quick button:hover .q-ic.is-clay > img {
+    transition: none !important;
+    transform: none !important;
+  }
+}

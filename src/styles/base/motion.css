@@ -1,0 +1,583 @@
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.list .row:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html,
+  .sheet-body,
+  .tabbar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--label) 22%, transparent) transparent;
+  }
+
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 10px;
+  }
+  .chip:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg-elevated));
+  }
+
+  .row.tap {
+    cursor: pointer;
+  }
+  .row.tap:hover {
+    background-color: var(--fill-3);
+  }
+
+  .choice:hover:not([aria-pressed="true"]) {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent),
+      var(--card-shadow);
+  }
+
+  .section-head a:hover,
+  .section-head button:hover {
+    background: var(--accent-tint);
+  }
+  .legal-inline a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (max-width: 360px) {
+  .large-title .t-large {
+    font-size: 30px;
+    line-height: 36px;
+  }
+}
+
+@media (max-height: 499px) {
+  .page:not(.welcome):not(.hide-large) {
+    padding-top: max(calc(var(--safe-t) + 50px), 56px);
+  }
+  .large-title {
+    padding-bottom: 6px;
+  }
+  .large-title .t-large {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .sheet {
+    max-height: calc(100dvh - var(--safe-t) - 8px);
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  .large-title {
+    padding-top: 8px;
+    padding-bottom: 14px;
+  }
+  .large-title .t-large {
+    font-size: 38px;
+    line-height: 44px;
+    letter-spacing: -0.005em;
+  }
+
+  body:has(.tabbar) .toast-wrap {
+    left: var(--side-w);
+  }
+  body:has(.tabbar) .fresh-notice {
+    left: calc(var(--side-w) + (100% - var(--side-w)) / 2);
+    max-width: calc(100vw - var(--side-w) - 24px);
+  }
+
+  .sheet-body {
+    padding-bottom: 24px;
+  }
+  .sheet .circle-btn.plain:hover {
+    background: var(--fill);
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) and (max-height: 700px) and (max-width: 1279px) {
+  :root {
+    --rail-row: 56px;
+  }
+  .tabbar {
+    gap: 8px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) and (min-height: 600px) {
+  body:has(.welcome) .welcome {
+    max-width: 540px;
+    justify-content: center;
+  }
+  body:has(.welcome) .welcome-intro {
+    padding: 28px 32px 8px;
+    margin-bottom: 22px;
+    border-radius: var(--r-2xl);
+    background:
+      radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, var(--purple) 11%, transparent), transparent 60%),
+      radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%), var(--bg-elevated);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) and (min-height: 600px) {
+  body:has(.welcome) .welcome:not(:has(> .welcome-intro)) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 480px;
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 500px) {
+  .large-title .t-large {
+    font-size: 40px;
+    line-height: 46px;
+  }
+}
+
+@media (min-width: 1680px) and (min-height: 500px) {
+  :root {
+    --col: min(1360px, calc(100vw - var(--side-w) - 56px));
+    --dock-w: 460px;
+  }
+}
+
+button,
+a,
+.row,
+.tab,
+.chip {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.btn,
+.circle-btn,
+.pill-btn,
+.chip,
+.action,
+.quick button,
+.mini-btn,
+.proof-chip,
+.ai-scan-card,
+.tab {
+  transition-timing-function: var(--spring-bouncy);
+}
+:is(.btn, .circle-btn, .pill-btn, .chip, .action, .quick button, .mini-btn, .proof-chip, .ai-scan-card, .tab):active {
+  transition-duration: 80ms;
+  transition-timing-function: var(--press-in);
+}
+.mini-btn:active {
+  transform: scale(0.92);
+}
+button.row,
+a.row,
+.row.tap {
+  transition-duration: 0.4s;
+  transition-timing-function: ease-out;
+}
+button.row:active,
+a.row:active,
+.row.tap:active {
+  transition-duration: 0s;
+}
+
+:root[data-edge] .page {
+  translate: none;
+  box-shadow: none;
+}
+:root[data-edge] .page > * {
+  translate: var(--edge, 0px) 0;
+}
+:root[data-edge="settling"] .page > * {
+  transition: translate var(--edge-settle, 0.34s var(--spring-snappy));
+}
+:root[data-edge] .page::before {
+  content: "";
+  position: fixed;
+  z-index: 29;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  translate: var(--edge, 0px) 0;
+  box-shadow: -14px 0 36px rgba(0, 0, 0, calc(0.2 - var(--edge-p, 0) * 0.08));
+}
+:root[data-edge="settling"] .page::before {
+  transition: translate var(--edge-settle, 0.34s var(--spring-snappy));
+}
+:root[data-perf="lite"][data-edge] .page::before {
+  box-shadow: none;
+}
+
+.sheet-root[data-drag] .scrim {
+  animation: none;
+  opacity: calc(1 - var(--sheet-p, 0));
+}
+.sheet-root[data-drag="release"] .scrim {
+  transition: opacity var(--release-ms, 0.3s) var(--ease-out-quick);
+}
+:root:not([data-perf="lite"]) .sheet-root:not(.docked) > .sheet:not(.closing) .sheet-body > :nth-child(-n + 6) {
+  animation: sheet-content-in 0.5s var(--spring-snappy) backwards;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(1) {
+  animation-delay: 60ms;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(2) {
+  animation-delay: 90ms;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(3) {
+  animation-delay: 120ms;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(4) {
+  animation-delay: 150ms;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(5) {
+  animation-delay: 170ms;
+}
+:root:not([data-perf="lite"]) .sheet-body > :nth-child(6) {
+  animation-delay: 190ms;
+}
+@keyframes sheet-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+}
+.sheet-head::before {
+  transition:
+    width 0.3s var(--spring-bouncy),
+    margin 0.3s var(--spring-bouncy),
+    opacity 0.2s;
+}
+.sheet-root[data-drag=""] .sheet-head::before {
+  width: 44px;
+  margin-left: -22px;
+  opacity: 0.9;
+}
+
+.toast {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  animation-timing-function: var(--spring-bouncy);
+}
+.toast.out {
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+.toast-pop {
+  animation-timing-function: var(--spring-bouncy);
+}
+
+.tab .badge {
+  animation-timing-function: var(--spring-bouncy);
+}
+
+.tab-lens {
+  transform-origin: calc(50% - var(--dir, 1) * 50%) 50%;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .tab-lens {
+    transform-origin: 50% calc(50% - var(--dir, 1) * 50%);
+  }
+}
+.switch input:active:not(:disabled) + span::after {
+  width: 33px;
+  transition-duration: 0.4s, 0.15s;
+}
+.switch input:checked:active:not(:disabled) + span::after {
+  transform: translateX(14px);
+}
+.seg:active::before {
+  scale: 0.96;
+}
+
+.large-title h1 {
+  transform-origin: 0 50%;
+  scale: calc(1 + var(--pull-p, 0) * 0.06);
+}
+:root[data-pull="settling"] .large-title h1,
+:root[data-pull="refreshing"] .large-title h1 {
+  transition: scale 0.48s var(--spring-snappy);
+}
+
+.nav-title {
+  position: absolute;
+  left: 50%;
+  top: max(calc(var(--safe-t) + 6px), 12px);
+  height: 44px;
+  line-height: 44px;
+  max-width: calc(100% - 232px);
+  translate: -50% 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--label);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.navbar:has(.nav-left > :nth-child(3), .nav-right > :nth-child(3)) .nav-title {
+  display: none;
+}
+@media (max-width: 380px) {
+  .nav-title {
+    max-width: calc(100% - 208px);
+  }
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .nav-title {
+    max-width: calc(100% - 320px);
+  }
+}
+
+:root[data-pull="settling"] .ptr,
+:root[data-pull="refreshing"] .ptr {
+  transition:
+    transform 0.5s var(--spring-bouncy),
+    opacity 0.3s ease;
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  .sheet:not(.closing) {
+    animation-name: dialog-in-wide;
+    animation-duration: 0.46s;
+    animation-timing-function: var(--spring-bouncy);
+  }
+  .sheet-root.docked .sheet:not(.closing) {
+    animation: dock-in-wide 0.5s var(--spring-snappy) both;
+  }
+  .sheet-root .scrim {
+    transition: opacity 0.3s ease;
+  }
+}
+@keyframes dialog-in-wide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.95);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes dock-in-wide {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.98);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference) {
+    :root:not([data-perf="lite"]):not([data-motion="reduce"]) .page .section > :is(.card, .list) {
+      animation: scroll-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 160px;
+    }
+  }
+}
+@keyframes scroll-rise {
+  from {
+    opacity: 0.35;
+    translate: 0 28px;
+    scale: 0.985;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  :is(a.card, button.card, .choice, .action, .quick button, .hub-tile, .stat.tap, .ai-scan-card) {
+    transition:
+      transform 0.42s var(--spring-bouncy),
+      box-shadow 0.3s ease,
+      background-color 0.15s ease;
+  }
+  :is(a.card, button.card, .choice, .action, .quick button, .hub-tile, .stat.tap, .ai-scan-card):hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow:
+      var(--card-shadow),
+      0 10px 28px rgba(20, 16, 40, 0.1);
+  }
+  :is(a.card, button.card, .choice, .action, .quick button, .hub-tile, .stat.tap, .ai-scan-card):active {
+    transform: translate3d(0, 0, 0) scale(0.98);
+    transition-duration: 80ms;
+    transition-timing-function: var(--press-in);
+  }
+  .list > :is(a.row, button.row):hover {
+    background-color: var(--fill-3);
+  }
+  .tab:not([aria-current="page"]) svg {
+    transition: transform 0.4s var(--spring-bouncy);
+  }
+  .tab:hover:not([aria-current="page"]) svg {
+    transform: translate3d(2px, 0, 0);
+  }
+  .circle-btn:hover {
+    transform: scale(1.06);
+  }
+}
+
+:root:not([data-perf="lite"]):not([data-motion="reduce"])
+  :is(a.card, button.card, .tile, .action, .quick button, .hub-tile, .stat.tap, .insight-card, .choice, .ai-scan-card, .info-card.tap)[data-press] {
+  transform: perspective(900px) rotateX(calc((0.5 - var(--py, 0.5)) * 2 * var(--tilt, 0deg))) rotateY(calc((var(--px, 0.5) - 0.5) * 2 * var(--tilt, 0deg)))
+    scale(0.975);
+  transition-property: transform, box-shadow, background-color;
+  transition-duration: 0.14s;
+  transition-timing-function: var(--press-in);
+}
+:root:not([data-perf="lite"]):not([data-motion="reduce"])
+  :is(a.card, button.card, .tile, .action, .quick button, .hub-tile, .stat.tap, .insight-card, .choice, .ai-scan-card, .info-card.tap)[data-release] {
+  transition-property: transform, box-shadow, background-color;
+  transition-duration: 0.6s, 0.3s, 0.2s;
+  transition-timing-function: var(--spring-bouncy), ease, ease;
+}
+
+.touch-light-host {
+  position: relative;
+}
+.touch-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.45s ease-out;
+}
+.touch-light > i {
+  position: absolute;
+  left: var(--lx, 50%);
+  top: var(--ly, 50%);
+  width: var(--ls, 60px);
+  height: var(--ls, 60px);
+  margin: calc(var(--ls, 60px) / -2) 0 0 calc(var(--ls, 60px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentColor 24%, transparent),
+    color-mix(in srgb, currentColor 9%, transparent) 62%,
+    transparent
+  );
+  animation: touch-light-in 0.42s var(--ease-out-quick) both;
+}
+.touch-light.off {
+  opacity: 0;
+}
+@keyframes touch-light-in {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+}
+:root[data-perf="lite"] .touch-light,
+:root[data-motion="reduce"] .touch-light {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-light {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .hero {
+    transition: transform 0.8s var(--spring-smooth);
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .hero[data-lean] {
+    transform: perspective(1200px) rotateX(calc(var(--ny, 0) * -3.2deg)) rotateY(calc(var(--nx, 0) * 3.6deg));
+  }
+}
+
+.swipe-content {
+  transition: transform 0.42s var(--spring-bouncy, var(--spring));
+}
+.swipe-row[data-holding] .swipe-tray {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .swipe-row[data-holding] .swipe-content {
+    transform: scale(0.975);
+    transition: transform 0.46s cubic-bezier(0.3, 0, 0.5, 1) !important;
+  }
+}
+
+[data-swipe-dismiss] {
+  touch-action: pan-y;
+}
+.info-card[data-swiping] {
+  box-shadow:
+    var(--card-shadow),
+    0 14px 34px rgba(0, 0, 0, 0.16);
+  cursor: grabbing;
+}
+.info-card[data-swiping] .ic-hit {
+  background: none;
+}
+:root[data-perf="lite"] .info-card[data-swiping] {
+  box-shadow: var(--card-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-hero .app-icon {
+    animation: icon-pop 0.7s var(--spring-bouncy) 0.18s backwards;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-hero :is(.wordmark, .wordmark ~ p) {
+    animation: rise-in 0.6s var(--spring-snappy) 0.26s backwards;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-hero .wordmark ~ p {
+    animation-delay: 0.32s;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-home .perk {
+    animation: rise-in 0.6s var(--spring-snappy) backwards;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-home .perk:nth-child(1) {
+    animation-delay: 0.38s;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-home .perk:nth-child(2) {
+    animation-delay: 0.44s;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .welcome-home .perk:nth-child(n + 3) {
+    animation-delay: 0.5s;
+  }
+
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .empty .em-ic {
+    animation: icon-pop 0.62s var(--spring-bouncy) 0.06s backwards;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .empty > :not(.em-ic) {
+    animation: rise-in 0.5s var(--spring-snappy) 0.14s backwards;
+  }
+
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .hero .amount {
+    animation: amount-in 0.56s var(--spring-snappy) 0.05s backwards;
+  }
+  :root:not([data-perf="lite"]):not([data-motion="reduce"]) .hero span.amount {
+    display: inline-block;
+  }
+}
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+@keyframes amount-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+    filter: blur(3px);
+  }
+}

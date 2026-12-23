@@ -1,0 +1,344 @@
+.info-card {
+  --tone: var(--tone-blue);
+  --tone-deep: var(--tone-blue-deep);
+  --tone-text: var(--tone-deep);
+  position: relative;
+  background: var(--bg-elevated);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+  contain: layout paint;
+  isolation: isolate;
+}
+.tone-blue {
+  --tone: var(--tone-blue);
+  --tone-deep: var(--tone-blue-deep);
+}
+.tone-indigo {
+  --tone: var(--tone-indigo);
+  --tone-deep: var(--tone-indigo-deep);
+}
+.tone-purple {
+  --tone: var(--tone-purple);
+  --tone-deep: var(--tone-purple-deep);
+}
+.tone-green {
+  --tone: var(--tone-green);
+  --tone-deep: var(--tone-green-deep);
+}
+.tone-orange {
+  --tone: var(--tone-orange);
+  --tone-deep: var(--tone-orange-deep);
+}
+.tone-red {
+  --tone: var(--tone-red);
+  --tone-deep: var(--tone-red-deep);
+}
+.tone-teal {
+  --tone: var(--tone-teal);
+  --tone-deep: var(--tone-teal-deep);
+}
+.tone-gray {
+  --tone: var(--tone-gray);
+  --tone-deep: var(--tone-gray-deep);
+}
+.tone-pink {
+  --tone: var(--tone-pink);
+  --tone-deep: var(--tone-pink-deep);
+}
+
+.ic-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 115%, color-mix(in srgb, var(--tone) 30%, transparent), transparent 62%),
+    radial-gradient(60% 70% at 12% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tone) 12%, var(--bg-elevated)), color-mix(in srgb, var(--tone) 5%, var(--bg-elevated)));
+}
+.ic-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--tone) 38%, transparent) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+  mask-image: radial-gradient(70% 80% at 50% 50%, #000 20%, transparent 80%);
+  opacity: 0.55;
+}
+.ic-art.hero {
+  height: 148px;
+}
+.ic-art.compact {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  flex: none;
+}
+.ic-art.compact::before {
+  background-size: 9px 9px;
+}
+
+.ic-glow {
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 32%, transparent), transparent);
+  filter: blur(6px);
+}
+.ic-art.compact .ic-glow {
+  width: 70px;
+  height: 70px;
+}
+.ic-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  animation: ic-float 6s ease-in-out infinite;
+}
+.ic-img {
+  display: block;
+  width: 168px;
+  height: 126px;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--tone-deep) 22%, transparent));
+}
+.ic-art.compact .ic-stage {
+  animation: none;
+}
+.ic-art.compact .ic-img {
+  width: 60px;
+  height: 45px;
+  filter: none;
+}
+
+@keyframes ic-float {
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+.ic-ring {
+  position: absolute;
+  inset: -9px;
+  width: calc(100% + 18px);
+  height: calc(100% + 18px);
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 4;
+  overflow: visible;
+}
+.ic-ring circle {
+  stroke: color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.ic-ring circle.fg {
+  stroke: var(--tone);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.6s var(--ease);
+}
+.art-downloading .ic-stage {
+  animation-duration: 2.4s;
+}
+
+.ic-body {
+  padding: 16px 18px 18px;
+  min-width: 0;
+}
+.ic-eyebrow {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone-text);
+  margin-bottom: 4px;
+}
+.ic-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.ic-text {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 21px;
+  letter-spacing: -0.012em;
+  color: var(--label-2);
+  text-wrap: pretty;
+}
+.ic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.info-card.hero .ic-actions .btn {
+  flex: 1 1 0;
+  min-width: max-content;
+  width: auto;
+}
+.info-card.compact .ic-actions {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.info-card.compact > .ic-hit,
+.info-card.compact:not(:has(> .ic-hit)) {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.info-card.compact:not(:has(> .ic-hit)),
+.info-card.compact > .ic-hit {
+  padding: 14px 16px;
+}
+.info-card.compact .ic-body {
+  padding: 1px 0 0;
+  flex: 1;
+}
+.info-card.compact .ic-title {
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.info-card.compact .ic-eyebrow {
+  margin-bottom: 2px;
+}
+.info-card.hero:has(.ic-close) .ic-eyebrow,
+.info-card.hero:has(.ic-close) .ic-title {
+  padding-right: 4px;
+}
+
+.ic-hit {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  transition: background-color 0.15s;
+}
+.info-card.tap:active .ic-hit {
+  background: var(--fill-3);
+}
+.info-card.tap {
+  transition: transform 0.35s var(--spring);
+}
+.info-card.tap:active {
+  transform: scale(0.985);
+}
+
+.ic-close {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--label-2);
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 0.5px var(--separator);
+  transition: transform 0.3s var(--spring);
+}
+.ic-close:active {
+  transform: scale(0.88);
+}
+.ic-close svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.ic-points {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.ic-points li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ic-points .pt-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-xs);
+  color: var(--on-tint);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+.ic-points .pt-ic svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.ic-points b {
+  display: block;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.ic-points span.pt-text {
+  display: block;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--label-2);
+  margin-top: 1px;
+  text-wrap: pretty;
+}
+
+.ic-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.info-card {
+  animation: ic-in 0.5s var(--spring) both;
+}
+@keyframes ic-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+:root[data-contrast="more"] .info-card {
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+:root[data-contrast="more"] .ic-text,
+:root[data-contrast="more"] .ic-points span.pt-text {
+  color: var(--label);
+}
+:root[data-perf="lite"] .ic-close {
+  backdrop-filter: none;
+  background: var(--bg-elevated);
+}
+:root[data-perf="lite"] .ic-stage,
+:root[data-perf="lite"] .info-card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ic-stage,
+  .info-card {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .info-card {
+    border: 1px solid CanvasText;
+  }
+}

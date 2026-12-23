@@ -1,0 +1,573 @@
+.glass,
+.circle-btn.glass {
+  background: var(--lg-sheen), var(--lg-fill);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-rim-top),
+    inset 0 -0.5px 0.5px var(--lg-rim-bottom),
+    inset 0 0 0 0.5px var(--lg-rim),
+    var(--lg-shadow);
+}
+:root[data-perf="lite"] .glass,
+:root[data-perf="lite"] .circle-btn.glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--lg-fill-strong);
+}
+
+.circle-btn {
+  transition:
+    transform 0.32s var(--spring-snappy),
+    filter 0.2s ease,
+    background-color 0.2s;
+}
+.circle-btn:active {
+  transform: scale(0.88);
+  filter: brightness(1.08);
+}
+.circle-btn.accent {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 8px 22px color-mix(in srgb, var(--ios-blue) 34%, transparent);
+}
+.nav-account .avatar {
+  box-shadow:
+    0 0 0 2px var(--lg-fill-strong),
+    0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.tabbar {
+  --tb-pad: 4px;
+}
+
+@media (max-width: 767px), (max-height: 499px) {
+  :root {
+    --orb: var(--tabbar-h);
+    --tb-w: min(calc(100vw - 38px - var(--orb) - var(--safe-l) - var(--safe-r)), 410px);
+    --tb-mini: var(--tabbar-h);
+    --tb-left: calc(50% - var(--tb-w) / 2 - (var(--orb) + 10px) / 2);
+  }
+  :root[data-kb="open"] .tabbar:has(+ .tab-orb) {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root .tab-orb {
+    left: auto;
+    right: calc(var(--tb-left) - 0px);
+    margin-left: 0;
+  }
+
+  :root .tabbar:has(+ .tab-orb) {
+    left: var(--tb-left);
+    margin-left: 0;
+    transform: none;
+    transition:
+      left 0.5s var(--spring),
+      width 0.5s var(--spring),
+      translate 0.38s var(--spring),
+      opacity 0.2s ease;
+    --tb-col: calc((var(--tb-w) - var(--tb-pad) * 2) / var(--n, 5));
+    --tb-lift: 7.8px;
+    overflow: clip;
+  }
+  :root .tabbar:has(+ .tab-orb) .tab-list {
+    position: absolute;
+    top: var(--tb-pad);
+    bottom: var(--tb-pad);
+    left: var(--tb-pad);
+    width: calc(var(--tb-w) - var(--tb-pad) * 2);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    translate: 0 0;
+    transition: translate 0.5s var(--spring);
+  }
+  :root .tabbar:has(+ .tab-orb) .tab-lens {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(100% / var(--n, 5));
+  }
+  :root .tabbar:has(+ .tab-orb) .tab > span:not(.badge):not(.vh) {
+    transition: opacity 0.2s ease;
+  }
+  :root .tabbar:has(+ .tab-orb) .tab svg {
+    transition:
+      transform 0.4s var(--spring-snappy),
+      translate 0.5s var(--spring);
+  }
+  :root .tabbar:has(+ .tab-orb) .tab .badge {
+    transition: opacity 0.2s ease;
+  }
+  @media (max-height: 520px) {
+    :root .tabbar:has(+ .tab-orb) {
+      --tb-lift: 0px;
+    }
+  }
+
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) {
+    translate: none;
+    opacity: 1;
+    pointer-events: auto;
+    left: calc(16px + var(--safe-l));
+    width: var(--tb-mini);
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab-list {
+    translate: calc((var(--tb-mini) - var(--tb-pad) * 2 - var(--tb-col)) / 2 - var(--i, 0) * var(--tb-col)) 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab:not([aria-current]) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      color 0.2s,
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s,
+      transform 0.35s var(--spring);
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab[aria-current] > span:not(.badge):not(.vh) {
+    opacity: 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab[aria-current] svg {
+    translate: 0 var(--tb-lift);
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab-lens {
+    opacity: 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) .tabbar:has(+ .tab-orb):has(.tab[aria-current="page"]) .tab .badge {
+    opacity: 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"]) .tab-orb {
+    translate: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .tab {
+    transition:
+      color 0.2s,
+      opacity 0.2s ease,
+      visibility 0s linear 0s,
+      transform 0.35s var(--spring);
+  }
+
+  :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"])::after {
+    opacity: 0.7;
+  }
+
+  :root body:has(.fab) .fab {
+    right: calc(var(--tb-left) + 2px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduce"]) body:has(.tab-orb) .fab {
+      transition:
+        opacity 0.2s ease,
+        scale 0.38s var(--spring),
+        transform 0.3s var(--spring),
+        translate 0.38s var(--spring),
+        right 0.5s var(--spring),
+        bottom 0.5s var(--spring),
+        padding 0.3s var(--spring),
+        gap 0.3s var(--spring),
+        filter 0.15s ease,
+        box-shadow 0.2s ease,
+        visibility 0s linear 0s;
+    }
+    :root:not([data-motion="reduce"]) body:has(.tab-orb):has(.nav-collect) .fab:not(.shown) {
+      transition:
+        opacity 0.15s ease,
+        scale 0.25s ease,
+        right 0.5s var(--spring),
+        bottom 0.5s var(--spring),
+        padding 0.3s var(--spring),
+        gap 0.3s var(--spring),
+        visibility 0s linear 0.25s;
+    }
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"]) .fab {
+    translate: none;
+    bottom: calc(max(calc(var(--safe-b) + 10px), 12px) + (var(--tabbar-h) - 52px) / 2);
+    right: calc(var(--tb-left) + var(--orb) + 12px);
+    padding: 0 15px;
+    gap: 0;
+  }
+  :root[data-chrome="hidden"]:not([data-kb="open"]) body:has(.tab[aria-current="page"]) .fab .fab-label {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+.btn.green:not(:disabled) {
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.4);
+}
+.btn {
+  transition:
+    transform 0.32s var(--spring-snappy),
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.chip {
+  box-shadow: inset 0 0 0 0.5px var(--separator);
+  transition:
+    transform 0.3s var(--spring-snappy),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.chip:active {
+  transform: scale(0.95);
+}
+
+.seg {
+  background: var(--fill-3);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--label) 4%, transparent);
+}
+.seg::before {
+  transition:
+    transform 0.42s var(--spring-bouncy),
+    scale 0.2s var(--spring-snappy);
+  border-radius: var(--r-pill);
+  background: var(--lg-sheen), var(--bg-elevated);
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-rim-top),
+    0 3px 10px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.search {
+  transition: box-shadow 0.2s ease;
+}
+.search:focus-within {
+  box-shadow:
+    inset 0 0 0 0.5px color-mix(in srgb, var(--label) 5%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ios-blue) 18%, transparent);
+}
+
+.switch {
+  width: 63px;
+  height: 28px;
+}
+.switch input:active + span::after {
+  width: 42px;
+}
+.switch input:checked + span::after {
+  transform: translateX(22px);
+}
+.switch input:checked:active + span::after {
+  transform: translateX(17px);
+}
+.row.tap {
+  transition: background-color 0.18s ease;
+}
+.tile {
+  border-radius: var(--r-xl);
+  transition: transform 0.32s var(--spring-snappy);
+}
+.tile:active {
+  transform: scale(0.97);
+}
+.icon-sq {
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.3);
+}
+
+.sheet {
+  border-radius: var(--r-sheet);
+  background: color-mix(in srgb, var(--bg-sheet) 86%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-rim-top),
+    inset 0 0 0 0.5px var(--lg-rim),
+    0 -6px 44px rgba(0, 0, 0, 0.18);
+}
+:root[data-perf="lite"] .sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--bg-sheet);
+}
+
+.toast {
+  background: rgba(20, 20, 24, 0.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+body:has(.fab) .fab {
+  transition:
+    transform 0.3s var(--spring),
+    translate 0.38s var(--spring),
+    right 0.5s var(--spring),
+    bottom 0.5s var(--spring),
+    padding 0.3s var(--spring),
+    gap 0.3s var(--spring),
+    filter 0.15s ease;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .circle-btn.glass,
+  .sheet,
+  .toast {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass,
+  .circle-btn.glass {
+    background: var(--glass-solid);
+  }
+  .sheet {
+    background: var(--bg-sheet);
+  }
+  .toast {
+    background: rgb(20, 20, 24);
+  }
+}
+@media (prefers-contrast: more) {
+  .glass,
+  .circle-btn.glass {
+    background: var(--glass-solid);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--label) 30%, transparent),
+      var(--lg-shadow);
+  }
+  .chip,
+  .search,
+  .seg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label) 28%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .tabbar:has(+ .tab-orb),
+  body:has(.fab) .fab,
+  .switch span::after {
+    transition: opacity 0.15s ease;
+  }
+  :root .tabbar:has(+ .tab-orb) :is(.tab-list, .tab svg) {
+    transition: none;
+  }
+}
+:root[data-motion="reduce"] .tabbar:has(+ .tab-orb),
+:root[data-motion="reduce"] body:has(.fab) .fab {
+  transition: opacity 0.15s ease;
+}
+:root[data-motion="reduce"] .tabbar:has(+ .tab-orb) :is(.tab-list, .tab svg) {
+  transition: none;
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  :root {
+    --side-inset: 10px;
+    --side-w: calc(96px + var(--safe-l));
+    --side-r: 28px;
+  }
+  :root .tabbar {
+    top: var(--side-inset);
+    bottom: var(--side-inset);
+    left: calc(var(--safe-l) + var(--side-inset));
+    width: calc(var(--side-w) - var(--safe-l) - var(--side-inset) * 2);
+    padding: 12px 8px;
+    border-radius: var(--side-r);
+  }
+  :root .tab {
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 500px) {
+  :root {
+    --side-w: calc(268px + var(--safe-l));
+    --side-r: 26px;
+  }
+  :root .tabbar {
+    padding: 16px 12px 12px;
+  }
+  :root .tab {
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: var(--r-sm);
+  }
+  :root .tab[aria-current="page"] {
+    font-weight: 600;
+  }
+  :root .tab-lens {
+    border-radius: var(--r-sm);
+  }
+  :root .tab-me {
+    border-radius: var(--r-md);
+  }
+  :root .tab-util {
+    border-radius: var(--r-sm);
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  body:has(.welcome-home) .welcome .perks {
+    background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--separator);
+  }
+}
+
+:root .welcome-hero .app-icon {
+  margin-top: -14px;
+}
+body:has(.welcome-home) .welcome-hero .app-icon {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--ios-blue) 9%, transparent),
+    0 12px 28px color-mix(in srgb, var(--ios-blue) 26%, transparent);
+}
+
+.avatar[data-initials]::before {
+  content: attr(data-initials);
+}
+
+.text-btn {
+  position: relative;
+  min-height: 32px;
+  padding: 6px 4px;
+  margin: -6px -4px;
+}
+.text-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+
+:root .week-day.today .wd,
+:root .week-day.today .amt {
+  opacity: 1;
+}
+
+:root .circle-btn:focus-visible,
+:root .tab-orb:focus-visible,
+:root .nav-account:focus-visible,
+:root .fab:focus-visible,
+:root .chip:focus-visible,
+:root .text-btn:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .glass,
+  .circle-btn,
+  .tabbar,
+  .tab-orb,
+  .sheet,
+  .chip,
+  .seg::before {
+    border: 1px solid CanvasText;
+  }
+  .tab[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+:root .follow-badge {
+  flex-wrap: wrap;
+  column-gap: 4px;
+  row-gap: 0;
+  white-space: normal;
+  overflow: visible;
+}
+:root .follow-badge .fb-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+:root .follow-badge .fb-date {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+:root .row.toggle-row .switch-state {
+  display: none;
+}
+:root[data-contrast="more"] .row.toggle-row .switch-state {
+  display: inline;
+}
+@media (prefers-contrast: more) {
+  :root .row.toggle-row .switch-state {
+    display: inline;
+  }
+}
+:root .row.toggle-row .title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: pretty;
+}
+:root .row.invite-row .sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: pretty;
+}
+:root .row.toggle-row {
+  gap: 12px;
+}
+
+:root .row.toggle-row.is-disabled .switch span {
+  opacity: 0.5;
+  background: var(--fill);
+}
+:root .row.toggle-row.is-disabled.is-on .switch span {
+  background: var(--green);
+}
+:root .row.toggle-row.is-disabled .switch span::after {
+  outline: none;
+  background: var(--knob);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+:root .sub-head,
+:root .req-updates > .section-head h2 {
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--label-2);
+}
+html:lang(hi) .sub-head,
+html:lang(hi) .req-updates > .section-head h2 {
+  text-transform: none;
+  font-size: 14px;
+}
+
+:root .page.ios-grouped .section-head {
+  align-items: flex-end;
+}
+:root .page.ios-grouped .section-head a,
+:root .page.ios-grouped .section-head button {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+@media (max-width: 767px) {
+  :root .wallet-facts > :last-child:nth-child(odd):not(:first-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+:root .btn-row > .btn:not(.sm):not(.md) {
+  font-size: clamp(15px, 4.1vw, 17px);
+  gap: 6px;
+}
+
+:root .display-label {
+  font-weight: 400;
+  line-height: 18px;
+  margin: 0 16px 7px;
+}
