@@ -503,6 +503,26 @@ export const photoData = pgTable("photo_data", {
   createdAt: createdAt(),
 });
 
+export const peoplePhotos = pgTable(
+  "people_photos",
+  {
+    id: text().primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    profileId: text("profile_id").references(() => profiles.id, { onDelete: "cascade" }),
+    tenantId: integer("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    photoKey: text("photo_key").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().$defaultFn(now),
+  },
+  (t) => [
+    index("people_photos_owner_idx").on(t.ownerId),
+    index("people_photos_profile_idx").on(t.profileId),
+    index("people_photos_tenant_idx").on(t.tenantId),
+    check("people_photos_one_person_check", sql`num_nonnulls(${t.profileId}, ${t.tenantId}) = 1`),
+  ],
+);
+
 export const rateLimits = pgTable(
   "rate_limits",
   {
@@ -695,6 +715,27 @@ export const paymentProofs = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("payment_proofs_payment_uq").on(t.paymentId), index("payment_proofs_owner_idx").on(t.ownerId)],
+);
+
+export type RestorePhotoKind = "request" | "comment" | "meter" | "proof" | "tenant" | "owner";
+
+export const restorePhotos = pgTable(
+  "restore_photos",
+  {
+    id: integer().primaryKey().generatedByDefaultAsIdentity(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    oldKey: text("old_key").notNull(),
+    kind: text().$type<RestorePhotoKind>().notNull(),
+    targetId: integer("target_id"),
+    details: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    addedAt: timestamp("added_at", { withTimezone: true, mode: "date" }).notNull().$defaultFn(now),
+  },
+  (t) => [
+    index("restore_photos_owner_key_idx").on(t.ownerId, t.oldKey),
+    check("restore_photos_kind_check", sql`${t.kind} in ('request', 'comment', 'meter', 'proof', 'tenant', 'owner')`),
+  ],
 );
 
 export const syncStamps = pgTable("sync_stamps", {

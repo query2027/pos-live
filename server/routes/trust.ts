@@ -4,6 +4,7 @@ import { actorOf, requireClientHeader, roles, type Env } from "../core/auth.ts";
 import { body, cappedJson, rateIp, rateLimit } from "../core/http.ts";
 import { sha256 } from "../core/util.ts";
 import { CLIENT_ERROR_KINDS, cleanRelease, coarseDevice, scrubPath, scrubText } from "../../shared/scrub.ts";
+import { logError } from "../core/log.ts";
 
 export const CLIENT_ERROR_MAX_BYTES = 8 * 1024;
 export const CLIENT_ERRORS_PER_IP_HOUR = 30;
@@ -43,7 +44,7 @@ export function registerPublicTrustRoutes(api: Hono<Env>) {
         userAgent: coarseDevice(c.req.header("user-agent")),
       });
     } catch (e) {
-      console.error("client error report not saved", (e as Error)?.name);
+      logError("client error report not saved", e);
     }
     return accepted(c);
   });
@@ -66,11 +67,11 @@ export function registerTrustRoutes(api: Hono<Env>) {
       const fingerprint = (await sha256(`${a.id}|${message.toLowerCase().replace(/\s+/g, " ")}`)).slice(0, 32);
       if (!(await rateLimit(`feedback-dup:${fingerprint}`, 1, DAY))) return c.json({ ok: true });
       if (!(await rateLimit("feedback-all", FEEDBACK_PER_DAY_ALL, DAY))) {
-        console.error("feedback: the daily limit for the whole site was reached");
+        logError("feedback: the daily limit for the whole site was reached");
         return unavailable();
       }
     } catch (e) {
-      console.error("feedback rate limit unavailable", e);
+      logError("feedback rate limit unavailable", e);
       return unavailable();
     }
     await db.insert(feedback).values({

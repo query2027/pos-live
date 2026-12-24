@@ -1,24 +1,30 @@
 import type { Hono } from "hono";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, or } from "drizzle-orm";
 import { db, profiles, properties, units, tenants, tenancies, invites, maintenanceRequests, requestComments, transaction } from "../db/index.ts";
 import { rateLimit, body, savePhoto, secret, readUpload } from "../core/http.ts";
-import { actorOf, roles, type Env } from "../core/auth.ts";
+import { actorOf, passwordNeeded, passwordRecent, roles, type Env } from "../core/auth.ts";
 import { logActivity, ownerProfile } from "../domain/data.ts";
+import { announce } from "../domain/notifications.ts";
 import { seedWorkspace } from "../domain/seed.ts";
 import { normalizePhone, normalizeUpiId } from "../../shared/validate.ts";
-import { cleanStr, signPath, cleanLine } from "../core/util.ts";
+import { cleanStr, signPath, cleanLine, startOfDayIST } from "../core/util.ts";
 import { pinRefusalBody, tryPin } from "./invites.ts";
+import { logError } from "../core/log.ts";
 
 class TenantTaken extends Error {}
 
 async function adoptNamedRequests(userId: string, tenantId: number) {
   const [t] = await db.select({ fullName: tenants.fullName }).from(tenants).where(eq(tenants.id, tenantId));
   if (!t?.fullName) return;
-  const unitIds = (await db.select({ unitId: tenancies.unitId }).from(tenancies).where(eq(tenancies.tenantId, tenantId))).map((r) => r.unitId);
-  if (!unitIds.length) return;
-  const reqIds = (await db.select({ id: maintenanceRequests.id }).from(maintenanceRequests).where(inArray(maintenanceRequests.unitId, unitIds))).map(
-    (r) => r.id,
-  );
+  const homes = await db.select({ unitId: tenancies.unitId, startDate: tenancies.startDate }).from(tenancies).where(eq(tenancies.tenantId, tenantId));
+  if (!homes.length) return;
+  const during = homes.map((h) => and(eq(maintenanceRequests.unitId, h.unitId), gte(maintenanceRequests.createdAt, startOfDayIST(h.startDate))));
+  const reqIds = (
+    await db
+      .select({ id: maintenanceRequests.id })
+      .from(maintenanceRequests)
+      .where(or(...during))
+  ).map((r) => r.id);
   if (!reqIds.length) return;
   await db.batch([
     db
@@ -84,7 +90,7 @@ export function registerSessionRoutes(api: Hono<Env>) {
         await transaction(() => seedWorkspace(user.id, fullName));
         seeded = true;
       } catch (e) {
-        console.error("demo data failed", e);
+        logError("demo data failed", e);
       }
     }
     await logActivity(user.id, "onboard", "profile", user.id);
@@ -134,7 +140,7 @@ export function registerSessionRoutes(api: Hono<Env>) {
       if (!(await rateLimit(`invite-claim:${inv.id}`, 10, 15 * 60_000)))
         return c.json({ error: "Too many attempts. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
     } catch (e) {
-      console.error("invite claim rate limit unavailable", e);
+      logError("invite claim rate limit unavailable", e);
       return c.json({ error: "Joining is temporarily unavailable.", code: "auth_unavailable" }, 503);
     }
     const r = await tryPin(inv, pin);
@@ -182,7 +188,7 @@ export function registerSessionRoutes(api: Hono<Env>) {
       try {
         await adoptNamedRequests(user.id, tenantId);
       } catch (e) {
-        console.error("linking earlier requests to the new tenant account failed", e);
+        logError("linking earlier requests to the new tenant account failed", e);
       }
     }
     await logActivity(user.id, "claim_invite", "invite", inv.id);
@@ -202,10 +208,30 @@ export function registerSessionRoutes(api: Hono<Env>) {
     if (typeof b.upiId === "string" && a.role === "owner") {
       const upiId = normalizeUpiId(b.upiId);
       if (!upiId.ok) return c.json({ error: upiId.error }, 400);
-      patch.upiId = upiId.value;
+      const [now] = await db.select({ upiId: profiles.upiId }).from(profiles).where(eq(profiles.id, a.id));
+      if (upiId.value !== now?.upiId) {
+        if (!(await passwordRecent(c))) return passwordNeeded(c);
+        patch.upiId = upiId.value;
+      }
     }
     if (b.locale === "en" || b.locale === "hi") patch.locale = b.locale;
     if (Object.keys(patch).length) await db.update(profiles).set(patch).where(eq(profiles.id, a.id));
+    if (patch.upiId !== undefined) {
+      await logActivity(a.id, "update", "upi_id");
+      await announce([
+        {
+          ownerId: a.ownerId,
+          recipientId: a.id,
+          kind: "upi_changed",
+          title: patch.upiId ? "Your UPI ID was changed" : "Your UPI ID was removed",
+          body: `${patch.upiId ? `Tenants now pay rent to ${patch.upiId}.` : "Tenants can't pay by UPI in the app until you add one."} If this wasn't you, change your password now.`,
+          url: "/settings",
+          entity: "profile",
+          entityId: a.id,
+          dedupe: `upi_changed:${Date.now()}`,
+        },
+      ]);
+    }
     return c.json({ ok: true });
   });
 

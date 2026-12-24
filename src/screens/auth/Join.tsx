@@ -109,7 +109,11 @@ export default function Join() {
   const formFailure = failure && !pinError ? failure : null;
   const inv = info.data;
   const roleText =
-    inv?.role === "staff" ? "as staff" : inv?.unitLabel ? `for ${inv.unitLabel}${inv.propertyName ? `, ${inv.propertyName}` : ""}` : "as a tenant";
+    inv?.role === "staff"
+      ? t("as staff")
+      : inv?.unitLabel
+        ? t("for {place}", { place: [inv.unitLabel, inv.propertyName].filter(Boolean).join(", ") })
+        : t("as a tenant");
 
   let body;
   if (info.loading) {

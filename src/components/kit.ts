@@ -1,5 +1,6 @@
 export * from "./kit/page";
 export * from "./kit/tabbar";
+export * from "./kit/avatar";
 export * from "./kit/list";
 export * from "./kit/skeleton";
 export * from "./kit/states";

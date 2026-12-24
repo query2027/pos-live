@@ -40,13 +40,17 @@ export async function renderStatement(m: StatementModel): Promise<Uint8Array> {
     w.page.drawText(value, { x: w.m + x, y: w.y - 27, size: 15, font: bold });
   };
   w.ensure(48);
-  const col = w.w / 3;
-  kpi(0, "Rent for the period", inr(m.totalRent));
-  kpi(col, "Paid", inr(m.totalPaid));
-  kpi(col * 2, "Balance due", inr(m.balance));
+  const extras = m.totalCharged !== m.totalRent;
+  const kpis: [string, number][] = [
+    ["Rent for the period", m.totalRent],
+    ...(extras ? [["Total charged", m.totalCharged] as [string, number]] : []),
+    ["Paid", m.totalPaid],
+    ["Balance due", m.balance],
+  ];
+  kpis.forEach(([label, value], i) => kpi((w.w / kpis.length) * i, label, inr(value)));
   w.gap(42);
-  if (m.totalCharged !== m.totalRent)
-    w.para(`Total billed ${inr(m.totalCharged)}, which includes meter bills and late fees on top of the rent. Rent for HRA is ${inr(m.totalRent)}.`, {
+  if (extras)
+    w.para(`Total charged includes meter bills and late fees on top of the rent. Rent for HRA is ${inr(m.totalRent)}.`, {
       size: 8.5,
       color: MUTED,
       after: 6,

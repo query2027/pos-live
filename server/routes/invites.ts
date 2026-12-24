@@ -1,10 +1,11 @@
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import { and, count, eq, gt, inArray, desc, isNull, lt, max, sql } from "drizzle-orm";
 import { db, profiles, properties, units, tenants, tenancies, invites, sessions, users } from "../db/index.ts";
-import { rateLimit, body } from "../core/http.ts";
+import { rateIp, rateLimit, body, secret } from "../core/http.ts";
 import { actorOf, roles, type Env } from "../core/auth.ts";
 import { logActivity, ownerProfile } from "../domain/data.ts";
 import { cleanInt, cleanStr, hashPin, oneOf, randomPin, randomToken, verifyPin, idParam } from "../core/util.ts";
+import { logError } from "../core/log.ts";
 
 export const PIN_LIMIT = 5;
 
@@ -21,7 +22,7 @@ export async function tryPin(inv: typeof invites.$inferSelect, pin: string): Pro
     .where(and(eq(invites.id, inv.id), lt(invites.attempts, PIN_LIMIT)))
     .returning({ attempts: invites.attempts });
   if (!row || row.attempts > PIN_LIMIT) return { ok: false, status: 429, error: LOCKED, code: "pin_locked" };
-  if (await verifyPin(pin, inv.pinHash)) {
+  if (await verifyPin(pin, inv.pinHash, await secret())) {
     await db
       .update(invites)
       .set({ attempts: sql`greatest(0, ${invites.attempts} - 1)` })
@@ -47,8 +48,22 @@ async function invitePlaces(unitIds: (number | null)[]) {
   return out;
 }
 
+const INVITE_LOOKUPS_PER_HOUR = 120;
+
+async function tooManyLookups(c: Context) {
+  try {
+    if (await rateLimit(`invite-ip:${rateIp(c)}`, INVITE_LOOKUPS_PER_HOUR, 60 * 60_000)) return null;
+    return c.json({ error: "Too many tries. Wait a while and try again.", code: "over_request_rate_limit" }, 429);
+  } catch (e) {
+    logError("invite lookup rate limit unavailable", e);
+    return null;
+  }
+}
+
 export function registerPublicInviteRoutes(api: Hono<Env>) {
   api.get("/invites/:token/info", async (c) => {
+    const stop = await tooManyLookups(c);
+    if (stop) return stop;
     const [inv] = await db
       .select()
       .from(invites)
@@ -78,6 +93,8 @@ export function registerPublicInviteRoutes(api: Hono<Env>) {
   });
 
   api.post("/invites/:token/check", async (c) => {
+    const stop = await tooManyLookups(c);
+    if (stop) return stop;
     const b = await body(c);
     const [inv] = await db
       .select()
@@ -91,7 +108,7 @@ export function registerPublicInviteRoutes(api: Hono<Env>) {
       if (!(await rateLimit(`invite-pin:${inv.id}`, 10, 15 * 60_000)))
         return c.json({ error: "Too many PIN attempts. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
     } catch (e) {
-      console.error("invite PIN rate limit unavailable", e);
+      logError("invite PIN rate limit unavailable", e);
       return c.json({ error: "Sign-in checks are temporarily unavailable.", code: "auth_unavailable" }, 503);
     }
     const r = await tryPin(inv, cleanStr(b.pin, 12));
@@ -114,7 +131,7 @@ export function registerInviteRoutes(api: Hono<Env>) {
       })
       .from(profiles)
       .leftJoin(users, eq(users.id, profiles.id))
-      .where(eq(profiles.ownerId, a.ownerId));
+      .where(and(eq(profiles.ownerId, a.ownerId), isNull(profiles.deletedAt)));
     const activity = await db
       .select({
         userId: sessions.userId,
@@ -161,7 +178,7 @@ export function registerInviteRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`invites:${a.ownerId}`, 20, 60 * 60_000))) return c.json({ error: "Too many invites. Try again later." }, 429);
     } catch (e) {
-      console.error("invite creation rate limit unavailable", e);
+      logError("invite creation rate limit unavailable", e);
       return c.json({ error: "Invites are temporarily unavailable." }, 503);
     }
     const b = await body(c);
@@ -198,7 +215,7 @@ export function registerInviteRoutes(api: Hono<Env>) {
         tenantId,
         name,
         token,
-        pinHash: await hashPin(pin),
+        pinHash: await hashPin(pin, await secret()),
         expiresAt: new Date(Date.now() + 7 * 86400000),
       })
       .returning();
@@ -221,7 +238,7 @@ export function registerInviteRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`invites:${a.ownerId}`, 20, 60 * 60_000))) return c.json({ error: "Too many invites. Try again later." }, 429);
     } catch (e) {
-      console.error("invite renewal rate limit unavailable", e);
+      logError("invite renewal rate limit unavailable", e);
       return c.json({ error: "Invites are temporarily unavailable." }, 503);
     }
     const id = idParam(c.req.param("id"));
@@ -240,7 +257,7 @@ export function registerInviteRoutes(api: Hono<Env>) {
     const expiresAt = new Date(Date.now() + 7 * 86400000);
     const updated = await db
       .update(invites)
-      .set({ pinHash: await hashPin(pin), attempts: 0, expiresAt })
+      .set({ pinHash: await hashPin(pin, await secret()), attempts: 0, expiresAt })
       .where(and(eq(invites.id, inv.id), isNull(invites.claimedAt), isNull(invites.claimedBy)))
       .returning({ id: invites.id });
     if (!updated.length) return c.json({ error: "This invite has already been used." }, 409);

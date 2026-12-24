@@ -151,15 +151,9 @@
   --bubble-out: linear-gradient(180deg, color-mix(in srgb, var(--accent-fill) 86%, #fff) 0%, var(--accent-fill) 100%);
   --bubble-out-text: var(--on-accent);
   --bubble-out-meta: rgba(255, 255, 255, 0.78);
-  --wallet:
-    radial-gradient(110% 90% at 100% 0%, rgba(126, 226, 255, 0.55) 0%, transparent 55%),
-    radial-gradient(90% 110% at 0% 100%, rgba(150, 96, 255, 0.62) 0%, transparent 60%), linear-gradient(135deg, #0d62f2 0%, #2546d8 52%, #5530c8 100%);
-  --wallet-overdue:
-    radial-gradient(110% 90% at 100% 0%, rgba(255, 170, 120, 0.55) 0%, transparent 55%),
-    radial-gradient(90% 110% at 0% 100%, rgba(140, 30, 110, 0.55) 0%, transparent 60%), linear-gradient(135deg, #d6303c 0%, #b01f44 55%, #7d1c5c 100%);
-  --wallet-paid:
-    radial-gradient(110% 90% at 100% 0%, rgba(160, 255, 200, 0.5) 0%, transparent 55%),
-    radial-gradient(90% 110% at 0% 100%, rgba(8, 110, 120, 0.55) 0%, transparent 60%), linear-gradient(135deg, #1f9150 0%, #16773f 58%, #0c5e57 100%);
+  --wallet: url("/img/card/due.webp") right bottom / cover no-repeat, linear-gradient(135deg, #121833 0%, #2f2f9a 100%);
+  --wallet-overdue: url("/img/card/overdue.webp") right bottom / cover no-repeat, linear-gradient(135deg, #3a0d1a 0%, #8f1f32 100%);
+  --wallet-paid: url("/img/card/paid.webp") right bottom / cover no-repeat, linear-gradient(135deg, #10292a 0%, #1f5a45 100%);
   --wallet-shadow: 0 22px 44px -16px rgba(30, 60, 200, 0.45), 0 2px 6px rgba(30, 60, 200, 0.12);
   --ai-violet: #a46bff;
   --ai-rose: #ff6fa8;
@@ -168,7 +162,9 @@
   --hero-accent-press: #e8f1fb;
   --hero-on-accent: #0b4fb4;
   --hero-red-text: #ffd9d5;
-  --hero-meter: linear-gradient(90deg, #7cf0a4, #34c759);
+  --hero-on-overdue: #9b1c31;
+  --hero-on-paid: #14603a;
+  --hero-ring: #6fe39a;
   --paid-check-ink: #17733d;
   --paid-check-fill: linear-gradient(180deg, #5fdc7f, #28a745);
   --paper: #ffffff;

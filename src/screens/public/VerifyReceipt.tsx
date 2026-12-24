@@ -62,7 +62,7 @@ export default function VerifyReceipt() {
         <I.lock aria-hidden="true" />
         <span>
           {t(
-            "Verification is free and needs no account. pOS shows only what is printed on the receipt, never phone numbers, bank details or the rest of the rent ledger.",
+            "Verification is free and needs no account. pOS shows only the first letters of names, and never the address, phone numbers, bank details or the rest of the rent ledger.",
           )}
         </span>
       </footer>
@@ -185,7 +185,7 @@ function Result({ code, data }: { code: string; data: VerifyResponse }) {
         <p>
           {state === "genuine"
             ? t(
-                "pOS issued this receipt from the landlord's rent ledger, and the payment still counts toward the rent. The details below should match the paper exactly.",
+                "pOS issued this receipt from the landlord's rent ledger, and the payment still counts toward the rent. The details below should match the paper, where names are printed in full.",
               )
             : state === "voided"
               ? t(
@@ -254,12 +254,6 @@ function Result({ code, data }: { code: string; data: VerifyResponse }) {
                     </dd>
                   </div>
                 )}
-                {data.unit && (
-                  <div>
-                    <dt>{t("Premises")}</dt>
-                    <dd>{`${data.unit}${data.property ? `, ${data.property}` : ""}`}</dd>
-                  </div>
-                )}
                 {data.paidOn && (
                   <div>
                     <dt>{t("Paid on")}</dt>
@@ -290,7 +284,7 @@ function Result({ code, data }: { code: string; data: VerifyResponse }) {
                 <I.check aria-hidden="true" /> {t("the receipt number and the amount match the paper")}
               </li>
               <li>
-                <I.check aria-hidden="true" /> {t("the tenant's name and the premises are the ones you expect")}
+                <I.check aria-hidden="true" /> {t("the first letters shown here match the names on the paper")}
               </li>
               <li>
                 <I.check aria-hidden="true" /> {t("the month (or months) covered is the period you were told")}

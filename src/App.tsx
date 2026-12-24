@@ -20,9 +20,11 @@ import { features } from "./lib/features";
 import type { Dashboard } from "./lib/types";
 import { RouteFallback, TabBar, ToastProvider, useToast, type Tab } from "./components/kit";
 import { I } from "./components/icons";
+import { QuickActions } from "./components/QuickActions";
 import { QuickSearch } from "./components/QuickSearch";
 import { ShortcutHelp } from "./components/ShortcutHelp";
 import { Tour } from "./components/Tour";
+import { PasswordPrompt } from "./components/PasswordPrompt";
 import { startLiveSync, stopLiveSync } from "./lib/sync/liveSync";
 import { useChromeAutoHide } from "./lib/ui/chrome";
 import { usePullToRefresh, useEdgeSwipeBack, useTabSwipe } from "./lib/ui/gestures";
@@ -513,6 +515,7 @@ function OwnerApp() {
       </Suspense>
       {(show || rail) && <TabBar tabs={tabs} onIntent={intent} />}
       <QuickSearch />
+      <QuickActions role="owner" />
       <ShortcutHelp tabs={tabs} />
       <Tour role="owner" />
     </>
@@ -549,6 +552,7 @@ function TenantApp() {
       </Suspense>
       {(show || rail) && <TabBar tabs={TENANT_TABS} onIntent={intent} />}
       <QuickSearch />
+      <QuickActions role="tenant" />
       <ShortcutHelp tabs={TENANT_TABS} />
       <Tour role="tenant" />
     </>
@@ -584,7 +588,8 @@ function StaffApp() {
       </Suspense>
       {(show || rail) && <TabBar tabs={STAFF_TABS} onIntent={intent} />}
       <QuickSearch />
-      <ShortcutHelp tabs={STAFF_TABS} />
+      <QuickActions role="staff" />
+      <ShortcutHelp tabs={STAFF_TABS} shareQr={false} />
       <Tour role="staff" />
     </>
   );
@@ -694,6 +699,7 @@ export default function App() {
               <Gate />
             </RouteErrorBoundary>
           </AppFrame>
+          <PasswordPrompt />
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

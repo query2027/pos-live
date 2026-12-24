@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -27,6 +28,22 @@ const absoluteShareImage = (): Plugin => ({
   },
 });
 
+const pinSupabaseOrigin = (): Plugin => {
+  let file = "";
+  return {
+    name: "pos-pin-supabase-origin",
+    apply: "build",
+    configResolved(config) {
+      file = resolve(config.root, config.build.outDir, "_headers");
+    },
+    closeBundle() {
+      const url = process.env.SUPABASE_URL?.trim();
+      if (!url || !URL.canParse(url) || !existsSync(file)) return;
+      writeFileSync(file, readFileSync(file, "utf8").replace("https://*.supabase.co", new URL(url).origin));
+    },
+  };
+};
+
 const icon = (src: string, sizes: string, purpose: string, type = "image/png") => ({ src, sizes, type, purpose });
 const shortcut = (name: string, short_name: string, url: string) => ({
   name,
@@ -41,6 +58,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     absoluteShareImage(),
+    pinSupabaseOrigin(),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
@@ -68,7 +86,7 @@ export default defineConfig({
           icon("/icons/monochrome-512.png", "512x512", "monochrome"),
           icon("/icons/icon.svg", "any", "any", "image/svg+xml"),
         ],
-        shortcuts: [shortcut("Scan a payment", "Scan", "/scan"), shortcut("Rent", "Rent", "/rent")],
+        shortcuts: [shortcut("Scan with AI", "Scan", "/scan"), shortcut("Share payment QR", "Share QR", "/?share=qr"), shortcut("Rent", "Rent", "/rent")],
         share_target: {
           action: "/share-target",
           method: "POST",

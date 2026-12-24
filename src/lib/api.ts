@@ -44,16 +44,39 @@ export function onApiWrite(fn: (() => void) | null) {
   writeHook = fn;
 }
 
+let askPassword: (() => Promise<boolean>) | null = null;
+let asking: Promise<boolean> | null = null;
+export function onPasswordNeeded(fn: (() => Promise<boolean>) | null) {
+  askPassword = fn;
+}
+
+async function passwordTyped(res: Response): Promise<boolean> {
+  if (res.status !== 403 || !askPassword) return false;
+  const d = (await res
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: unknown } | null;
+  if (d?.code !== "password_needed") return false;
+  asking ??= askPassword().finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
 const unreachable = () => new ApiError(navigator.onLine ? "Couldn't reach pOS. Check your connection." : "You're offline.", 0);
 const methodOf = (opts: Opts) => opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET");
 
-export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
-  let res: Response;
+async function send(path: string, opts: Opts): Promise<Response> {
   try {
-    res = await raw(path, opts);
+    return await raw(path, opts);
   } catch {
     throw unreachable();
   }
+}
+
+export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
+  let res = await send(path, opts);
+  if (await passwordTyped(res)) res = await send(path, opts);
   return reply<T>(res, methodOf(opts));
 }
 
@@ -65,6 +88,7 @@ async function reply<T>(res: Response, method: string): Promise<T> {
       parsed = JSON.parse(rawText);
     } catch {
       if (res.ok) throw new ApiError("Couldn't reach pOS. Check your connection.", 502);
+      if (res.status === 404) throw new ApiError("pOS isn't connected to its server yet.", 503, "backend_unavailable");
     }
   } else if (res.ok && res.status !== 204 && method === "GET") {
     throw new ApiError("Couldn't reach pOS. Check your connection.", 502);

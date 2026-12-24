@@ -2,6 +2,7 @@ import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import { api } from "./api";
 import { authCopy, authReportMessage, AuthUnavailableError, linkErrorCode, AUTH_COPY, type AuthErrorCode } from "./authCopy";
 import { reportClientError } from "./clientErrors";
+import { browserStore, type Store } from "./sync/launch";
 
 export interface AuthConfig {
   configured: boolean;
@@ -11,6 +12,18 @@ export interface AuthConfig {
   signups: boolean;
   minPassword: number;
 }
+
+const STORAGE_KEY = "pos.supabase.auth";
+
+const memory = new Map<string, string>();
+const isLinkCode = (key: string) => key.endsWith("-code-verifier");
+const tokenStore: Store = {
+  getItem: (key) => (isLinkCode(key) ? browserStore.getItem(key) : (memory.get(key) ?? null)),
+  setItem: (key, value) => void (isLinkCode(key) ? browserStore.setItem(key, value) : memory.set(key, value)),
+  removeItem: (key) => void (isLinkCode(key) ? browserStore.removeItem(key) : memory.delete(key)),
+};
+
+for (const key of [STORAGE_KEY, `${STORAGE_KEY}-user`]) browserStore.removeItem(key);
 
 let config: Promise<AuthConfig> | null = null;
 let client: Promise<SupabaseClient | null> | null = null;
@@ -32,9 +45,10 @@ function supabase(): Promise<SupabaseClient | null> {
       auth: {
         flowType: "pkce",
         persistSession: true,
-        autoRefreshToken: true,
+        autoRefreshToken: false,
         detectSessionInUrl: true,
-        storageKey: "pos.supabase.auth",
+        storageKey: STORAGE_KEY,
+        storage: tokenStore,
       },
     });
   })().catch((e) => {
@@ -62,6 +76,17 @@ export async function startSession(session: Session, extra: { name?: string } = 
       invite: inviteFromPath(),
     },
   });
+}
+
+export async function confirmPassword(email: string, password: string): Promise<void> {
+  const sb = await requireSupabase();
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  try {
+    await api("/api/account/confirm", { body: { accessToken: data.session.access_token } });
+  } finally {
+    void supabaseSignOut();
+  }
 }
 
 export function returnUrl(extra = ""): string {
@@ -124,6 +149,7 @@ export async function completeAuthRedirect(): Promise<RedirectResult> {
     }
     if (!session) return fail("otp_expired");
     await startSession(session);
+    if (!wantsRecovery) void supabaseSignOut();
     return { recovery: wantsRecovery, error: "", errorCode: "", link: null, started: true };
   } catch (e) {
     const copy = authCopy(e);
@@ -162,9 +188,10 @@ function cleanAuthParams() {
   } catch {}
 }
 
-export async function supabaseSignOut(scope: "local" | "global" = "local") {
+export async function supabaseSignOut() {
+  if (!client) return;
   try {
-    const sb = await supabase();
-    await sb?.auth.signOut({ scope });
+    const sb = await client;
+    await sb?.auth.signOut({ scope: "local" });
   } catch {}
 }

@@ -11,12 +11,15 @@ import { proofDetails, scanProof, takeSharedImage, type ProofMatch, type ProofRe
 import type { RecordPaymentResult } from "../../lib/types";
 import { useWhatsAppReceipt, warmReceipt } from "../../lib/share/whatsappReceipt";
 import { features } from "../../lib/features";
-import { Avatar, Field, FormError, Lightbox, Page, Section, Segmented, Spinner, useToast } from "../../components/kit";
+import { Avatar, Field, FormError, Lightbox, Page, Row, Section, Segmented, Spinner, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
+import { HeroArt } from "../../components/HeroArt";
 import "../../styles/tenant.css";
 
 type Method = "upi" | "bank" | "cash";
 type Step = "pick" | "reading" | "review" | "done";
+
+const CAN_PASTE = typeof navigator !== "undefined" && typeof navigator.clipboard?.read === "function";
 
 const newKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -100,6 +103,32 @@ export default function ScanPayment() {
     });
   }, []);
 
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => {
+    if (step !== "pick") return;
+    const onPaste = (e: ClipboardEvent) => {
+      const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+      if (!image) return;
+      e.preventDefault();
+      void startRef.current(image);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [step]);
+
+  async function paste() {
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((x) => x.startsWith("image/"));
+        if (type) return void start(new File([await item.getType(type)], "pasted.png", { type }));
+      }
+      toast(t("There's no picture on the clipboard. Copy the screenshot first."), "alert");
+    } catch {
+      toast(t("Couldn't read the clipboard. Choose the picture instead."), "alert");
+    }
+  }
+
   const matches = proof?.scan.matches ?? [];
   const chosen = matches.find((m) => m.tenancyId === tenancyId) ?? null;
   const visible = useMemo(() => {
@@ -158,7 +187,7 @@ export default function ScanPayment() {
   const read = proof?.scan.read;
 
   return (
-    <Page title={isTenant ? "Add payment proof" : "Scan payment"} back="/" tabs={false} grouped>
+    <Page title={isTenant ? "Add payment proof" : "Scan with AI"} back="/" tabs={false} grouped>
       <input
         ref={fileRef}
         type="file"
@@ -193,9 +222,7 @@ export default function ScanPayment() {
                 void start(e.dataTransfer.files?.[0]);
               }}
             >
-              <div className="scan-orb" aria-hidden="true">
-                <I.sparkle />
-              </div>
+              <HeroArt art="scan" size="lg" />
               <div className="t-title3">{t("Drop in a payment screenshot")}</div>
               <div className="t-sub c2 mt8">
                 {isTenant
@@ -210,8 +237,30 @@ export default function ScanPayment() {
                   <I.camera /> {t("Take photo")}
                 </button>
               </div>
+              {CAN_PASTE && (
+                <button
+                  type="button"
+                  className="btn plain sm auto mt8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void paste();
+                  }}
+                >
+                  <I.copy /> {t("Paste a copied screenshot")}
+                </button>
+              )}
             </div>
           </Section>
+          {!isTenant && (
+            <Section title="Scan something else">
+              <div className="list icons">
+                <Row icon="wallet" iconBg="var(--indigo)" title="A bill or invoice" sub="Fills in a new expense" chevron to="/more/expenses?new=1" />
+                {features.meterReadings && (
+                  <Row icon="gauge" iconBg="var(--teal)" title="A meter" sub="Reads the number and works out the bill" chevron to="/more/meters" />
+                )}
+              </div>
+            </Section>
+          )}
           <Section title="How it works">
             <ol className="scan-steps">
               <li>

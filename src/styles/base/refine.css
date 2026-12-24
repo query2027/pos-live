@@ -58,11 +58,6 @@ html:lang(hi) .page.ios-grouped .section-head h2 {
   padding: 0;
   transition: transform 0.3s var(--spring-bouncy, var(--spring));
 }
-.nav-account .avatar {
-  width: 38px;
-  height: 38px;
-  font-size: 14px;
-}
 .nav-account:active {
   transform: scale(0.9);
 }
@@ -88,14 +83,6 @@ a.row:active,
   --inset: 62px;
 }
 
-.avatar {
-  letter-spacing: 0;
-}
-.avatar.lg {
-  width: 92px;
-  height: 92px;
-  font-size: 36px;
-}
 .list .row:has(> .avatar) {
   min-height: 62px;
 }
@@ -413,6 +400,7 @@ body:has(.wallet-hero) .hero.wallet-hero {
   border-radius: var(--r-xl);
 }
 body:has(.due-hero) .hero.due-hero.is-overdue {
+  --on-accent: var(--hero-on-overdue);
   background: var(--wallet-overdue);
   box-shadow: 0 16px 36px rgba(168, 35, 63, 0.3);
 }
@@ -425,12 +413,9 @@ body:has(.wallet-hero) .hero.wallet-hero::before {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 38%);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 38%);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
   pointer-events: none;
-}
-body:has(.collect-hero) .collect-hero .meter > span {
-  background: var(--hero-meter);
 }
 body:has(.collect-hero) .collect-hero .k,
 body:has(.due-hero) .due-hero .due-k,
@@ -438,7 +423,9 @@ body:has(.wallet-hero) .wallet-hero .due-k {
   color: var(--label-2);
 }
 body:has(.paid-hero) .hero.paid-hero,
+body:has(.collect-hero) .hero.collect-hero.is-clear,
 body:has(.wallet-hero) .hero.wallet-hero.is-clear {
+  --on-accent: var(--hero-on-paid);
   background: var(--wallet-paid);
   box-shadow: 0 16px 36px rgba(23, 115, 61, 0.28);
 }
@@ -450,13 +437,23 @@ body:has(.paid-hero) .paid-hero .paid-check {
     0 10px 26px rgba(0, 0, 0, 0.18);
 }
 body:has(.wallet-hero) .wallet-hero .amount {
-  font-size: 44px;
+  font-size: min(44px, var(--fit));
   line-height: 50px;
 }
 body:has(.wallet-hero) .hero.wallet-hero.is-loss,
 body:has(.wallet-hero) .hero.wallet-hero.is-overdue {
+  --on-accent: var(--hero-on-overdue);
   background: var(--wallet-overdue);
   box-shadow: 0 16px 36px rgba(168, 35, 63, 0.3);
+}
+.hero-skyline {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  aspect-ratio: 800 / 177;
+  background: url("/img/card/skyline.webp") center bottom / 100% auto no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
 }
 .wallet-facts {
   display: grid;
@@ -465,6 +462,7 @@ body:has(.wallet-hero) .hero.wallet-hero.is-overdue {
   margin-top: 14px;
 }
 .wallet-facts > div {
+  container-type: inline-size;
   min-width: 0;
   padding: 10px 12px;
   border-radius: var(--r-sm);
@@ -484,7 +482,7 @@ html:lang(hi) .wallet-facts .k {
 .wallet-facts .v {
   margin-top: 2px;
   font-family: var(--font-round);
-  font-size: 17px;
+  font-size: min(17px, var(--fit));
   line-height: 22px;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -545,11 +543,6 @@ body:has(.band) .count-pill {
   padding-top: 12px;
   padding-bottom: 12px;
   gap: 14px;
-}
-.account-card .avatar {
-  width: 60px;
-  height: 60px;
-  font-size: 23px;
 }
 .account-card .title {
   font-size: 20px !important;

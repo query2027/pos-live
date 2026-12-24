@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, like } from "drizzle-orm";
 import { activityLog, automations, db, type tenancies } from "../db/index.ts";
 import { ensureReceipt } from "./documents.ts";
 import { daysInMonth, monthOf } from "../core/util.ts";
+import { logError } from "../core/log.ts";
 
 export const FLOWS = {
   meter_to_bill: {
@@ -120,7 +121,7 @@ export async function afterPaymentConfirmed(ownerId: string, paymentId: number) 
     const doc = await ensureReceipt(ownerId, paymentId);
     if (doc?.created) await logRun(ownerId, "receipt", "payment", paymentId);
   } catch (e) {
-    console.error("auto receipt failed", e);
+    logError("auto receipt failed", e);
   }
 }
 

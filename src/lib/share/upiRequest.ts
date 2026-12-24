@@ -20,18 +20,34 @@ type UpiRequestResult = { kind: "shared" } | { kind: "cancelled" } | { kind: "ch
 const W = 540;
 const SCALE = 2;
 
-export async function renderUpiCard(d: UpiRequestData): Promise<File> {
+export interface QrCard {
+  link: string;
+  heading: string;
+  amount: string;
+  line: string;
+  payee: string;
+  details: string[];
+  filename: string;
+}
+
+const cardSlug = (text: string, fallback = "rent") => (text.split(/\s/)[0] || fallback).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+export function renderUpiCard(d: UpiRequestData): Promise<File> {
+  const note = rentUpiNote(d.month, d.unitLabel);
+  return renderQrCard({
+    link: upiLink({ upiId: d.payee.upiId, name: d.payee.name, amount: d.amount, note, ref: payRef("R", d.chargeId) }),
+    heading: "UPI PAYMENT REQUEST",
+    amount: rupees(d.amount),
+    line: `Rent ${monthLabel(d.month, true, "en")}${d.unitLabel ? ` · ${d.unitLabel}` : ""}`,
+    payee: d.payee.name.trim() || "Owner",
+    details: [`UPI ID: ${d.payee.upiId.trim()}`, "Scan with GPay, PhonePe, Paytm, BHIM or any UPI app", `Note: ${note}`],
+    filename: `pos-upi-request-${cardSlug(d.tenantName)}-${d.month}.png`,
+  });
+}
+
+export async function renderQrCard(d: QrCard): Promise<File> {
   await loadFonts();
   const logo = await loadImage("/icons/icon-192.png");
-  const note = rentUpiNote(d.month, d.unitLabel);
-  const link = upiLink({
-    upiId: d.payee.upiId,
-    name: d.payee.name,
-    amount: d.amount,
-    note,
-    ref: payRef("R", d.chargeId),
-  });
-  const payee = d.payee.name.trim() || "Owner";
 
   const PAD = 22;
   const cardW = W - PAD * 2;
@@ -86,22 +102,22 @@ export async function renderUpiCard(d: UpiRequestData): Promise<File> {
   ctx.font = `600 13px ${FONT}`;
   ctx.letterSpacing = "2px";
   ctx.fillStyle = "rgba(255,255,255,0.82)";
-  ctx.fillText("UPI PAYMENT REQUEST", left + 72, PAD + 76);
+  ctx.fillText(d.heading, left + 72, PAD + 76);
   ctx.letterSpacing = "0px";
 
   let y = PAD + headerH + 56;
   ctx.textAlign = "center";
   ctx.fillStyle = C.ink;
   ctx.font = `800 40px ${FONT}`;
-  ctx.fillText(rupees(d.amount), mid, y);
+  ctx.fillText(fit(ctx, d.amount, cardW - 48), mid, y);
   y += 30;
   ctx.fillStyle = C.label;
   ctx.font = `500 16px ${FONT}`;
-  ctx.fillText(fit(ctx, `Rent ${monthLabel(d.month, true, "en")}${d.unitLabel ? ` · ${d.unitLabel}` : ""}`, cardW - 48), mid, y);
+  ctx.fillText(fit(ctx, d.line, cardW - 48), mid, y);
   y += 24;
   ctx.fillStyle = C.brand;
   ctx.font = `600 16px ${FONT}`;
-  ctx.fillText(fit(ctx, `Pay to ${payee}`, cardW - 48), mid, y);
+  ctx.fillText(fit(ctx, `Pay to ${d.payee}`, cardW - 48), mid, y);
 
   y = PAD + headerH + 138 + 6;
   const tile = qrSize + 32;
@@ -111,28 +127,48 @@ export async function renderUpiCard(d: UpiRequestData): Promise<File> {
   ctx.fillStyle = "#ffffff";
   roundRect(ctx, mid - qrSize / 2 - 8, y - 8, qrSize + 16, qrSize + 16, 14);
   ctx.fill();
-  drawQr(ctx, link, mid - qrSize / 2, y, qrSize, "M");
+  drawQr(ctx, d.link, mid - qrSize / 2, y, qrSize, "M");
 
   y += qrSize + 50;
   ctx.fillStyle = C.ink;
   ctx.font = `700 17px ${FONT}`;
-  ctx.fillText(fit(ctx, `UPI ID: ${d.payee.upiId.trim()}`, cardW - 48), mid, y);
+  ctx.fillText(fit(ctx, d.details[0] ?? "", cardW - 48), mid, y);
   y += 26;
   ctx.fillStyle = C.label;
   ctx.font = `400 14px ${FONT}`;
-  ctx.fillText(fit(ctx, "Scan with GPay, PhonePe, Paytm, BHIM or any UPI app", cardW - 48), mid, y);
-  y += 20;
-  ctx.fillText(fit(ctx, `Note: ${note}`, cardW - 48), mid, y);
+  for (const text of d.details.slice(1, 3)) {
+    ctx.fillText(fit(ctx, text, cardW - 48), mid, y);
+    y += 20;
+  }
 
-  const slug = (d.tenantName.split(/\s/)[0] || "rent").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return canvasToPng(canvas, `pos-upi-request-${slug}-${d.month}.png`);
+  return canvasToPng(canvas, d.filename);
+}
+
+export const saveQrCard = (file: File) => download(file);
+
+export type ShareQrResult = "shared" | "cancelled" | "copied" | "downloaded" | "retry";
+
+export async function shareQrCard(file: File, text: string): Promise<ShareQrResult> {
+  if (canShareImage()) {
+    try {
+      await navigator.share({ files: [file], text });
+      return "shared";
+    } catch (e) {
+      const name = (e as Error).name;
+      if (name === "AbortError") return "cancelled";
+      if (name === "NotAllowedError") return "retry";
+    }
+  }
+  if (await copyImage(file)) return "copied";
+  download(file);
+  return "downloaded";
 }
 
 const ready = new Map<string, { file: File; at: number }>();
 const FRESH_MS = 3 * 60_000;
 const key = (d: UpiRequestData) => `${d.chargeId}:${d.amount}:${d.payee.upiId}:${d.payee.name}`;
 
-async function card(d: UpiRequestData): Promise<File> {
+export async function upiRequestCard(d: UpiRequestData): Promise<File> {
   const k = key(d);
   const hit = ready.get(k);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.file;
@@ -142,7 +178,7 @@ async function card(d: UpiRequestData): Promise<File> {
 }
 
 export function warmUpiRequest(d: UpiRequestData) {
-  void card(d).catch(() => {});
+  void upiRequestCard(d).catch(() => {});
 }
 
 const upiRequestMessage = (d: UpiRequestData) =>
@@ -161,7 +197,7 @@ const upiRequestMessage = (d: UpiRequestData) =>
 export async function shareUpiRequest(d: UpiRequestData): Promise<UpiRequestResult> {
   const text = upiRequestMessage(d);
   if (canShareImage()) {
-    const file = await card(d);
+    const file = await upiRequestCard(d);
     try {
       await navigator.share({ files: [file], text });
       return { kind: "shared" };
@@ -177,12 +213,12 @@ export async function shareUpiRequest(d: UpiRequestData): Promise<UpiRequestResu
       await navigator.clipboard.writeText(text);
       return { kind: "copied" };
     } catch {
-      download(await card(d));
+      download(await upiRequestCard(d));
       return { kind: "chat", image: "downloaded" };
     }
   }
 
-  const file = await card(d);
+  const file = await upiRequestCard(d);
   const copied = await copyImage(file);
   const tab = window.open(whatsappLink(d.tenantPhone, text), "_blank");
   if (!tab) return { kind: "retry" };

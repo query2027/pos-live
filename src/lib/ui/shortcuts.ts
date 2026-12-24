@@ -15,6 +15,9 @@ function press(selector: string): boolean {
 }
 
 export const SHORTCUT_EVENT = "pos:shortcuts";
+export const QUICK_EVENT = "pos:quick";
+export type QuickKey = "scan" | "qr";
+const QUICK_KEYS: Record<string, QuickKey> = { s: "scan", S: "scan", q: "qr", Q: "qr" };
 
 export function initShortcuts() {
   if (typeof document === "undefined") return;
@@ -25,7 +28,10 @@ export function initShortcuts() {
     if (/^[1-9]$/.test(k)) done = press(`.tabbar .tab-list .tab:nth-of-type(${k})`);
     else if (k === "n" || k === "N") done = press(".page .navbar .nav-right .circle-btn.accent");
     else if (k === "c" || k === "C") done = press(".page .navbar .nav-collect") || press(".fab.shown");
-    else if (k === "?") {
+    else if (QUICK_KEYS[k]) {
+      window.dispatchEvent(new CustomEvent<QuickKey>(QUICK_EVENT, { detail: QUICK_KEYS[k] }));
+      done = true;
+    } else if (k === "?") {
       window.dispatchEvent(new Event(SHORTCUT_EVENT));
       done = true;
     }

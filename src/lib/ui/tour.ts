@@ -127,7 +127,7 @@ export function tourSteps(role: TourRole): TourStep[] {
     {
       target: "tab:/",
       title: "Home: what needs you now",
-      text: "Payments to confirm, overdue rent and urgent repairs in one list, plus quick actions like Cash received.",
+      text: "Payments to confirm, overdue rent and urgent repairs in one list, plus Scan with AI, Share payment QR and quick actions like Cash received.",
     },
     {
       target: "tab:/rent",
@@ -147,7 +147,7 @@ export function tourSteps(role: TourRole): TourStep[] {
     {
       target: "tab:/more",
       title: "More",
-      text: "Properties, expenses, invites, receipts, reports, automations, and Backup & restore.",
+      text: "Properties, expenses, invites, receipts, reports, automations, and Export & backup.",
     },
     {
       target: "search",
@@ -166,7 +166,7 @@ export function tourSteps(role: TourRole): TourStep[] {
     },
     {
       title: "You're all set",
-      text: "Keep a backup from More → Backup & restore. Open this tour again from Settings → Help or search “tour”.",
+      text: "Keep a backup from More → Export & backup. Open this tour again from Settings → Help or search “tour”.",
     },
   ];
 }

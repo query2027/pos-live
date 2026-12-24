@@ -18,7 +18,11 @@ export const METHOD_LABEL: Record<string, string> = {
 
 const INR = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
-export const rupees = (n: number | null | undefined) => `₹${INR.format(n ?? 0)}`;
+export function rupees(n: number | null | undefined) {
+  const value = n ?? 0;
+  const digits = INR.format(Math.abs(value));
+  return `${value < 0 && digits !== "0" ? "-" : ""}₹${digits}`;
+}
 
 export function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"],

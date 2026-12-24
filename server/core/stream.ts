@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { runAfterResponse } from "../db/index.ts";
 import type { Env } from "./auth.ts";
+import { logError } from "./log.ts";
 
 type Emit = (partial: object) => void;
 interface Outcome {
@@ -46,7 +47,7 @@ export async function scanReply(c: Context<Env>, run: (emit: Emit | undefined) =
           } else line({ done: out.body });
         })
         .catch((e) => {
-          console.error("streamed scan failed", e);
+          logError("streamed scan failed", e);
           line({ error: "Something went wrong.", status: 500 });
         })
         .finally(() => {

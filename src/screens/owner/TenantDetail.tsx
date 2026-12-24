@@ -29,6 +29,8 @@ import {
   useUnsavedChanges,
 } from "../../components/kit";
 import { I, Icon } from "../../components/icons";
+import { AvatarEditor } from "../../components/AvatarEditor";
+import { useTenantPhoto } from "../../lib/people";
 import { PullDownMenu, type MenuItem } from "../../components/PullDownMenu";
 import { PaymentPattern } from "../../components/PaymentPattern";
 import { ChargeSheet, chargeSub, refreshRent } from "./ChargeSheet";
@@ -48,6 +50,7 @@ export default function TenantDetail() {
   const { me } = useAuth();
   const isOwner = me?.profile?.role === "owner";
   const { data, error, loading, reload } = useApi<TenantDetailResponse>(`/api/tenants/${id}`);
+  const photo = useTenantPhoto(Number(id));
   const [charge, setCharge] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [editTn, setEditTn] = useState<Tn | null>(null);
@@ -124,9 +127,13 @@ export default function TenantDetail() {
   return (
     <Page title={t.fullName} back tabs={false} hideLarge grouped>
       <div className="center-text" style={{ padding: "4px 20px 18px" }}>
-        <div style={{ display: "inline-block" }}>
-          <Avatar name={t.fullName} size="lg" />
-        </div>
+        {isOwner && !photo.own ? (
+          <AvatarEditor name={t.fullName} photo={photo.url} tenantId={t.id} />
+        ) : (
+          <div style={{ display: "inline-block" }}>
+            <Avatar name={t.fullName} size="lg" photo={photo.url} />
+          </div>
+        )}
         <div className="t-title1 mt12">{t.fullName}</div>
         <div className="t-sub c2" style={{ marginTop: 2 }}>
           {active ? `${active.unitLabel} · ${active.propertyName}` : tx("No active tenancy")}

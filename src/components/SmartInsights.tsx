@@ -1,9 +1,9 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
 import { Section } from "./kit";
 import { I, Icon, type IconName } from "./icons";
 import { Swipeable } from "./Swipeable";
-import { Stack } from "./Stack";
+import { CardDeck } from "./CardDeck";
 import { buildInsights, hiddenInsights, hideInsight, type Insight, type InsightKind } from "../lib/insights";
 import { daysFromToday, firstName, todayISO } from "../lib/format";
 import { reminderText, upcomingReminderText, whatsappLink } from "../lib/links";
@@ -20,75 +20,39 @@ const LOOK: Record<InsightKind, { icon: IconName; tone: string }> = {
   partial: { icon: "rupee", tone: "var(--purple-fill)" },
 };
 
-export function SmartInsights({
-  rows,
-  month,
-  owner,
-  exclude,
-  bare = false,
-}: {
-  rows: LedgerRow[];
-  month: string;
-  owner: string;
-  exclude?: InsightKind[];
-  bare?: boolean;
-}) {
+const MAX_CARDS = 5;
+
+export function SmartInsights({ rows, month, owner, exclude }: { rows: LedgerRow[]; month: string; owner: string; exclude?: InsightKind[] }) {
   const t = useT();
   const [hidden, setHidden] = useState(hiddenInsights);
   const skip = (exclude ?? []).join(",");
-  const list = useMemo(() => buildInsights(rows, month, todayISO(), 6 + (skip ? 1 : 0)).filter((i) => !skip.split(",").includes(i.kind)), [rows, month, skip]);
-  const shown = list.filter((i) => !hidden.has(i.id)).slice(0, 3);
+  const list = useMemo(() => buildInsights(rows, month, todayISO(), 12).filter((i) => !skip.split(",").includes(i.kind)), [rows, month, skip]);
+  const shown = list.filter((i) => !hidden.has(i.id)).slice(0, MAX_CARDS);
   if (!shown.length) return null;
   const hide = (id: string) => {
     hideInsight(id);
     setHidden(hiddenInsights());
   };
   return (
-    <Section
-      title={
-        bare ? undefined : (
-          <span className="inbox-head">
-            <I.sparkle style={{ width: 18, height: 18, color: "var(--purple)" }} /> {t("Smart insights")}
-          </span>
-        )
-      }
-    >
-      <InsightPile bare={bare}>
+    <Section>
+      <CardDeck label="Smart insights" icon={<I.sparkle style={{ color: "var(--purple)" }} />}>
         {shown.map((i) => (
           <Swipeable
             key={i.id}
             className="insight"
             title={t(i.title, i.titleVars)}
-            end={[
-              {
-                key: "hide",
-                label: "Hide",
-                icon: "x",
-                tone: "var(--gray-text)",
-                full: true,
-                run: () => hide(i.id),
-              },
-            ]}
+            menu={[{ key: "hide", label: "Hide", icon: "x", tone: "var(--gray-text)", run: () => hide(i.id) }]}
           >
-            <InsightCard insight={i} owner={owner} />
+            <InsightCard insight={i} owner={owner} onHide={() => hide(i.id)} />
           </Swipeable>
         ))}
-      </InsightPile>
-      <div className="insight-foot">{t("Worked out on this phone from your rent ledger. Swipe a card away to hide it.")}</div>
+      </CardDeck>
+      <div className="insight-foot">{t("Worked out on this phone from your rent ledger. Tap × to hide a card.")}</div>
     </Section>
   );
 }
 
-function InsightPile({ bare, children }: { bare: boolean; children: ReactNode }) {
-  if (!bare) return <div className="insights">{children}</div>;
-  return (
-    <Stack label="Smart insights" icon={<I.sparkle style={{ color: "var(--purple)" }} />}>
-      {children}
-    </Stack>
-  );
-}
-
-function InsightCard({ insight: i, owner }: { insight: Insight; owner: string }) {
+function InsightCard({ insight: i, owner, onHide }: { insight: Insight; owner: string; onHide: () => void }) {
   const t = useT();
   const locale = useLocale();
   const nav = useNavigate();
@@ -151,6 +115,9 @@ function InsightCard({ insight: i, owner }: { insight: Insight; owner: string })
           </span>
         )}
       </span>
+      <button type="button" className="insight-hide" onClick={onHide} aria-label={t("Hide: {title}", { title: t(i.title, i.titleVars) })}>
+        <I.x aria-hidden="true" />
+      </button>
     </div>
   );
 }

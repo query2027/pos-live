@@ -9,7 +9,10 @@ async function runDaily(env: CronEnv) {
     method: "POST",
     headers: { authorization: `Bearer ${env.CRON_SECRET}` },
   });
-  if (!res.ok) throw new Error(`Daily cycle failed: HTTP ${res.status} ${await res.text()}`);
+  const result = (await res.json().catch(() => null)) as { photoBucket?: string } | null;
+  if (!res.ok) throw new Error(`Daily cycle failed: HTTP ${res.status}`);
+  if (result?.photoBucket === "public")
+    throw new Error("The photo bucket in Supabase Storage is public. Make it private now: anyone with a file name can open the photos.");
 }
 
 export default {

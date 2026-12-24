@@ -2,7 +2,8 @@ import { and, eq, gt, gte } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db, profiles, sessions, tenants, users } from "../db/index.ts";
-import { locationLabel, type RequestGeo, sha256, randomToken } from "./util.ts";
+import { secret } from "./http.ts";
+import { hmacText, locationLabel, type RequestGeo, safeEqual, sha256, randomToken } from "./util.ts";
 
 interface IdentityUser {
   id: string;
@@ -14,16 +15,21 @@ export type Env = { Variables: { user: IdentityUser; actor: Actor | null } };
 
 const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 86_400_000;
+const MAX_SESSION_MS = 90 * 86_400_000;
 const SLIDE_MS = 60 * 60_000;
 const SECURE_COOKIE = "__Host-pos_session";
 const DEV_COOKIE = "pos_session";
+const SECURE_CONFIRM_COOKIE = "__Host-pos_confirm";
+const DEV_CONFIRM_COOKIE = "pos_confirm";
+const CONFIRM_MS = 5 * 60_000;
 
 const isHttps = (c: Context) => new URL(c.req.url).protocol === "https:" || c.req.header("x-forwarded-proto") === "https";
 
 function readToken(c: Context): string | null {
+  if (isHttps(c)) return getCookie(c, SECURE_COOKIE) ?? null;
   const h = c.req.header("authorization");
   if (h?.startsWith("Bearer ")) return h.slice(7).trim() || null;
-  return getCookie(c, SECURE_COOKIE) ?? getCookie(c, DEV_COOKIE) ?? null;
+  return getCookie(c, DEV_COOKIE) ?? null;
 }
 
 export async function currentSessionHash(c: Context): Promise<string | null> {
@@ -85,11 +91,48 @@ export async function startSession(c: Context, userId: string): Promise<string> 
   return token;
 }
 
+const confirmText = (sessionHash: string, until: number) => `pos-confirm:${sessionHash}:${until}`;
+
+export async function rememberPassword(c: Context): Promise<void> {
+  const session = await currentSessionHash(c);
+  if (!session) return;
+  const until = Date.now() + CONFIRM_MS;
+  const secure = isHttps(c);
+  setCookie(c, secure ? SECURE_CONFIRM_COOKIE : DEV_CONFIRM_COOKIE, `${until}.${await hmacText(await secret(), confirmText(session, until))}`, {
+    httpOnly: true,
+    secure,
+    sameSite: "Strict",
+    path: "/",
+    maxAge: CONFIRM_MS / 1000,
+  });
+}
+
+export async function passwordRecent(c: Context): Promise<boolean> {
+  const m = /^(\d{13})\.([\w-]{43})$/.exec(getCookie(c, isHttps(c) ? SECURE_CONFIRM_COOKIE : DEV_CONFIRM_COOKIE) ?? "");
+  if (!m) return false;
+  const until = Number(m[1]);
+  if (until <= Date.now()) return false;
+  const session = await currentSessionHash(c);
+  return !!session && safeEqual(m[2], await hmacText(await secret(), confirmText(session, until)));
+}
+
+export const passwordNeeded = (c: Context) => c.json({ error: "Enter your password to continue.", code: "password_needed" }, 403);
+
+export const requirePassword: MiddlewareHandler<Env> = async (c, next) => {
+  if (!(await passwordRecent(c))) return passwordNeeded(c);
+  await next();
+};
+
 export async function endSession(c: Context) {
   const token = readToken(c);
   if (token) await db.delete(sessions).where(eq(sessions.tokenHash, await sha256(token)));
-  if (isHttps(c)) deleteCookie(c, SECURE_COOKIE, { path: "/", secure: true, sameSite: "Lax" });
-  else deleteCookie(c, DEV_COOKIE, { path: "/" });
+  if (isHttps(c)) {
+    deleteCookie(c, SECURE_COOKIE, { path: "/", secure: true, sameSite: "Lax" });
+    deleteCookie(c, SECURE_CONFIRM_COOKIE, { path: "/", secure: true, sameSite: "Strict" });
+  } else {
+    deleteCookie(c, DEV_COOKIE, { path: "/" });
+    deleteCookie(c, DEV_CONFIRM_COOKIE, { path: "/" });
+  }
 }
 
 interface SessionRow {
@@ -106,6 +149,7 @@ async function sessionUser(token: string): Promise<SessionRow | null> {
       email: users.email,
       name: users.name,
       seenAt: sessions.seenAt,
+      startedAt: sessions.createdAt,
       role: profiles.role,
       ownerId: profiles.ownerId,
       fullName: profiles.fullName,
@@ -113,13 +157,20 @@ async function sessionUser(token: string): Promise<SessionRow | null> {
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .leftJoin(profiles, eq(profiles.id, users.id))
-    .where(and(eq(sessions.tokenHash, hash), gt(sessions.expiresAt, new Date(now)), gte(sessions.createdAt, users.passwordChangedAt)))
+    .where(
+      and(
+        eq(sessions.tokenHash, hash),
+        gt(sessions.expiresAt, new Date(now)),
+        gt(sessions.createdAt, new Date(now - MAX_SESSION_MS)),
+        gte(sessions.createdAt, users.passwordChangedAt),
+      ),
+    )
     .limit(1);
   if (!row) return null;
   if (now - row.seenAt.getTime() > SLIDE_MS) {
     await db
       .update(sessions)
-      .set({ seenAt: new Date(now), expiresAt: new Date(now + SESSION_MS) })
+      .set({ seenAt: new Date(now), expiresAt: new Date(Math.min(now + SESSION_MS, row.startedAt.getTime() + MAX_SESSION_MS)) })
       .where(eq(sessions.tokenHash, hash));
   }
   return {
@@ -191,18 +242,6 @@ export function canReadLedger(actor: Actor, rec: { ownerId: string; tenantId: nu
   if (actor.role === "owner") return true;
   if (actor.role === "tenant") return actor.tenantIds.includes(rec.tenantId);
   return false;
-}
-
-export function canReadRequest(actor: Actor, rec: { ownerId: string; unitTenantIds: number[]; raisedBy: string | null }): boolean {
-  if (actor.ownerId !== rec.ownerId) return false;
-  if (actor.role === "owner" || actor.role === "staff") return true;
-  return rec.raisedBy === actor.id || rec.unitTenantIds.some((t) => actor.tenantIds.includes(t));
-}
-
-export function canCommentOnRequest(actor: Actor, rec: { ownerId: string; unitTenantIds: number[]; raisedBy: string | null }): boolean {
-  if (!canReadRequest(actor, rec)) return false;
-  if (actor.role === "owner" || actor.role === "staff") return true;
-  return rec.raisedBy === actor.id;
 }
 
 export function canReadTenant(actor: Actor, rec: { ownerId: string; tenantId: number }): boolean {

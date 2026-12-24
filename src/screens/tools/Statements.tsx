@@ -157,13 +157,19 @@ function Preview({ path, owner }: { path: string; owner: boolean }) {
     );
 
   const missingPan = !data.ownerPan;
+  const extra = data.totalCharged - data.totalRent;
   return (
     <>
-      <Section title={`${data.tenantName} · ${data.periodLabel}`}>
+      <Section
+        title={`${data.tenantName} · ${data.periodLabel}`}
+        footer={
+          extra ? tx("Total charged is {rent} rent and {extra} in bills and late fees.", { rent: rupees(data.totalRent), extra: rupees(extra) }) : undefined
+        }
+      >
         <div className="stats">
           <div className="stat">
-            <div className="k">{tx("Rent")}</div>
-            <div className="v">{rupees(data.totalRent)}</div>
+            <div className="k">{extra ? tx("Total charged") : tx("Rent")}</div>
+            <div className="v">{rupees(data.totalCharged)}</div>
           </div>
           <div className="stat">
             <div className="k">{tx("Paid")}</div>

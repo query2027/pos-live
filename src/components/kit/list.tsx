@@ -2,7 +2,7 @@ import type { ReactNode, CSSProperties } from "react";
 import { useNavigate } from "react-router";
 import { I, Icon, type IconName } from "../icons";
 import { IconTile, type TileIcon } from "../ClayIcon";
-import { avatarGradient, initials } from "../../lib/format";
+import { Avatar } from "./avatar";
 import { tr, trNode, useLocale, useT } from "../../lib/i18n";
 
 export function Section({
@@ -84,7 +84,7 @@ export function Row({
       </span>
       {(value !== undefined || end || chevron) && (
         <span className="end">
-          {value !== undefined && <span className="value">{value}</span>}
+          {value !== undefined && <span className="value">{trNode(value, l)}</span>}
           {end}
           {chevron && <I.chevR className="chev" />}
         </span>
@@ -100,14 +100,6 @@ export function Row({
     );
   }
   return <div className={cls}>{inner}</div>;
-}
-
-export function Avatar({ name, size }: { name: string; size?: "lg" }) {
-  return (
-    <span className={`avatar ${size ?? ""}`} aria-hidden="true" style={{ background: avatarGradient(name) }}>
-      {initials(name)}
-    </span>
-  );
 }
 
 const STATUS: Record<string, { label: string; cls: string; icon?: IconName }> = {

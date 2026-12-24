@@ -1,9 +1,10 @@
-import { env } from "./util.ts";
+import { env, UpstreamError } from "./util.ts";
 import { toBase64 } from "./storage.ts";
 import { rateLimit } from "./http.ts";
+import { logError, logWarn } from "./log.ts";
 
-export const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
-export const CLOUDFLARE_DEFAULT_MODEL = "google-ai-studio/gemini-2.5-flash";
+export const DEFAULT_VISION_MODEL = "google/gemini-3.5-flash-lite";
+export const CLOUDFLARE_DEFAULT_MODEL = "google-ai-studio/gemini-3.5-flash-lite";
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 export const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
 export const GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
@@ -61,7 +62,7 @@ export async function withAiSlot<T>(run: () => Promise<T>, now = Date.now()): Pr
     try {
       allowed = await rateLimit("ai-calls", aiPerMinute(), MINUTE, now);
     } catch (e) {
-      console.error("AI rate limit unavailable", (e as Error)?.name);
+      logError("AI rate limit unavailable", e);
     }
     if (!allowed) {
       const left = MINUTE - (now % MINUTE);
@@ -270,7 +271,10 @@ async function callProvider(ep: AiEndpoint, body: Record<string, unknown>, onTex
       markAiBusy(wait);
       throw new AiBusyError(aiBusyFor());
     }
-    if (!res.ok) throw new Error(`AI request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      throw new UpstreamError("AI provider", res.status);
+    }
     if (onText && (res.headers.get("content-type") ?? "").includes("event-stream")) return await readStream(res, onText);
     const data = (await res.json()) as {
       choices?: { message?: { content?: unknown } }[];
@@ -391,8 +395,8 @@ export async function runText({ system, prompt, maxTokens, temperature = 0 }: Te
     });
     return text && text.trim() ? text.trim() : null;
   } catch (e) {
-    if (isAiBusy(e)) console.warn("assistant: AI busy, using the template");
-    else console.error("assistant: AI call failed", e);
+    if (isAiBusy(e)) logWarn("assistant: AI busy, using the template");
+    else logError("assistant: AI call failed", e);
     return null;
   }
 }

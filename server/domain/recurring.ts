@@ -4,6 +4,7 @@ import { todayIST } from "../core/util.ts";
 import { flow } from "./automations.ts";
 import { duePeriods, FREQUENCIES, type Frequency } from "./billingRules.ts";
 import { notify } from "./notifications.ts";
+import { logError } from "../core/log.ts";
 
 type RecurringRow = typeof recurringExpenses.$inferSelect;
 
@@ -74,7 +75,7 @@ export async function generateRecurringExpenses(ownerId: string, today = todayIS
     try {
       created += await runRule(r, today, firsts.get(r.id)?.first);
     } catch (e) {
-      console.error("recurring expense failed", r.id, e);
+      logError("recurring expense failed", e);
     }
   }
   if (created && !onlyId)

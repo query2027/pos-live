@@ -188,7 +188,7 @@ export default function Invites() {
               )}
               <Section
                 title="People in your workspace"
-                footer={data.people.length ? tx("Tap someone who forgot their password to make them a reset link.") : undefined}
+                footer={data.people.length ? tx("Tap someone to make them a password reset link or remove them.") : undefined}
               >
                 {data.people.length ? (
                   <div className="list">

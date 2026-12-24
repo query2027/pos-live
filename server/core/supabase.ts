@@ -1,4 +1,4 @@
-import { env, NotConfiguredError } from "./util.ts";
+import { env, NotConfiguredError, UpstreamError } from "./util.ts";
 
 export interface SupabaseUser {
   id: string;
@@ -34,12 +34,11 @@ export async function supabaseUser(accessToken: string): Promise<SupabaseUser | 
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 401 || res.status === 403) return null;
-  if (!res.ok) throw new Error(`Supabase Auth answered ${res.status}`);
+  if (!res.ok) throw new UpstreamError("Supabase Auth", res.status);
   const u = (await res.json()) as {
     id?: string;
     email?: string;
     email_confirmed_at?: string | null;
-    confirmed_at?: string | null;
     user_metadata?: Record<string, unknown>;
   };
   if (!u.id || !u.email) return null;
@@ -48,7 +47,7 @@ export async function supabaseUser(accessToken: string): Promise<SupabaseUser | 
   return {
     id: u.id,
     email: u.email.trim().toLowerCase(),
-    emailConfirmed: !!(u.email_confirmed_at ?? u.confirmed_at),
+    emailConfirmed: !!u.email_confirmed_at,
     name: name.trim().slice(0, 80),
   };
 }
@@ -67,7 +66,7 @@ export async function recoveryToken(email: string): Promise<string | null> {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 404 || res.status === 422) return null;
-  if (!res.ok) throw new Error(`Supabase generate_link answered ${res.status}`);
+  if (!res.ok) throw new UpstreamError("Supabase generate_link", res.status);
   const data = (await res.json()) as {
     hashed_token?: string;
     properties?: { hashed_token?: string };
@@ -91,7 +90,7 @@ export async function storagePut(key: string, bytes: ArrayBuffer, contentType: s
     body: bytes,
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`Supabase Storage upload answered ${res.status}`);
+  if (!res.ok) throw new UpstreamError("Supabase Storage upload", res.status);
 }
 
 export async function storageGet(key: string): Promise<ArrayBuffer | null> {
@@ -100,7 +99,7 @@ export async function storageGet(key: string): Promise<ArrayBuffer | null> {
     signal: AbortSignal.timeout(20_000),
   });
   if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error(`Supabase Storage answered ${res.status}`);
+  if (!res.ok) throw new UpstreamError("Supabase Storage", res.status);
   return res.arrayBuffer();
 }
 
@@ -111,7 +110,21 @@ export async function ensureBucket(): Promise<void> {
     body: JSON.stringify({ id: bucket(), name: bucket(), public: false }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok && res.status !== 400 && res.status !== 409) throw new Error(`Supabase Storage bucket answered ${res.status}`);
+  if (!res.ok && res.status !== 400 && res.status !== 409) throw new UpstreamError("Supabase Storage bucket", res.status);
+}
+
+export async function bucketState(): Promise<"private" | "public" | "missing"> {
+  const res = await fetch(`${supabaseUrl()}/storage/v1/bucket/${encodeURIComponent(bucket())}`, {
+    headers: adminHeaders(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (res.status === 404 || res.status === 400) {
+    await res.body?.cancel().catch(() => {});
+    return "missing";
+  }
+  if (!res.ok) throw new UpstreamError("Supabase Storage bucket check", res.status);
+  const b = (await res.json()) as { public?: boolean };
+  return b.public === false ? "private" : "public";
 }
 
 type AuthUserDeleter = (id: string) => Promise<void>;
@@ -130,7 +143,7 @@ export async function deleteAuthUser(id: string): Promise<void> {
   });
   await res.body?.cancel().catch(() => {});
   if (res.status === 404) return;
-  if (!res.ok) throw new Error(`Supabase delete user answered ${res.status}`);
+  if (!res.ok) throw new UpstreamError("Supabase delete user", res.status);
 }
 
 export async function storageRemove(keys: string[]): Promise<void> {
@@ -142,6 +155,6 @@ export async function storageRemove(keys: string[]): Promise<void> {
       signal: AbortSignal.timeout(20_000),
     });
     await res.body?.cancel().catch(() => {});
-    if (!res.ok && res.status !== 404) throw new Error(`Supabase Storage delete answered ${res.status}`);
+    if (!res.ok && res.status !== 404) throw new UpstreamError("Supabase Storage delete", res.status);
   }
 }

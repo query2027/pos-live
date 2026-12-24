@@ -7,6 +7,7 @@ import { I, Icon, type IconName } from "../../components/icons";
 import { PdfButton, receiptPath, useTenantDocuments } from "../tools/TenantDocs";
 import "../../styles/tenant.css";
 import { intlLocale, tr, useLocale, useT } from "../../lib/i18n";
+import { fitText } from "../../lib/ui/fit";
 import { MARK_LABEL, onTimeStreak } from "../../lib/streak";
 
 export const METHOD: Record<string, { label: string; icon: IconName; bg: string }> = {
@@ -57,11 +58,15 @@ export default function History() {
                   </span>
                 )}
               </div>
-              <div className="amount mt8 money">{rupees(paidThisYear)}</div>
+              <div className="amount mt8 money" style={fitText(rupees(paidThisYear))}>
+                {rupees(paidThisYear)}
+              </div>
               <div className="due-facts">
                 <div>
                   <div className="k">{t("Still due")}</div>
-                  <div className="v num">{rupees(due)}</div>
+                  <div className="v num" style={fitText(rupees(due))}>
+                    {rupees(due)}
+                  </div>
                 </div>
                 <div>
                   <div className="k">{t("Months paid")}</div>
@@ -173,7 +178,9 @@ function ChargeDetail({ c }: { c: LedgerRow }) {
           {c.unitLabel} · {c.propertyName}
         </div>
         <div className="hero" style={{ padding: "6px 0 4px" }}>
-          <div className="amount">{rupees(c.amount)}</div>
+          <div className="amount" style={fitText(rupees(c.amount))}>
+            {rupees(c.amount)}
+          </div>
         </div>
         <StatusPill status={c.status} />
       </div>

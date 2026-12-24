@@ -32,11 +32,6 @@
     inset 0 0 0 0.5px rgba(0, 0, 0, 0.08),
     0 8px 22px color-mix(in srgb, var(--ios-blue) 34%, transparent);
 }
-.nav-account .avatar {
-  box-shadow:
-    0 0 0 2px var(--lg-fill-strong),
-    0 6px 16px rgba(0, 0, 0, 0.14);
-}
 
 .tabbar {
   --tb-pad: 4px;
@@ -420,10 +415,6 @@ body:has(.welcome-home) .welcome-hero .app-icon {
   box-shadow:
     0 0 0 6px color-mix(in srgb, var(--ios-blue) 9%, transparent),
     0 12px 28px color-mix(in srgb, var(--ios-blue) 26%, transparent);
-}
-
-.avatar[data-initials]::before {
-  content: attr(data-initials);
 }
 
 .text-btn {

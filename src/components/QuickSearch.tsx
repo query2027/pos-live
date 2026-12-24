@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { useApi } from "../lib/api";
@@ -7,11 +7,14 @@ import { features } from "../lib/features";
 import { phoneLabel, rupees } from "../lib/format";
 import { balanceReminderText, telLink, whatsappLink } from "../lib/links";
 import { matchPeople, parseIntent } from "../lib/intent";
-import { haptic } from "../lib/ui/perf";
+import { haptic, motionReduced } from "../lib/ui/perf";
 import { tr, useT } from "../lib/i18n";
+import { openShareQr } from "../lib/ui/shareQr";
 import { startTour } from "../lib/ui/tour";
 import type { RequestListItem, TenantListItem } from "../lib/types";
 import { Icon, I, type IconName } from "./icons";
+import { Avatar } from "./kit/avatar";
+import { StatusPill } from "./kit/list";
 import "../styles/quicksearch.css";
 
 type Item = {
@@ -24,8 +27,18 @@ type Item = {
   to: string;
   keywords?: string;
   tel?: string;
+  face?: boolean;
+  status?: string;
+  flag?: { text: string; tone: "red" | "purple" | "gray" };
   run?: () => void;
 };
+
+type Scope = "All" | "Tenants" | "Requests" | "Actions" | "Go to";
+const SCOPES: Scope[] = ["All", "Tenants", "Requests", "Actions", "Go to"];
+const SCOPE_LABEL: Record<Scope, string> = { All: "All", Tenants: "Tenants", Requests: "Requests", Actions: "Actions", "Go to": "Screens" };
+const PER_GROUP = 6;
+const PER_SCOPE = 40;
+const LEAVE_MS = 150;
 
 const RECENT_KEY = "pos.recent";
 const ORDER: Item["group"][] = ["Smart actions", "Recent", "Actions", "Tenants", "Requests", "Go to"];
@@ -93,8 +106,22 @@ function useItems(open: boolean) {
         keywords,
       });
 
+    const shareQr: Item = {
+      id: "act:share-qr",
+      group: "Actions",
+      title: "Share payment QR",
+      to: "",
+      icon: "qr",
+      tint: "var(--indigo)",
+      keywords: "upi qr code collect pay request amount whatsapp gpay phonepe",
+      run: () => openShareQr(),
+    };
+
     if (role === "owner") {
       act("Scan a payment screenshot", "/scan", "sparkle", "var(--purple)", "ai upi gpay phonepe paytm whatsapp proof receipt utr record payment");
+      items.push(shareQr);
+      act("Scan a bill with AI", "/more/expenses?new=1", "camera", "var(--indigo)", "ai expense invoice receipt photo");
+      if (features.meterReadings) act("Scan a meter with AI", "/more/meters", "gauge", "var(--teal)", "ai electricity water reading photo");
       act("Add a tenant", "/tenants?new=1", "userPlus", "var(--green)", "new tenant lease move in");
       act("Raise a maintenance request", "/requests?new=1", "wrench", "var(--orange)", "repair complaint issue new");
       act("Add a property", "/more/properties?new=1", "building", "var(--indigo)", "new unit flat house");
@@ -120,7 +147,7 @@ function useItems(open: boolean) {
       go("Statements", "/more/statements", "receipt", "var(--indigo)");
       go("Match bank statement", "/more/match", "bank", "var(--green)", "reconcile csv sms utr credit import");
       go("Unit QR codes", "/more/qr", "qr", "var(--label)", "print sticker");
-      go("Backup", "/more/backup", "cloudUp", "var(--gray-text)", "export json download");
+      go("Export & backup", "/more/backup", "cloudUp", "var(--gray-text)", "export photos zip csv excel json download restore");
       go("Account deletion requests", "/more/deletion-requests", "shield", "var(--indigo)", "delete remove erase account former tenant staff privacy");
     } else if (role === "staff") {
       act("Scan the bill with AI", "/expenses?new=1", "sparkle", "var(--purple)", "ai bill invoice receipt expense photo");
@@ -132,6 +159,7 @@ function useItems(open: boolean) {
       if (features.meterReadings) go("Meter readings", "/meters", "gauge", "var(--yellow)", "electricity water");
       go("Expenses", "/expenses", "wallet", "var(--brown)");
     } else {
+      items.push(shareQr);
       act("Report a payment with a screenshot", "/scan", "sparkle", "var(--purple)", "ai upi gpay phonepe paytm proof paid utr");
       act("Raise a maintenance request", "/requests?new=1", "wrench", "var(--orange)", "repair complaint new");
       go("Home", "/", "home", "var(--accent)", "pay rent due");
@@ -156,19 +184,27 @@ function useItems(open: boolean) {
     go("Delete account", "/settings/delete-account", "trash", "var(--red)", "remove erase close account workspace privacy download my data json");
 
     for (const t of tenants.data ?? []) {
-      const bits = [t.unitLabel && `${t.unitLabel}${t.propertyName ? `, ${t.propertyName}` : ""}`];
-      if (t.overdue && t.balance) bits.push(`${rupees(t.balance)} overdue`);
-      else if (t.awaiting) bits.push("payment to confirm");
-      else if (!t.active) bits.push("moved out");
+      const where = [t.unitLabel, t.propertyName].filter(Boolean).join(", ");
+      const flag: Item["flag"] =
+        t.overdue && t.balance
+          ? { text: tr("{amount} overdue", { amount: rupees(t.balance) }), tone: "red" }
+          : t.awaiting
+            ? { text: tr("To confirm"), tone: "purple" }
+            : t.active
+              ? undefined
+              : { text: tr("Moved out"), tone: "gray" };
+      const state = t.overdue && t.balance ? `${rupees(t.balance)} overdue` : t.awaiting ? "payment to confirm" : t.active ? "" : "moved out";
       items.push({
         id: `t:${t.id}`,
         group: "Tenants",
         title: t.fullName,
-        sub: bits.filter(Boolean).join(" · ") || phoneLabel(t.phone),
+        sub: where || phoneLabel(t.phone),
+        face: true,
+        flag,
         icon: "person",
         tint: t.overdue ? "var(--red)" : t.awaiting ? "var(--purple)" : "var(--accent)",
         to: `/tenants/${t.id}`,
-        keywords: `${t.phone} ${t.propertyName} ${t.unitLabel}`,
+        keywords: `${t.phone} ${t.propertyName} ${t.unitLabel} ${state}`,
         tel: t.phone || undefined,
       });
     }
@@ -177,11 +213,12 @@ function useItems(open: boolean) {
         id: `r:${r.id}`,
         group: "Requests",
         title: r.title,
-        sub: [r.unitLabel, r.status.replace(/_/g, " "), r.priority === "high" ? "urgent" : ""].filter(Boolean).join(" · "),
+        sub: [r.unitLabel, r.priority === "high" && r.status !== "done" ? tr("Urgent") : ""].filter(Boolean).join(" · "),
+        status: r.status,
         icon: "wrench",
         tint: r.priority === "high" ? "var(--red)" : "var(--orange)",
         to: `/requests/${r.id}`,
-        keywords: `${r.propertyName} ${r.raisedByName} ${r.assignedName} ${r.status}`,
+        keywords: `${r.propertyName} ${r.raisedByName} ${r.assignedName} ${r.status.replace(/_/g, " ")} ${r.priority === "high" ? "urgent" : ""}`,
       });
     }
     return {
@@ -323,19 +360,62 @@ export function QuickSearch() {
   return createPortal(<Palette onClose={() => set(false)} />, document.body);
 }
 
+function Highlight({ text, query }: { text: string; query: string }) {
+  const low = text.toLowerCase();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length || low.length !== text.length) return <>{text}</>;
+  const spans: [number, number][] = [];
+  for (const w of words) {
+    const starts = [...low.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => m.index);
+    const at = starts.find((i) => low.startsWith(w, i)) ?? low.indexOf(w);
+    if (at >= 0) spans.push([at, at + w.length]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const out: ReactNode[] = [];
+  let pos = 0;
+  for (const [from, to] of spans) {
+    if (from < pos) continue;
+    out.push(text.slice(pos, from), <mark key={from}>{text.slice(from, to)}</mark>);
+    pos = to;
+  }
+  out.push(text.slice(pos));
+  return <>{out}</>;
+}
+
+function Lines() {
+  return (
+    <div className="qs-sec" aria-hidden="true">
+      <div className="qs-items">
+        {[0, 1, 2].map((i) => (
+          <div className="qs-item qs-wait" key={i}>
+            <span className="sk qs-wait-ic" />
+            <span className="qs-text">
+              <span className="sk sk-line" style={{ width: `${54 - i * 9}%` }} />
+              <span className="sk sk-line sm" style={{ width: `${34 + i * 6}%` }} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Palette({ onClose }: { onClose: () => void }) {
   const nav = useNavigate();
   const { items, loading, tenants, role } = useItems(true);
   const { me } = useAuth();
   const owner = me?.profile?.fullName || "Owner";
   const [q, setQ] = useState("");
+  const [scope, setScope] = useState<Scope>("All");
   const [active, setActive] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const returnTo = useRef<Element | null>(document.activeElement);
   const id = useId();
   const t = useT();
   const touch = useMemo(() => matchMedia("(pointer: coarse)").matches, []);
+  const query = q.trim();
 
   useEffect(() => {
     input.current?.focus();
@@ -348,8 +428,34 @@ function Palette({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(onClose, LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, onClose]);
+  const dismiss = () => (motionReduced() ? onClose() : setLeaving(true));
+
+  const matches = useMemo(() => {
+    if (!query) return items;
+    return items
+      .map((i) => ({ i, s: score(i, query) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => ORDER.indexOf(a.i.group) - ORDER.indexOf(b.i.group) || b.s - a.s)
+      .map((x) => x.i);
+  }, [query, items]);
+
+  const counts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const i of matches) n.set(i.group, (n.get(i.group) ?? 0) + 1);
+    return n;
+  }, [matches]);
+  const scopes = useMemo(() => {
+    const has = new Set(items.map((i) => i.group));
+    return SCOPES.filter((s) => s === "All" || has.has(s));
+  }, [items]);
+
   const results = useMemo(() => {
-    const query = q.trim();
+    if (scope !== "All") return matches.filter((i) => i.group === scope).slice(0, PER_SCOPE);
     if (!query) {
       const recent = readRecent()
         .map((rid) => items.find((i) => i.id === rid))
@@ -359,26 +465,38 @@ function Palette({ onClose }: { onClose: () => void }) {
       return [
         ...recent,
         ...items.filter((i) => i.group === "Actions" && !shown.has(i.id)),
-        ...items.filter((i) => i.group === "Go to" && !shown.has(i.id)).slice(0, touch ? undefined : 6),
+        ...items.filter((i) => i.group === "Go to" && !shown.has(i.id)).slice(0, touch ? undefined : PER_GROUP),
       ];
     }
     const smart = role === "owner" ? smartItems(query, tenants, owner, nav) : [];
+    const taken = new Map<string, number>();
     return [
       ...smart,
-      ...items
-        .map((i) => ({ i, s: score(i, query) }))
-        .filter((x) => x.s > 0)
-        .sort((a, b) => ORDER.indexOf(a.i.group) - ORDER.indexOf(b.i.group) || b.s - a.s)
-        .reduce<Item[]>((acc, x) => {
-          if (acc.filter((y) => y.group === x.i.group).length < 6) acc.push(x.i);
-          return acc;
-        }, []),
+      ...matches.filter((i) => {
+        const n = taken.get(i.group) ?? 0;
+        taken.set(i.group, n + 1);
+        return n < PER_GROUP;
+      }),
     ];
-  }, [q, items, touch, role, tenants, owner, nav]);
+  }, [query, scope, matches, items, touch, role, tenants, owner, nav]);
 
-  useEffect(() => setActive(0), [q]);
+  const sections = useMemo(() => {
+    const out: { group: Item["group"]; from: number; rows: Item[] }[] = [];
+    results.forEach((r, i) => {
+      const last = out[out.length - 1];
+      if (last?.group === r.group) last.rows.push(r);
+      else out.push({ group: r.group, from: i, rows: [r] });
+    });
+    return out;
+  }, [results]);
+
   useEffect(() => {
-    list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+    setActive(0);
+    list.current?.scrollTo({ top: 0 });
+  }, [q, scope]);
+  useEffect(() => {
+    if (active > 0) list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+    else list.current?.scrollTo({ top: 0 });
   }, [active]);
 
   const choose = (item: Item | undefined) => {
@@ -394,10 +512,22 @@ function Palette({ onClose }: { onClose: () => void }) {
     nav(item.to);
   };
 
+  const pickScope = (s: Scope) => {
+    haptic("nav");
+    setScope(s);
+    if (!touch) input.current?.focus();
+  };
+  const type = (text: string) => {
+    haptic();
+    setScope("All");
+    setQ(text);
+    input.current?.focus();
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(results.length - 1, a + 1));
+      setActive((a) => Math.min(Math.max(0, results.length - 1), a + 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(0, a - 1));
@@ -410,19 +540,25 @@ function Palette({ onClose }: { onClose: () => void }) {
       choose(results[active]);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      dismiss();
     } else if (e.key === "Tab") {
       e.preventDefault();
+      const at = scopes.indexOf(scope);
+      setScope(scopes[(at + (e.shiftKey ? scopes.length - 1 : 1)) % scopes.length]);
     }
   };
 
-  let lastGroup = "";
+  const waiting = loading && (scope === "Tenants" || scope === "Requests" || !!query);
   return (
-    <div className="qs-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="qs-root" data-leaving={leaving ? "" : undefined} onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
       <div className="qs" role="dialog" aria-modal="true" aria-label={t("Quick search")}>
         <div className="qs-bar">
           <div className="qs-field">
-            <I.search aria-hidden="true" />
+            <span className="qs-mono" data-busy={waiting ? "" : undefined} aria-hidden="true">
+              <span key={query ? "look" : "rest"} data-look={query ? "" : undefined}>
+                🧐
+              </span>
+            </span>
             <input
               ref={input}
               value={q}
@@ -456,10 +592,21 @@ function Palette({ onClose }: { onClose: () => void }) {
               </button>
             )}
           </div>
-          <button type="button" className="qs-close" onClick={onClose} aria-label={t("Close search")} title={t("Close")}>
+          <button type="button" className="qs-close" onClick={dismiss} aria-label={t("Close search")} title={t("Close")}>
             <I.x aria-hidden="true" />
             <span className="qs-close-text">{t("Close")}</span>
           </button>
+        </div>
+        <div className="qs-scopes" role="group" aria-label={t("Filter results")}>
+          {scopes.map((s) => {
+            const n = s === "All" ? 0 : (counts.get(s) ?? 0);
+            return (
+              <button key={s} type="button" className="qs-scope" aria-pressed={scope === s} onClick={() => pickScope(s)}>
+                {t(SCOPE_LABEL[s])}
+                {query && s !== "All" && <span className="qs-n">{n}</span>}
+              </button>
+            );
+          })}
         </div>
         <div
           className="qs-list"
@@ -469,60 +616,108 @@ function Palette({ onClose }: { onClose: () => void }) {
           ref={list}
           onTouchMove={() => document.activeElement === input.current && input.current?.blur()}
         >
-          {results.map((r, i) => {
-            const head = r.group !== lastGroup ? r.group : "";
-            lastGroup = r.group;
+          {sections.map((sec) => {
+            const total = sec.group === "Smart actions" || sec.group === "Recent" ? sec.rows.length : (counts.get(sec.group) ?? 0);
+            const more = !!query && scope === "All" && total > sec.rows.length;
             return (
-              <div key={`${r.group}-${r.id}`} role="presentation">
-                {head && (
-                  <div className="qs-group" role="presentation">
-                    {t(head)}
-                  </div>
-                )}
-                <div
-                  id={`${id}-${i}`}
-                  data-i={i}
-                  role="option"
-                  aria-selected={i === active}
-                  className={`qs-item ${i === active ? "on" : ""} ${r.group === "Smart actions" ? "smart" : ""}`}
-                  onMouseMove={() => i !== active && setActive(i)}
-                  onClick={() => choose(r)}
-                >
-                  <span className="qs-ic" style={{ background: r.tint }}>
-                    <Icon name={r.icon} />
-                  </span>
-                  <span className="qs-text">
-                    <span className="qs-title">{/^[trs]:/.test(r.id) ? r.title : t(r.title)}</span>
-                    {r.sub && <span className="qs-sub">{r.sub}</span>}
-                  </span>
-                  {r.tel && (
-                    <a
-                      className="qs-call"
-                      href={telLink(r.tel)}
-                      onClick={(e) => e.stopPropagation()}
-                      aria-label={t("Call {name}", { name: r.title })}
-                      tabIndex={-1}
-                    >
-                      <I.call aria-hidden="true" />
-                    </a>
+              <div key={sec.group} className="qs-sec" role="group" aria-label={t(sec.group)}>
+                <div className="qs-group" aria-hidden="true">
+                  <span>{t(sec.group)}</span>
+                  {more && (
+                    <button type="button" tabIndex={-1} onClick={() => pickScope(sec.group as Scope)}>
+                      {t("See all {n}", { n: total })}
+                    </button>
                   )}
-                  {i === active && (
-                    <span className="qs-enter" aria-hidden="true">
-                      ↵
-                    </span>
-                  )}
+                </div>
+                <div className="qs-items" role="presentation">
+                  {sec.rows.map((r, k) => {
+                    const i = sec.from + k;
+                    const data = /^[trs]:/.test(r.id);
+                    return (
+                      <div
+                        key={r.id}
+                        id={`${id}-${i}`}
+                        data-i={i}
+                        role="option"
+                        aria-selected={i === active}
+                        className={`qs-item ${i === active ? "on" : ""} ${r.group === "Smart actions" ? "smart" : ""}`}
+                        onMouseMove={() => i !== active && setActive(i)}
+                        onClick={() => choose(r)}
+                      >
+                        {r.face ? (
+                          <Avatar name={r.title} />
+                        ) : (
+                          <span className="qs-ic" style={{ background: r.tint }}>
+                            <Icon name={r.icon} />
+                          </span>
+                        )}
+                        <span className="qs-text">
+                          <span className="qs-title">
+                            <Highlight text={data ? r.title : t(r.title)} query={r.group === "Smart actions" ? "" : query} />
+                          </span>
+                          {r.sub && (
+                            <span className="qs-sub">
+                              <Highlight text={r.sub} query={data && r.group !== "Smart actions" ? query : ""} />
+                            </span>
+                          )}
+                        </span>
+                        {r.flag && <span className={`pill ${r.flag.tone}`}>{r.flag.text}</span>}
+                        {r.status && <StatusPill status={r.status} plain />}
+                        {r.tel && (
+                          <a
+                            className="qs-call"
+                            href={telLink(r.tel)}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={t("Call {name}", { name: r.title })}
+                            tabIndex={-1}
+                          >
+                            <I.call aria-hidden="true" />
+                          </a>
+                        )}
+                        <span className="qs-enter" aria-hidden="true">
+                          ↵
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
           })}
-          {!results.length && (
-            <div className="qs-empty" role="status">
-              {loading ? t("Searching…") : t("Nothing matches “{q}”. Try a name, unit, phone number or screen.", { q: q.trim() })}
-              {!loading && role === "owner" && (
-                <span style={{ display: "block", marginTop: 8 }}>{t("Tip: type a command like “call Ravi”, “remind Asha” or “paid 12000 Ravi”.")}</span>
+          {!results.length && waiting && <Lines />}
+          {!results.length && !waiting && (
+            <div className="qs-empty">
+              <span className="qs-empty-face" aria-hidden="true">
+                🧐
+              </span>
+              <b>{query ? t("Nothing matches “{q}”", { q: query }) : t("Nothing here yet")}</b>
+              {query && <span>{t("Try a name, unit, phone number or screen.")}</span>}
+              {query && scope !== "All" && (
+                <button type="button" className="chip" onClick={() => pickScope("All")}>
+                  {t("Search everything")}
+                </button>
+              )}
+              {query && scope === "All" && role === "owner" && (
+                <>
+                  <span>{t("You can also type a command:")}</span>
+                  <span className="qs-tries">
+                    {[
+                      ["call ", "call Ravi"],
+                      ["remind ", "remind Asha"],
+                      ["paid ", "paid 12000 Ravi"],
+                    ].map(([start, sample]) => (
+                      <button key={start} type="button" className="chip" onClick={() => type(start)}>
+                        {sample}
+                      </button>
+                    ))}
+                  </span>
+                </>
               )}
             </div>
           )}
+        </div>
+        <div className="vh" role="status">
+          {waiting ? t("Searching…") : query ? (results.length === 1 ? t("1 result") : t("{n} results", { n: results.length })) : ""}
         </div>
         <div className="qs-foot" aria-hidden="true">
           <span>
@@ -531,6 +726,9 @@ function Palette({ onClose }: { onClose: () => void }) {
           </span>
           <span>
             <kbd>↵</kbd> {t("open")}
+          </span>
+          <span>
+            <kbd>Tab</kbd> {t("filter")}
           </span>
           <span>
             <kbd>Esc</kbd> {t("close")}

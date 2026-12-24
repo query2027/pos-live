@@ -43,6 +43,18 @@ export const RELEASES: Release[] = [
         text: "Share a screenshot from WhatsApp or a UPI app and the amount, date, payer and UTR fill in as they're read. Meter photos and bills fill in the same way.",
       },
       {
+        icon: "qr",
+        tone: "var(--indigo)",
+        title: "Share a payment QR",
+        text: "Send a UPI QR code for any amount or a tenant's exact due from Home, More, search or the Q key. Tenants can share one so someone else can pay their rent.",
+      },
+      {
+        icon: "restore",
+        tone: "var(--teal)",
+        title: "Export everything in one ZIP",
+        text: "More → Export & backup packs your full backup, a spreadsheet for every topic and your photos sorted into folders. Restore the ZIP in a new account and the photos come back with the records.",
+      },
+      {
         icon: "inbox",
         tone: "var(--red-fill)",
         title: "A calm Home",

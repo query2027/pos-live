@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { dateLabel, daysFromToday, firstName, greeting, longToday, monthLabel, monthName, rupees, todayISO } from "../../lib/format";
 import { whatsappLink } from "../../lib/links";
 import { haptic } from "../../lib/ui/perf";
+import { fitText } from "../../lib/ui/fit";
 import { useT } from "../../lib/i18n";
 import type { Dashboard, LedgerResponse, LedgerRow, RemindersResponse, TenantListItem } from "../../lib/types";
 import { features } from "../../lib/features";
@@ -23,7 +24,6 @@ import {
   ErrorState,
   InlineError,
   Empty,
-  AiScanCard,
   Bell,
   useOnlineNow,
 } from "../../components/kit";
@@ -35,6 +35,7 @@ import { ChargeSheet, chargeSub } from "./ChargeSheet";
 import { AwaitingCard, pendingOf } from "./Confirm";
 import { SmartInsights } from "../../components/SmartInsights";
 import { Stack } from "../../components/Stack";
+import { QuickDuo } from "../../components/QuickActions";
 import { OutboxButton } from "../../components/OutboxButton";
 import { markReminded, smartReminder } from "../../lib/followups";
 import { FollowBadge } from "./FollowUps";
@@ -159,6 +160,13 @@ export default function OwnerHome() {
 
   const pct = data.due ? Math.min(1, data.collected / data.due) : 0;
   const left = Math.max(0, data.due - data.collected);
+  const facts = (
+    [
+      ["to collect", left],
+      ["total outstanding", data.outstanding > left ? data.outstanding : 0],
+      ["paid ahead", data.advance ?? 0],
+    ] as [string, number][]
+  ).filter(([, n]) => n > 0);
   const openRequests = data.openRequests ?? [];
   const urgentRequests = openRequests.filter((r) => r.priority === "high");
   const otherRequests = openRequests.filter((r) => r.priority !== "high");
@@ -257,49 +265,37 @@ export default function OwnerHome() {
       <div className="wide-cols home-cols">
         <div className="wide-col">
           <Section>
-            <TiltHero className="hero collect-hero">
-              <button
-                type="button"
-                style={{ width: "100%", textAlign: "left", display: "block" }}
-                onClick={() => nav("/rent")}
-                onPointerDown={() => prefetch("/api/ledger")}
-              >
-                <div className="between">
-                  <span className="ha-row">
-                    <HeroArt art={data.due > 0 && left <= 0 ? "paid" : "rent"} />
+            <TiltHero className={`hero collect-hero ${data.due > 0 && left <= 0 ? "is-clear" : ""}`}>
+              <span className="hero-skyline" aria-hidden="true" />
+              <button type="button" className="hero-open" onClick={() => nav("/rent")} onPointerDown={() => prefetch("/api/ledger")}>
+                <div className="hero-lead">
+                  <div className="grow">
                     <span className="k">{tx("{value} rent collected", { value: monthName(data.month) })}</span>
-                  </span>
-                  <span className="pill green">
+                    <span className="amount" style={fitText(rupees(data.collected))}>
+                      <CountUp id="home-collected" value={data.collected} format={rupees} />
+                    </span>
+                    <span className="of">{tx("of {amount}", { amount: rupees(data.due) })}</span>
+                  </div>
+                  <span className="hero-ring" style={{ "--score": pct * 100 } as CSSProperties}>
+                    <svg viewBox="0 0 44 44" aria-hidden="true">
+                      <circle className="track" cx="22" cy="22" r="19" pathLength="100" />
+                      {pct > 0 && <circle className="fill" cx="22" cy="22" r="19" pathLength="100" />}
+                    </svg>
                     <CountUp id="home-pct" value={Math.round(pct * 100)} format={(n) => `${n}%`} />
                   </span>
                 </div>
-                <div className="mt8">
-                  <span className="amount">
-                    <CountUp id="home-collected" value={data.collected} format={rupees} />
-                  </span>{" "}
-                  <span className="of">{tx("of {amount}", { amount: rupees(data.due) })}</span>
-                </div>
-                <div className="meter" aria-hidden="true">
-                  <span style={{ "--p": pct } as CSSProperties} />
-                </div>
-                <div className="legend">
-                  <span>
-                    <i style={{ background: "var(--green)" }} /> {tx("Collected")}
-                  </span>
-                  <span>
-                    <i style={{ background: "var(--fill)" }} /> {rupees(left)} {tx("to collect")}
-                  </span>
-                  {data.outstanding > left && (
-                    <span>
-                      <i style={{ background: "var(--red)" }} /> {rupees(data.outstanding)} {tx("total outstanding")}
-                    </span>
-                  )}
-                  {(data.advance ?? 0) > 0 && (
-                    <span>
-                      <i style={{ background: "var(--indigo)" }} /> {rupees(data.advance)} {tx("paid ahead")}
-                    </span>
-                  )}
-                </div>
+                {facts.length > 0 && (
+                  <div className="wallet-facts">
+                    {facts.map(([k, v]) => (
+                      <div key={k}>
+                        <div className="k">{tx(k)}</div>
+                        <div className="v num" style={fitText(rupees(v))}>
+                          {rupees(v)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {forecast && (
                   <div className="forecast-line">
                     <I.chart />
@@ -311,6 +307,10 @@ export default function OwnerHome() {
               </button>
               <PropertyProgress rows={rows} month={data.month} />
             </TiltHero>
+          </Section>
+
+          <Section>
+            <QuickDuo role="owner" />
           </Section>
 
           <Section>
@@ -642,11 +642,7 @@ export default function OwnerHome() {
             }
           >
             <WhatsNewCard />
-            {ledger.data && <SmartInsights rows={rows} month={data.month} owner={owner} exclude={["forecast"]} bare />}
-
-            <Section>
-              <AiScanCard role="owner" />
-            </Section>
+            {ledger.data && <SmartInsights rows={rows} month={data.month} owner={owner} exclude={["forecast"]} />}
 
             {otherRequests.length > 0 && (
               <Section title="Open requests" action={<button onClick={() => nav("/requests")}>{tx("See all")}</button>}>

@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useApi } from "../../lib/api";
 import { upiLink, validUpiId } from "../../lib/links";
+import type { QrCard } from "../../lib/share/upiRequest";
 import type { QrResponse } from "../../lib/types";
 import { payRef, PURPOSE_LABEL, type PayRefKind } from "../../../shared/payRef.ts";
-import { Empty, ErrorState, NavButton, Page, QR, Row, Section, Segmented, SkeletonPage } from "../../components/kit";
+import { Empty, ErrorState, NavButton, Page, QR, Row, Section, Segmented, SkeletonPage, Spinner, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
 import { useT } from "../../lib/i18n";
+import "../../styles/quick.css";
 
 const unitLink = (code: string) => `${location.origin}/u/${code}`;
 const payUnitLink = (code: string) => `${location.origin}/pay/u/${code}`;
@@ -14,6 +16,39 @@ const payUnitLink = (code: string) => `${location.origin}/pay/u/${code}`;
 type Kind = "access" | "rent" | "open";
 type Purpose = Extract<PayRefKind, "D" | "M" | "X">;
 const PURPOSES: Purpose[] = ["D", "M", "X"];
+
+function ShareCode({ card, text }: { card: Omit<QrCard, "filename"> & { label: string }; text: string }) {
+  const t = useT();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  async function share() {
+    setBusy(true);
+    try {
+      const m = await import("../../lib/share/upiRequest");
+      const { label, ...rest } = card;
+      const file = await m.renderQrCard({ ...rest, filename: `pos-qr-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png` });
+      const result = await m.shareQrCard(file, text);
+      if (result === "copied") toast("QR card copied. Paste it into any chat.", "copy");
+      else if (result === "downloaded") toast("QR card downloaded. Attach it to any chat.", "download");
+      else if (result === "retry") toast("QR card ready. Tap Share again.", "qr");
+    } catch {
+      toast("Couldn't share the QR code.", "alert");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="btn tinted sm auto no-print qr-share"
+      disabled={busy}
+      onClick={() => void share()}
+      aria-label={t("Share the QR code for {label}", { label: card.label })}
+    >
+      {busy ? <Spinner size={16} /> : <I.share />} {t("Share")}
+    </button>
+  );
+}
 
 export default function QrCodes() {
   const t = useT();
@@ -172,6 +207,18 @@ export default function QrCodes() {
                             <a className="t-sub c-accent no-print pay-qr-open" href={payUnitLink(u.payCode)} target="_blank" rel="noopener noreferrer">
                               {t("Preview")}
                             </a>
+                            <ShareCode
+                              card={{
+                                label: u.label,
+                                link: payUnitLink(u.payCode),
+                                heading: "SCAN TO PAY RENT",
+                                amount: u.label,
+                                line: u.propertyName,
+                                payee: payee.name || "Owner",
+                                details: ["Scan with your phone camera", "Shows what's due today and opens your UPI app"],
+                              }}
+                              text={`Pay rent for ${u.label}, ${u.propertyName}: ${payUnitLink(u.payCode)}`}
+                            />
                           </div>
                         );
                       const ref = payRef(purpose, u.unitId);
@@ -184,6 +231,18 @@ export default function QrCodes() {
                             {u.label}
                           </div>
                           <div className="t-sub c2 num">{t("Ref {ref}", { ref })}</div>
+                          <ShareCode
+                            card={{
+                              label: u.label,
+                              link,
+                              heading: "SCAN TO PAY BY UPI",
+                              amount: "Any amount",
+                              line: `${PURPOSE_LABEL[purpose]} · ${u.label}`,
+                              payee: payee.name || "Owner",
+                              details: [`UPI ID: ${payee.upiId}`, "Scan with GPay, PhonePe, Paytm, BHIM or any UPI app", `Ref: ${ref}`],
+                            }}
+                            text={`${PURPOSE_LABEL[purpose]} for ${u.label}. UPI ID: ${payee.upiId}. Reference: ${ref}`}
+                          />
                         </div>
                       );
                     })}

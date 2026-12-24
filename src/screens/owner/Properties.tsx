@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, invalidate, useApi } from "../../lib/api";
 import { parseRentAmount, rupees } from "../../lib/format";
@@ -12,6 +12,11 @@ import "../../styles/owner.css";
 import { useT } from "../../lib/i18n";
 
 const TYPES = ["1RK", "1BHK", "2BHK", "3BHK", "Studio", "Shop", "Other"];
+
+function buildingSrc(units: WorkspaceUnit[]) {
+  const n = units.some((u) => u.type === "Shop") ? 3 : units.length <= 2 ? 2 : units.length >= 8 ? 4 : 1;
+  return `/img/building/${n}.webp`;
+}
 
 type Edit = { kind: "property"; p?: WorkspaceProperty } | { kind: "unit"; propertyId: number; u?: WorkspaceUnit };
 
@@ -63,12 +68,8 @@ export default function Properties() {
         />
       ) : (
         data.properties.map((p) => (
-          <Section
-            key={p.id}
-            title={p.name}
-            action={<button onClick={() => setEdit({ kind: "property", p })}>{tx("Edit")}</button>}
-            footer={p.address || undefined}
-          >
+          <Section key={p.id} title={p.name} action={<button onClick={() => setEdit({ kind: "property", p })}>{tx("Edit")}</button>}>
+            <PropertyCard p={p} />
             <div className="list">
               {p.units.map((u) => (
                 <button type="button" key={u.id} className="row" onClick={() => setEdit({ kind: "unit", propertyId: p.id, u })}>
@@ -134,6 +135,28 @@ export default function Properties() {
         )}
       </Sheet>
     </Page>
+  );
+}
+
+function PropertyCard({ p }: { p: WorkspaceProperty }) {
+  const tx = useT();
+  const total = p.units.length;
+  const occupied = p.units.filter((u) => u.tenancy);
+  const rent = occupied.reduce((sum, u) => sum + (u.tenancy?.rent ?? 0), 0);
+  return (
+    <div className="prop-card">
+      <img src={buildingSrc(p.units)} alt="" width={92} height={92} decoding="async" draggable={false} />
+      <div className="grow">
+        <b>{total ? tx("{occupied} of {total} units let", { occupied: occupied.length, total }) : tx("No units yet")}</b>
+        {rent > 0 && <span className="sub num">{tx("{amount} rent a month", { amount: rupees(rent) })}</span>}
+        {p.address && <span className="sub">{p.address}</span>}
+        {total > 0 && (
+          <div className="stat-meter" aria-hidden="true">
+            <span style={{ "--p": occupied.length / total, background: "var(--green)" } as CSSProperties} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

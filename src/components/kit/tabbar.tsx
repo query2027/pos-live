@@ -6,7 +6,8 @@ import { setNavIntent } from "../../lib/ui/motion";
 import { useT } from "../../lib/i18n";
 import { useAuth } from "../../lib/auth";
 import { openQuickSearch } from "../QuickSearch";
-import { Avatar } from "./list";
+import { Avatar } from "./avatar";
+import { useMyPhoto } from "../../lib/people";
 
 export interface Tab {
   to: string;
@@ -23,6 +24,7 @@ export function TabBar({ tabs, onIntent }: { tabs: Tab[]; onIntent?: (to: string
   const { me } = useAuth();
   const who = me?.profile?.fullName || me?.user.email || tl("You");
   const role = me?.profile?.role;
+  const photo = useMyPhoto();
   const active = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));
   const lens = useRef({ at: active, moves: 0, dir: 1 });
   if (lens.current.at !== active) {
@@ -94,7 +96,7 @@ export function TabBar({ tabs, onIntent }: { tabs: Tab[]; onIntent?: (to: string
             </kbd>
           </button>
           <NavLink to="/settings" className="tab-me" data-tour="settings">
-            <Avatar name={who} />
+            <Avatar name={who} photo={photo} />
             <span className="tab-me-text">
               <b>{who}</b>
               {role && <span>{tl(role[0].toUpperCase() + role.slice(1))}</span>}

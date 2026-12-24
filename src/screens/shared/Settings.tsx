@@ -17,7 +17,6 @@ import { getGestures, setGestures, useGestures, type GesturePrefs } from "../../
 import { getSound, play, setSound, type SoundPrefs, type SoundVolume } from "../../lib/ui/sound";
 import { getLocale, LOCALES, setLocale, tr, useLocale, useT, type Locale } from "../../lib/i18n";
 import {
-  Avatar,
   Disclosure,
   errorText,
   Field,
@@ -39,6 +38,8 @@ import { IconTile } from "../../components/ClayIcon";
 import { Alert } from "../../components/Alert";
 import { openQuickSearch } from "../../components/QuickSearch";
 import { UpdateStatusCard } from "../../components/UpdateCards";
+import { AvatarEditor } from "../../components/AvatarEditor";
+import { useMyPhoto } from "../../lib/people";
 import { DownloadMyDataRow } from "../../components/DownloadMyDataRow";
 
 const samePhone = (input: string, saved: string | null | undefined) => {
@@ -58,6 +59,7 @@ export default function Settings() {
   const { me, signOut } = useAuth();
   const toast = useToast();
   const profile = me?.profile;
+  const photo = useMyPhoto();
   const role = profile?.role ?? "owner";
   const [perf, setPerfState] = useState<PerfPref>(getPerfPref());
   const [signingOut, setSigningOut] = useState(false);
@@ -84,7 +86,6 @@ export default function Settings() {
     setSigningOut(true);
     try {
       await api("/api/account/signout-all", { method: "POST" });
-      await supabaseSignOut("global");
       await signOut();
     } catch (e) {
       toast(errorText(e, "Couldn't sign out your devices."), "alert");
@@ -100,7 +101,7 @@ export default function Settings() {
   return (
     <Page title="Settings" back tabs={false} grouped>
       <section className="set-hero" aria-label={t("Your profile")}>
-        <Avatar name={name} size="lg" />
+        <AvatarEditor name={name} photo={photo} />
         <div className="set-hero-text">
           <h2 className="set-hero-name">{name}</h2>
           {email && <p className="set-hero-sub">{email}</p>}
@@ -159,7 +160,7 @@ export default function Settings() {
         <DevicesSection />
         <div className="list icons mt12">
           <Row icon="lock" iconBg="var(--label-2)" title="Your data" sub="Only people in your workspace can see it" />
-          <DownloadMyDataRow sub="A copy of everything pOS holds about you, as a JSON file" />
+          <DownloadMyDataRow sub="A ZIP with everything pOS holds about you, photos included" />
           <Row icon="out" iconBg="var(--red)" title="Sign out everywhere" danger onClick={() => setEverywhere(true)} />
           <Row
             icon="trash"
@@ -698,6 +699,7 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
       step = "session";
       const { data } = await sb.auth.getSession();
       await api("/api/account/password", { method: "POST", body: { accessToken: data.session?.access_token ?? "" } });
+      void supabaseSignOut();
       toast("Password changed. Other devices were signed out.");
       invalidate(SESSIONS_KEY);
       close();

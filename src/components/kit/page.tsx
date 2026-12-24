@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { I, Icon, type IconName } from "../icons";
-import { avatarGradient, initials } from "../../lib/format";
+import { Avatar } from "./avatar";
+import { useMyPhoto } from "../../lib/people";
 import { haptic } from "../../lib/ui/perf";
 import { arrival, setBackIntent, type Enter } from "../../lib/ui/motion";
 import { trNode, useT } from "../../lib/i18n";
@@ -194,6 +195,7 @@ export function AccountButton() {
   const nav = useNavigate();
   const { me } = useAuth();
   const who = me?.profile?.fullName || me?.user.email || t("You");
+  const photo = useMyPhoto();
   return (
     <button
       type="button"
@@ -206,7 +208,7 @@ export function AccountButton() {
         nav("/settings");
       }}
     >
-      <span className="avatar" aria-hidden="true" data-initials={initials(who)} style={{ background: avatarGradient(who) }} />
+      <Avatar name={who} photo={photo} />
     </button>
   );
 }

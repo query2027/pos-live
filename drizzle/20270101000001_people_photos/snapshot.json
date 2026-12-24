@@ -1,0 +1,418 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1973f9a2-7904-4407-8901-d2f04d93f3f7",
+  "prevIds": [
+    "0602ef12-9d26-4964-8401-f403d2cca703"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "people_photos"
+      ],
+      "writes": [
+        "s|tbl|public.people_photos",
+        "n|tbl|public.people_photos",
+        "e|tbl|public.people_photos",
+        "n|rel|public.people_photos",
+        "n|type|public.people_photos",
+        "n|rel|public.people_photos_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people_photos",
+        "people_photos_owner_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_photos_owner_idx",
+        "n|idx|public.people_photos_owner_idx",
+        "e|idx|public.people_photos_owner_idx",
+        "n|rel|public.people_photos_owner_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|col|public.people_photos.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people_photos",
+        "people_photos_profile_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_photos_profile_idx",
+        "n|idx|public.people_photos_profile_idx",
+        "e|idx|public.people_photos_profile_idx",
+        "n|rel|public.people_photos_profile_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|col|public.people_photos.profile_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people_photos",
+        "people_photos_tenant_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_photos_tenant_idx",
+        "n|idx|public.people_photos_tenant_idx",
+        "e|idx|public.people_photos_tenant_idx",
+        "n|rel|public.people_photos_tenant_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|col|public.people_photos.tenant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "people_photos"
+      ],
+      "writes": [
+        "s|fk|public.people_photos.people_photos_owner_id_profiles_id_fkey",
+        "n|fk|public.people_photos.people_photos_owner_id_profiles_id_fkey",
+        "e|fk|public.people_photos.people_photos_owner_id_profiles_id_fkey",
+        "n|con|public.people_photos.people_photos_owner_id_profiles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|tbl|public.profiles",
+        "n|sch|public",
+        "n|col|public.people_photos.owner_id",
+        "n|col|public.profiles.id",
+        "e|uniqueness|public.profiles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "people_photos"
+      ],
+      "writes": [
+        "s|fk|public.people_photos.people_photos_profile_id_profiles_id_fkey",
+        "n|fk|public.people_photos.people_photos_profile_id_profiles_id_fkey",
+        "e|fk|public.people_photos.people_photos_profile_id_profiles_id_fkey",
+        "n|con|public.people_photos.people_photos_profile_id_profiles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|tbl|public.profiles",
+        "n|sch|public",
+        "n|col|public.people_photos.profile_id",
+        "n|col|public.profiles.id",
+        "e|uniqueness|public.profiles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "people_photos"
+      ],
+      "writes": [
+        "s|fk|public.people_photos.people_photos_tenant_id_tenants_id_fkey",
+        "n|fk|public.people_photos.people_photos_tenant_id_tenants_id_fkey",
+        "e|fk|public.people_photos.people_photos_tenant_id_tenants_id_fkey",
+        "n|con|public.people_photos.people_photos_tenant_id_tenants_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.people_photos",
+        "n|sch|public",
+        "n|tbl|public.tenants",
+        "n|sch|public",
+        "n|col|public.people_photos.tenant_id",
+        "n|col|public.tenants.id",
+        "e|uniqueness|public.tenants.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "people_photos",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "owner_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "profile_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "tenant_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "photo_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_owner_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_profile_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "profile_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_tenant_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tenant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_owner_id_profiles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "profiles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_profile_id_profiles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "profile_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "profiles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_tenant_id_tenants_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tenants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people_photos",
+        "name": "people_photos_one_person_check",
+        "value": "num_nonnulls(\"profile_id\", \"tenant_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

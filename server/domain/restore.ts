@@ -17,6 +17,7 @@ import {
   properties,
   recurringExpenses,
   requestComments,
+  restorePhotos,
   collectionNotes,
   unitReceipts,
   settlementDeductions,
@@ -27,8 +28,12 @@ import {
   tenants,
   transaction,
   units,
+  type RestorePhotoKind,
 } from "../db/index.ts";
+import { isPhotoKey } from "../core/util.ts";
+import { linkPhoto } from "./photoRestore.ts";
 import { isoDate, isoMonth, normalizeUpiId } from "../../shared/validate.ts";
+import { logError } from "../core/log.ts";
 
 type Row = Record<string, unknown>;
 
@@ -228,6 +233,8 @@ type RestoreCounts = Record<TableKey, number>;
 function readBackup(doc: unknown): {
   owner: Row;
   rows: Record<TableKey, Row[]>;
+  proofs: Row[];
+  faces: Row[];
 } {
   if (!doc || typeof doc !== "object") throw new RestoreError("This file isn't a pOS backup.");
   const d = doc as Row;
@@ -245,7 +252,62 @@ function readBackup(doc: unknown): {
     total += list.length;
   }
   if (total > MAX_ROWS) throw new RestoreError("This backup is too large to restore in the app.");
-  return { owner: d.owner as Row, rows };
+  const extra = (v: unknown) => (Array.isArray(v) ? v.filter((r): r is Row => !!r && typeof r === "object" && !Array.isArray(r)).slice(0, MAX_ROWS) : []);
+  return { owner: d.owner as Row, rows, proofs: extra(d.paymentProofs), faces: extra(d.peoplePhotos) };
+}
+
+interface BackupPhoto {
+  kind: RestorePhotoKind;
+  key: string;
+  target: number | null;
+  details: Row;
+  addedAt: Date;
+}
+
+const PHOTO_TABLE: Record<Exclude<RestorePhotoKind, "owner">, TableKey> = {
+  request: "maintenanceRequests",
+  comment: "requestComments",
+  meter: "meterReadings",
+  proof: "payments",
+  tenant: "tenants",
+};
+const PHOTOS_PER_REQUEST = 6;
+const IN_ROW = new Set<RestorePhotoKind>(["request", "comment", "meter"]);
+
+function proofDetails(v: unknown): Row {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const json = JSON.stringify(v);
+  return json.length > MAX_TEXT || json.includes("\\u0000") ? {} : (v as Row);
+}
+
+function backupPhotos({ owner, rows, proofs, faces }: ReturnType<typeof readBackup>): BackupPhoto[] {
+  const out: BackupPhoto[] = [];
+  const add = (kind: RestorePhotoKind, key: unknown, target: unknown, details: Row = {}, at?: unknown) => {
+    if (typeof key !== "string" || !isPhotoKey(key) || (kind !== "owner" && typeof target !== "number")) return;
+    const addedAt = new Date(typeof at === "string" ? at : Date.now());
+    out.push({ kind, key, target: kind === "owner" ? null : (target as number), details, addedAt: Number.isNaN(addedAt.getTime()) ? new Date() : addedAt });
+  };
+  for (const p of proofs) add("proof", p.photoKey, p.paymentId, proofDetails(p.details), p.createdAt);
+  for (const r of rows.maintenanceRequests) if (Array.isArray(r.photoKeys)) for (const k of r.photoKeys.slice(0, PHOTOS_PER_REQUEST)) add("request", k, r.id);
+  for (const r of rows.requestComments) add("comment", r.photoPath, r.id);
+  for (const r of rows.meterReadings) add("meter", r.photoPath, r.id);
+  const ofProfile = new Map(faces.filter((f) => typeof f.profileId === "string").map((f) => [f.profileId, f.photoKey]));
+  const ofTenant = new Map(faces.filter((f) => typeof f.tenantId === "number").map((f) => [f.tenantId, f.photoKey]));
+  add("owner", ofProfile.get(owner.id), null);
+  for (const r of rows.tenants) add("tenant", (r.userId ? ofProfile.get(r.userId) : undefined) ?? ofTenant.get(r.id), r.id);
+  return out;
+}
+
+async function photosAlreadyHere(ownerId: string, keys: string[]): Promise<Set<string>> {
+  const here = new Set<string>();
+  for (let i = 0; i < keys.length; i += 1000) {
+    const found = await db
+      .select({ key: photoUploads.key })
+      .from(photoUploads)
+      .where(and(inArray(photoUploads.key, keys.slice(i, i + 1000)), eq(photoUploads.ownerId, ownerId)));
+    for (const r of found) here.add(r.key);
+  }
+  return here;
 }
 
 type Col = {
@@ -361,25 +423,14 @@ function chunks(rows: Row[]): Row[][] {
   return out;
 }
 
-export async function restoreBackup(ownerId: string, doc: unknown): Promise<RestoreCounts> {
-  const { owner, rows } = readBackup(doc);
+export async function restoreBackup(ownerId: string, doc: unknown): Promise<{ counts: RestoreCounts; photos: number }> {
+  const backup = readBackup(doc);
+  const { owner, rows } = backup;
   if (!(await workspaceIsEmpty(ownerId))) throw new RestoreError("Restore only works in an empty account. This account already has properties or tenants.");
   const backupOwner = owner.id as string;
 
-  const keys = new Set<string>();
-  for (const r of rows.maintenanceRequests) if (Array.isArray(r.photoKeys)) r.photoKeys.forEach((k) => keys.add(k));
-  for (const r of [...rows.requestComments, ...rows.meterReadings]) if (typeof r.photoPath === "string") keys.add(r.photoPath);
-  const strKeys = [...keys].filter((k): k is string => typeof k === "string");
-  const kept = new Set(
-    strKeys.length
-      ? (
-          await db
-            .select({ key: photoUploads.key })
-            .from(photoUploads)
-            .where(and(inArray(photoUploads.key, strKeys), eq(photoUploads.ownerId, ownerId)))
-        ).map((r) => r.key)
-      : [],
-  );
+  const photos = backupPhotos(backup);
+  const kept = await photosAlreadyHere(ownerId, [...new Set(photos.map((p) => p.key))]);
 
   for (const k of ORDER) {
     const seen = new Set<number>();
@@ -402,6 +453,7 @@ export async function restoreBackup(ownerId: string, doc: unknown): Promise<Rest
 
   const backupOwnerSettings = owner;
   const counts = {} as RestoreCounts;
+  const waiting = new Set<string>();
   try {
     await transaction(async () => {
       await db.run(sql`select 1 from ${profiles} where ${profiles.id} = ${ownerId} for update`);
@@ -453,10 +505,23 @@ export async function restoreBackup(ownerId: string, doc: unknown): Promise<Rest
         for (const part of chunks(out)) await db.insert(table).values(part as never);
       }
       await restoreOwnerSettings(ownerId, backupOwnerSettings);
+
+      await db.delete(restorePhotos).where(eq(restorePhotos.ownerId, ownerId));
+      const later: (typeof restorePhotos.$inferInsert)[] = [];
+      for (const p of photos) {
+        const targetId = p.kind === "owner" ? null : ids[PHOTO_TABLE[p.kind]].get(p.target as number);
+        if (targetId === undefined) continue;
+        const link = { kind: p.kind, targetId, details: p.details, addedAt: p.addedAt };
+        if (!kept.has(p.key)) {
+          later.push({ ...link, ownerId, oldKey: p.key });
+          waiting.add(p.key);
+        } else if (!IN_ROW.has(p.kind)) await linkPhoto(ownerId, ownerId, p.key, link);
+      }
+      for (const part of chunks(later as unknown as Row[])) await db.insert(restorePhotos).values(part as never);
     });
   } catch (e) {
     if (e instanceof RestoreError) throw e;
-    console.error("restore failed", e);
+    logError("restore failed", e);
     const msg = String((e as Error)?.message ?? e) + String((e as { cause?: unknown })?.cause ?? "");
     if (msg.includes("pos:payment")) throw new RestoreError("The backup's payments don't add up, so nothing was restored.");
     if (msg.includes("pos:credit") || msg.includes("pos:discount")) throw new RestoreError("The backup's balances don't add up, so nothing was restored.");
@@ -464,7 +529,7 @@ export async function restoreBackup(ownerId: string, doc: unknown): Promise<Rest
       throw new RestoreError("Something changed in the account while restoring. Nothing was restored; try again.");
     throw new RestoreError("This backup couldn't be restored. Nothing was changed.");
   }
-  return counts;
+  return { counts, photos: waiting.size };
 }
 
 async function restoreOwnerSettings(ownerId: string, owner: Row) {

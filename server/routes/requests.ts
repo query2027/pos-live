@@ -1,8 +1,9 @@
 import type { Hono, Context } from "hono";
-import { and, eq, inArray, desc, or } from "drizzle-orm";
+import { and, eq, desc, isNull, or } from "drizzle-orm";
 import { db, profiles, maintenanceRequests, requestComments } from "../db/index.ts";
-import { actorOf, roles, type Env, canCommentOnRequest, canReadRequest, type Actor } from "../core/auth.ts";
+import { actorOf, roles, type Env, type Actor } from "../core/auth.ts";
 import { ensureCharges, loadWorkspace, logActivity } from "../domain/data.ts";
+import { livingSince, readableRequests } from "../domain/requestAccess.ts";
 import { body, ownedPhotoKeys, secret, signKeys, validPhotoKey } from "../core/http.ts";
 import { assistantThrottle, SLOW_DOWN } from "./smart.ts";
 import { cleanLang, requestSummary } from "../domain/assistant.ts";
@@ -13,25 +14,17 @@ import { clip } from "../../shared/validate.ts";
 async function requestScope(a: Actor) {
   const ws = await loadWorkspace(a.ownerId);
   await ensureCharges(a.ownerId, ws);
-  const unitTenants = new Map<number, number[]>();
-  for (const t of ws.tenancyRows) {
-    if (t.status !== "active") continue;
-    unitTenants.set(t.unitId, [...(unitTenants.get(t.unitId) ?? []), t.tenantId]);
-  }
-  return { ws, unitTenants };
+  return ws;
 }
 
 async function readableRequest(a: Actor, id: number) {
-  const { ws, unitTenants } = await requestScope(a);
-  const [r] = await db.select().from(maintenanceRequests).where(eq(maintenanceRequests.id, id));
-  if (!r || !ws.unitRows.some((u) => u.id === r.unitId)) return null;
-  const rec = {
-    ownerId: a.ownerId,
-    unitTenantIds: unitTenants.get(r.unitId) ?? [],
-    raisedBy: r.raisedBy,
-  };
-  if (!canReadRequest(a, rec)) return null;
-  return { r, ws, canComment: canCommentOnRequest(a, rec) };
+  const ws = await requestScope(a);
+  const [r] = await db
+    .select()
+    .from(maintenanceRequests)
+    .where(and(eq(maintenanceRequests.id, id), readableRequests(a, ws)));
+  if (!r) return null;
+  return { r, ws, canComment: a.role !== "tenant" || r.raisedBy === a.id };
 }
 
 async function updateRequest(c: Context<Env>) {
@@ -65,7 +58,7 @@ async function updateRequest(c: Context<Env>) {
     const [p] = await db
       .select()
       .from(profiles)
-      .where(and(eq(profiles.id, b.assignedTo), eq(profiles.ownerId, a.ownerId)));
+      .where(and(eq(profiles.id, b.assignedTo), eq(profiles.ownerId, a.ownerId), isNull(profiles.deletedAt)));
     if (!p || p.role === "tenant") return c.json({ error: "Choose a staff member." }, 400);
     patch.assignedTo = p.id;
   }
@@ -122,49 +115,40 @@ const STATUS_TEXT = {
 export function registerRequestRoutes(api: Hono<Env>) {
   api.get("/requests", roles("owner", "staff", "tenant"), async (c) => {
     const a = actorOf(c);
-    const { ws, unitTenants } = await requestScope(a);
-    const unitIds = ws.unitRows.map((u) => u.id);
-    if (!unitIds.length) return c.json([]);
-    const rows = await db.select().from(maintenanceRequests).where(inArray(maintenanceRequests.unitId, unitIds)).orderBy(desc(maintenanceRequests.updatedAt));
+    const ws = await requestScope(a);
+    if (!ws.unitRows.length) return c.json([]);
+    const rows = await db.select().from(maintenanceRequests).where(readableRequests(a, ws)).orderBy(desc(maintenanceRequests.updatedAt));
     const unitById = new Map(ws.unitRows.map((u) => [u.id, u]));
     const propById = new Map(ws.props.map((p) => [p.id, p]));
     const staff = await db.select({ id: profiles.id, fullName: profiles.fullName }).from(profiles).where(eq(profiles.ownerId, a.ownerId));
     const nameOf = new Map(staff.map((s) => [s.id, s.fullName]));
     return c.json(
-      rows
-        .filter((r) =>
-          canReadRequest(a, {
-            ownerId: a.ownerId,
-            unitTenantIds: unitTenants.get(r.unitId) ?? [],
-            raisedBy: r.raisedBy,
-          }),
-        )
-        .map((r) => {
-          const u = unitById.get(r.unitId)!;
-          return {
-            id: r.id,
-            title: r.title,
-            status: r.status,
-            priority: r.priority,
-            unitLabel: u.label,
-            propertyName: propById.get(u.propertyId)?.name ?? "",
-            raisedByName: r.raisedByName,
-            assignedName: r.assignedTo ? (nameOf.get(r.assignedTo) ?? "") : "",
-            photoCount: r.photoKeys.length,
-            createdAt: r.createdAt,
-            updatedAt: r.updatedAt,
-          };
-        }),
+      rows.map((r) => {
+        const u = unitById.get(r.unitId)!;
+        return {
+          id: r.id,
+          title: r.title,
+          status: r.status,
+          priority: r.priority,
+          unitLabel: u.label,
+          propertyName: propById.get(u.propertyId)?.name ?? "",
+          raisedByName: r.raisedByName,
+          assignedName: r.assignedTo ? (nameOf.get(r.assignedTo) ?? "") : "",
+          photoCount: r.photoKeys.length,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+        };
+      }),
     );
   });
 
   api.post("/requests", roles("owner", "staff", "tenant"), async (c) => {
     const a = actorOf(c);
     const b = await body(c);
-    const { ws, unitTenants } = await requestScope(a);
+    const ws = await requestScope(a);
     let unitId = idParam(b.unitId);
     if (a.role === "tenant") {
-      const mine = [...unitTenants.entries()].filter(([, ts]) => ts.some((t) => a.tenantIds.includes(t))).map(([u]) => u);
+      const mine = [...livingSince(a.tenantIds, ws.tenancyRows).keys()];
       if (!mine.includes(unitId)) unitId = mine[0];
     }
     const clientKey = offlineKey(b.clientKey);
@@ -236,7 +220,7 @@ export function registerRequestRoutes(api: Hono<Env>) {
         role: profiles.role,
       })
       .from(profiles)
-      .where(and(eq(profiles.ownerId, a.ownerId), or(eq(profiles.role, "staff"), eq(profiles.role, "owner"))));
+      .where(and(eq(profiles.ownerId, a.ownerId), or(eq(profiles.role, "staff"), eq(profiles.role, "owner")), isNull(profiles.deletedAt)));
     const s = await secret();
     return c.json({
       request: {

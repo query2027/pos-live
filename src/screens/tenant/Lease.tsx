@@ -4,6 +4,7 @@ import { dateLabel, dueDayLabel, rupees } from "../../lib/format";
 import type { LeaseResponse } from "../../lib/types";
 import { Empty, ErrorState, Page, Row, Section, SkeletonPage, Spinner, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
+import { HeroArt } from "../../components/HeroArt";
 import { LEASE_STATE, TERM_REASON, leaseStatusText, termLine } from "../../lib/lease";
 import "../../styles/tenant.css";
 import { useT } from "../../lib/i18n";
@@ -53,6 +54,7 @@ export default function Lease() {
   return (
     <Page title="My lease" back tabs={false} grouped>
       <Section>
+        {tn.moveOutDate && !s && <HeroArt art="move-out" size="lg" />}
         <div className={`banner ${tn.state === "holdover" || tn.state === "ending" ? "orange" : "blue"}`}>
           <I.key />
           <div className="grow">
@@ -87,6 +89,7 @@ export default function Lease() {
           title="Deposit settlement"
           footer={s.refundAmount > 0 && s.refundStatus !== "paid" ? tx("Your owner will mark the refund as paid once it's sent.") : undefined}
         >
+          <HeroArt art="deposit" size="lg" />
           <div className="summary-card" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div className="stat">
               <div className="k">{tx("Deposit held")}</div>

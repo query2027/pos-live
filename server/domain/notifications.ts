@@ -4,6 +4,7 @@ import { env, groupBy } from "../core/util.ts";
 import { clip } from "../../shared/validate.ts";
 import { firstName, monthMedium, rupees } from "../../shared/format.ts";
 import { sendPush, vapidKeys } from "../core/webpush.ts";
+import { logError } from "../core/log.ts";
 
 type NotifyKind =
   | "payment_claim"
@@ -25,6 +26,8 @@ type NotifyKind =
   | "meter_pending"
   | "recurring_expense"
   | "account_deletion"
+  | "upi_changed"
+  | "reset_link"
   | "push_test";
 
 export interface NotifyInput {
@@ -66,7 +69,7 @@ export async function notify(items: NotifyInput[]): Promise<number[]> {
     }
     return out;
   } catch (e) {
-    console.error("notify failed", e);
+    logError("notify failed", e);
     return [];
   }
 }
@@ -76,7 +79,7 @@ export async function workspaceManagers(ownerId: string, withStaff = false): Pro
   const rows = await db
     .select({ id: profiles.id })
     .from(profiles)
-    .where(and(eq(profiles.ownerId, ownerId), inArray(profiles.role, ["owner", "staff"])));
+    .where(and(eq(profiles.ownerId, ownerId), inArray(profiles.role, ["owner", "staff"]), isNull(profiles.deletedAt)));
   return [...new Set([ownerId, ...rows.map((r) => r.id)])];
 }
 
@@ -164,7 +167,7 @@ export async function sendPendingPushes(ownerId: string): Promise<number> {
     if (gone.size) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, [...gone]));
     return sent;
   } catch (e) {
-    console.error("push delivery failed", e);
+    logError("push delivery failed", e);
     return 0;
   }
 }
@@ -174,7 +177,7 @@ export async function announce(items: NotifyInput[], defer = true): Promise<void
   if (!created.length) return;
   const owners = [...new Set(items.map((i) => i.ownerId))];
   const work = Promise.all(owners.map((o) => sendPendingPushes(o))).then(() => undefined);
-  const deferred = defer && runAfterResponse(work.catch((e) => console.error("push delivery failed", e)));
+  const deferred = defer && runAfterResponse(work.catch((e) => logError("push delivery failed", e)));
   if (!deferred) await work;
 }
 
@@ -240,7 +243,7 @@ export async function paymentNotice(
       dedupe: `payment_${e.event}:${e.ref}`,
     }));
   } catch (err) {
-    console.error("payment notice failed", err);
+    logError("payment notice failed", err);
     return [];
   }
 }

@@ -111,23 +111,20 @@ export function initials(n: string) {
   const out = lead(parts[0]) + (parts.length > 1 ? lead(parts[parts.length - 1]) : "");
   return (out || "?").toUpperCase();
 }
-const AV: [string, string][] = [
-  ["#ff885e", "#ff516a"],
-  ["#ffcd6a", "#ffa85c"],
-  ["#82b1ff", "#665fff"],
-  ["#a0de7e", "#54cb68"],
-  ["#53edd6", "#28c9b7"],
-  ["#72d5fd", "#2a9ef1"],
-  ["#e0a2f3", "#d669ed"],
+const AVATAR_TONES: [string, string][] = [
+  ["#f0755a", "#c93a58"],
+  ["#e39a35", "#b85a1c"],
+  ["#6a8dff", "#3b46d6"],
+  ["#4fb872", "#1d7f52"],
+  ["#35b5aa", "#0e7482"],
+  ["#48a6ea", "#1b66bd"],
+  ["#b07cf5", "#6f3fd0"],
+  ["#8b93a7", "#4d566b"],
 ];
-function avatarPair(n: string): [string, string] {
+export function avatarTone(n: string): [string, string] {
   let h = 0;
   for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AV[h % AV.length];
-}
-export function avatarGradient(n: string) {
-  const [top, bottom] = avatarPair(n);
-  return `linear-gradient(180deg, ${top}, ${bottom})`;
+  return AVATAR_TONES[h % AVATAR_TONES.length];
 }
 export function phoneLabel(p: string | null | undefined) {
   const raw = (p ?? "").trim();

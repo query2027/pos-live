@@ -11,6 +11,7 @@ import { agreementPath, receiptPath } from "./TenantDocs";
 import "../../styles/ops.css";
 import "../../styles/owner.css";
 import { useT, type Locale } from "../../lib/i18n";
+import { fitText } from "../../lib/ui/fit";
 
 type Doc = { kind: "receipt"; r: ReceiptItem } | { kind: "agreement"; a: AgreementItem };
 
@@ -27,6 +28,7 @@ export default function Documents() {
     return (receipts.data ?? []).filter((r) => !s || [r.number, r.tenantName, r.unitLabel].some((x) => x.toLowerCase().includes(s)));
   }, [receipts.data, q]);
   const thisMonth = (receipts.data ?? []).filter((r) => r.paidOn.slice(0, 7) === todayISO().slice(0, 7));
+  const monthTotal = rupees(thisMonth.reduce((s, r) => s + r.amount, 0));
 
   return (
     <Page title="Receipts & agreements" back="/more" tabs={false}>
@@ -63,7 +65,9 @@ export default function Documents() {
             <Section>
               <div className="hero wallet-hero">
                 <span className="t-sub w6 due-k">{t("Receipted this month")}</span>
-                <div className="amount mt8 money">{rupees(thisMonth.reduce((s, r) => s + r.amount, 0))}</div>
+                <div className="amount mt8 money" style={fitText(monthTotal)}>
+                  {monthTotal}
+                </div>
                 <div className="wallet-facts">
                   <div>
                     <div className="k">{t("This month")}</div>

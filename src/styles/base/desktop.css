@@ -172,11 +172,6 @@
   .tab-me[aria-current="page"] {
     background: var(--accent-tint);
   }
-  .tab-me .avatar {
-    width: 38px;
-    height: 38px;
-    font-size: 14px;
-  }
 
   :root[data-chrome="hidden"] .tabbar,
   :root[data-kb="open"] .tabbar {

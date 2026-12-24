@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, downloadPdf, useApi } from "../../lib/api";
 import { dateLabel, monthLabel, monthShort, rupees } from "../../lib/format";
+import { csvCell } from "../../lib/share/export";
 import type { ReportMonth, ReportResponse } from "../../lib/types";
 import { Empty, ErrorState, Field, NavButton, Page, Row, Section, Segmented, Skeleton, Spinner, useToast } from "../../components/kit";
 import { I } from "../../components/icons";
@@ -11,6 +12,7 @@ import { haptic } from "../../lib/ui/perf";
 import { CATEGORIES } from "../shared/Expenses";
 import "../../styles/owner.css";
 import { useT } from "../../lib/i18n";
+import { fitText } from "../../lib/ui/fit";
 import { compactRupees, niceMax, stepIndex } from "../../lib/chartScale.ts";
 
 type Span = "3" | "6" | "12";
@@ -139,19 +141,27 @@ function ReportBody({ r }: { r: ReportResponse }) {
               <span className="t-sub w6 due-k">{tx("Profit")}</span>
               <span className="pill green">{tx("{value} collected", { value: pct(t.collectionRate) })}</span>
             </div>
-            <div className="amount mt8 money">{rupees(t.profit)}</div>
+            <div className="amount mt8 money" style={fitText(rupees(t.profit))}>
+              {rupees(t.profit)}
+            </div>
             <div className="wallet-facts">
               <div>
                 <div className="k">{tx("Income")}</div>
-                <div className="v num">{rupees(t.income)}</div>
+                <div className="v num" style={fitText(rupees(t.income))}>
+                  {rupees(t.income)}
+                </div>
               </div>
               <div>
                 <div className="k">{tx("Expenses")}</div>
-                <div className="v num">{rupees(t.expenses)}</div>
+                <div className="v num" style={fitText(rupees(t.expenses))}>
+                  {rupees(t.expenses)}
+                </div>
               </div>
               <div>
                 <div className="k">{tx("Collected")}</div>
-                <div className="v num">{rupees(t.collected)}</div>
+                <div className="v num" style={fitText(rupees(t.collected))}>
+                  {rupees(t.collected)}
+                </div>
                 <div className="s">{tx("of {amount}", { amount: rupees(t.billed) })}</div>
               </div>
             </div>
@@ -589,7 +599,6 @@ function IncomeChart({ months }: { months: ReportMonth[] }) {
 }
 
 function exportCsv(r: ReportResponse, propertyId: number | null) {
-  const q = (v: string | number) => (typeof v === "number" ? String(v) : `"${v.replace(/"/g, '""')}"`);
   const lines: (string | number)[][] = [
     ["pOS report", r.fy !== null ? r.label : `${monthLabel(r.from)} to ${monthLabel(r.to)}`],
     ["Property", propertyId ? (r.properties.find((p) => p.id === propertyId)?.name ?? "") : "All properties"],
@@ -619,7 +628,7 @@ function exportCsv(r: ReportResponse, propertyId: number | null) {
     ...r.tds.tenants.map((x) => [x.tenantName, x.unitLabel, x.monthlyRent, x.rentForYear, x.tds, monthLabel(x.deductIn, true), x.form26qcBy]),
     ["Total TDS", "", "", "", r.tds.total, "", ""],
   ];
-  const csv = lines.map((l) => l.map(q).join(",")).join("\r\n");
+  const csv = lines.map((l) => l.map(csvCell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;

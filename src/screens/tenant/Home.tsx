@@ -4,12 +4,14 @@ import { invalidate, useApi } from "../../lib/api";
 import { dateLabel, daysFromToday, dueDayShort, firstName, greeting, longToday, monthLabel, nextDueDate, relTime, rupees } from "../../lib/format";
 import { telLink, whatsappLink } from "../../lib/links";
 import type { LedgerRow, RequestListItem, TenantHome as TenantHomeData } from "../../lib/types";
-import { AccountButton, Empty, ErrorState, Page, PRIORITY_COLOR, Row, Section, SkeletonPage, StatusPill, AiScanCard, Bell } from "../../components/kit";
+import { AccountButton, Empty, ErrorState, Page, PRIORITY_COLOR, Row, Section, SkeletonPage, StatusPill, Bell } from "../../components/kit";
 import { I, type IconName } from "../../components/icons";
 import { QuickIcon } from "../../components/ClayIcon";
 import { haptic } from "../../lib/ui/perf";
+import { fitText } from "../../lib/ui/fit";
 import { InstallCard } from "../../components/InstallCard";
 import { UpdateReadyCard, WhatsNewCard } from "../../components/UpdateCards";
+import { QuickDuo } from "../../components/QuickActions";
 import { OutboxButton } from "../../components/OutboxButton";
 import { PaySheet, readUpiReturn } from "./PaySheet";
 import { MultiPaySheet } from "../shared/MultiPaySheet";
@@ -76,7 +78,17 @@ export default function TenantHome() {
   const overdue = outstanding.filter((c) => c.overdue && unclaimed(c) > 0);
   const overdueTotal = overdue.reduce((s, c) => s + unclaimed(c), 0);
   const totalDue = outstanding.reduce((s, c) => s + c.balance, 0);
-  const owner = payee.name ? firstName(payee.name) : "your owner";
+  const owner = payee.name ? firstName(payee.name) : t("your owner");
+  const extra = main?.extra ?? 0;
+  const fees = main?.fees ?? 0;
+  const parts = (
+    [
+      [t("Rent"), (main?.amount ?? 0) - extra - fees],
+      [t("Meter bill"), extra],
+      [t("Late fee{value}", { value: "" }), fees],
+      [t("Already paid"), main?.paid ?? 0],
+    ] as [string, number][]
+  ).filter(([, n]) => n > 0);
   const ahead = data.advance ?? [];
   const canMulti = !!tenancy && tenancy.status === "active";
   const phone = payee.phone;
@@ -116,7 +128,7 @@ export default function TenantHome() {
               art="waiting"
               title="No active tenancy"
               text={t("{value} hasn't linked a unit to your account yet. Once they do, your rent and due dates appear here.", {
-                value: payee.name || "Your owner",
+                value: payee.name || t("Your owner"),
               })}
             />
           </div>
@@ -126,6 +138,7 @@ export default function TenantHome() {
           {main ? (
             <Section>
               <TiltHero className={`hero due-hero ${main.overdue ? "is-overdue" : ""}`}>
+                <span className="hero-skyline" aria-hidden="true" />
                 <div className="between">
                   <span className="ha-row">
                     <HeroArt art={main.pending > 0 ? "waiting" : main.overdue ? "calendar" : "upi-pay"} />
@@ -133,37 +146,24 @@ export default function TenantHome() {
                   </span>
                   <StatusPill status={main.status} />
                 </div>
-                <div className="amount mt8 money">{rupees(main.balance)}</div>
-                <div className="due-facts">
-                  <div>
-                    <div className="k">{main.overdue ? t("Was due") : t("Due")}</div>
-                    <div className={`v ${main.overdue ? "c-red" : ""}`}>
-                      {dateLabel(main.dueDate)}
-                      <span className="t-foot c2" style={{ display: "block", fontWeight: 500 }}>
-                        {dueShort(main)}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="k">{t("Includes")}</div>
-                    <div className="v">
-                      {(main.extra ?? 0) > 0 ? t("Rent + meter") : t("Rent")}
-                      <span className="t-foot c2" style={{ display: "block", fontWeight: 500 }}>
-                        {(main.extra ?? 0) > 0
-                          ? t("{amount} meter bill", {
-                              amount: rupees(main.extra),
-                            })
-                          : main.paid > 0
-                            ? t("{amount} already paid", {
-                                amount: rupees(main.paid),
-                              })
-                            : t("{amount} this month", {
-                                amount: rupees(main.amount),
-                              })}
-                      </span>
-                    </div>
-                  </div>
+                <div className="amount mt8 money" style={fitText(rupees(main.balance))}>
+                  {rupees(main.balance)}
                 </div>
+                <div className="due-when">
+                  <I.calendar aria-hidden="true" /> {dueText(main)}
+                </div>
+                {parts.length > 1 && (
+                  <div className="wallet-facts">
+                    {parts.map(([k, v]) => (
+                      <div key={k}>
+                        <div className="k">{k}</div>
+                        <div className="v num" style={fitText(rupees(v))}>
+                          {rupees(v)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {main.pending > 0 ? (
                   <div className="banner purple mt16">
                     <I.clock />
@@ -216,6 +216,7 @@ export default function TenantHome() {
           ) : (
             <Section>
               <TiltHero className="hero paid-hero center-text">
+                <span className="hero-skyline" aria-hidden="true" />
                 <HeroArt art="paid" size="lg" />
                 <div className="t-title2 mt8">{t("You're all paid up")}</div>
                 <div className="t-sub c2" style={{ marginTop: 4 }}>
@@ -235,6 +236,12 @@ export default function TenantHome() {
                   </button>
                 )}
               </TiltHero>
+            </Section>
+          )}
+
+          {(totalDue > 0 || canMulti) && (
+            <Section>
+              <QuickDuo role="tenant" />
             </Section>
           )}
 
@@ -333,12 +340,6 @@ export default function TenantHome() {
             </Section>
           )}
 
-          {(totalDue > 0 || canMulti) && (
-            <Section>
-              <AiScanCard role="tenant" />
-            </Section>
-          )}
-
           {ahead.length > 0 && <PaidAhead rows={ahead} owner={owner} />}
 
           {recentPayments.length > 0 && (
@@ -429,14 +430,6 @@ export default function TenantHome() {
 }
 
 const lateText = (n: number) => (n === 1 ? tr("1 day late") : tr("{n} days late", { n }));
-
-function dueShort(c: LedgerRow) {
-  const d = daysFromToday(c.dueDate);
-  if (c.overdue) return lateText(-d);
-  if (d === 0) return tr("Today");
-  if (d === 1) return tr("Tomorrow");
-  return d > 0 ? tr("In {n} days", { n: d }) : "";
-}
 
 function dueText(c: LedgerRow) {
   const d = daysFromToday(c.dueDate);

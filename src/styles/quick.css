@@ -1,0 +1,152 @@
+@layer components {
+  .duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .duo-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 112px;
+    padding: 14px;
+    border-radius: var(--r-lg);
+    background: var(--bg-elevated);
+    box-shadow: var(--card-shadow);
+    color: var(--label);
+    text-align: left;
+    transition: transform 0.3s var(--spring);
+  }
+  .duo-tile:active {
+    transform: scale(0.98);
+  }
+  .duo-tile.is-ai {
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+      var(--ai-edge) border-box;
+  }
+  :root .duo-tile .icon-sq.is-clay {
+    width: 42px;
+    height: 42px;
+  }
+  .duo-text b {
+    display: block;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .duo-text small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 17px;
+    color: var(--label-2);
+  }
+  .duo-tile kbd {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 2px 8px;
+    border-radius: var(--r-2xs);
+    background: var(--fill-3);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--label-2);
+  }
+  @media (hover: none) {
+    .duo-tile kbd {
+      display: none;
+    }
+  }
+
+  .qr-pick .block {
+    display: block;
+  }
+  .qr-pick .qr-tick {
+    width: 20px;
+    height: 20px;
+  }
+  .qr-chips {
+    margin-top: 12px;
+  }
+  .qr-share {
+    margin: 8px auto 0;
+  }
+
+  .export-card {
+    display: grid;
+    gap: 16px;
+  }
+  .export-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .export-head b,
+  .export-head .t-sub {
+    display: block;
+  }
+  .export-parts {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sub);
+  }
+  .export-parts li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .export-parts li[data-off] {
+    color: var(--label-3-text);
+    text-decoration: line-through;
+  }
+  .export-parts svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+  }
+  .export-progress {
+    display: grid;
+    gap: 8px;
+  }
+  .export-bar {
+    height: 8px;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background: var(--fill-2);
+  }
+  .export-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent-fill);
+    transform-origin: left;
+    transition: transform 0.2s ease;
+  }
+  .export-done {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--r-sm);
+    background: var(--green-tint);
+    font-size: 13px;
+  }
+  .export-done > svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--green-text);
+  }
+  .export-done .grow > * {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+}

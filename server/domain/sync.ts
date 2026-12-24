@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db, syncStamps } from "../db/index.ts";
+import { logError } from "../core/log.ts";
 
 export async function bumpSync(ownerId: string) {
   try {
@@ -11,7 +12,7 @@ export async function bumpSync(ownerId: string) {
         set: { version: sql`${syncStamps.version} + 1`, updatedAt: new Date() },
       });
   } catch (e) {
-    console.error("sync bump failed", e);
+    logError("sync bump failed", e);
   }
 }
 

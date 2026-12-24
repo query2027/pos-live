@@ -8,6 +8,7 @@ import { activeTenancyByUnit, ensureCharges, loadLedger, loadWorkspace, ownerPro
 import { firstName } from "../../shared/format.ts";
 import { payRef } from "../../shared/payRef.ts";
 import { chargeForActor } from "./rent.ts";
+import { logError } from "../core/log.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
@@ -97,7 +98,7 @@ export function registerPublicPayRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`pay:${ip}`, 120, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {
-      console.error("pay link rate limit unavailable", e);
+      logError("pay link rate limit unavailable", e);
     }
     const id = await readCode("payunit", c.req.param("code"));
     const details = id ? await publicUnitPayDetails(id) : null;
@@ -110,7 +111,7 @@ export function registerPublicPayRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`pay:${ip}`, 120, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {
-      console.error("pay link rate limit unavailable", e);
+      logError("pay link rate limit unavailable", e);
     }
     const id = await readCode("pay", c.req.param("code"));
     const details = id ? await publicPayDetails(id) : null;

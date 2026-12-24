@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { dateLabel, firstName, relTime, timeLabel } from "../../lib/format";
 import type { Priority, RequestDetailResponse, RequestStatus } from "../../lib/types";
 import {
+  Avatar,
   ErrorState,
   Lightbox,
   Page,
@@ -256,7 +257,8 @@ export default function RequestDetail() {
                   {t(SYSTEM_TEXT[c.body], { who: c.mine ? t("You") : c.authorName })} · {relTime(c.createdAt)}
                 </div>
               ) : (
-                <div key={c.id} className={`bubble ${c.mine ? "mine" : ""}`}>
+                <div key={c.id} className={`bubble ${c.mine ? "mine" : "has-face"}`}>
+                  {!c.mine && <Avatar name={c.authorName} size="sm" />}
                   {!c.mine && <div className="who">{c.authorName}</div>}
                   {c.body && <div style={{ whiteSpace: "pre-wrap" }}>{c.body}</div>}
                   {c.photo && (

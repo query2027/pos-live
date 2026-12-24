@@ -8,6 +8,7 @@ import { activeTenancyByUnit, earlierUtrUse, ensureCharges, loadLedger, loadWork
 import { normalizeUtr, UTR_USED } from "../../shared/validate.ts";
 import { parsePayRef, payRef, PURPOSE_LABEL, type PayRef } from "../../shared/payRef.ts";
 import { parseStatement } from "../../shared/statement.ts";
+import { logError } from "../core/log.ts";
 
 export const RECEIPT_PURPOSES = ["deposit", "maintenance", "other"] as const;
 export type ReceiptPurpose = (typeof RECEIPT_PURPOSES)[number];
@@ -132,7 +133,7 @@ export function registerUnitReceiptRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`statement:${a.id}`, 60, 60 * 60_000))) return c.json({ error: "Too many statements at once. Try again in a while." }, 429);
     } catch (e) {
-      console.error("statement rate limit unavailable", e);
+      logError("statement rate limit unavailable", e);
     }
     const b = await body(c);
     const text = typeof b.text === "string" ? b.text : "";

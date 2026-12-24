@@ -49,7 +49,11 @@ export type EmptyArt =
   | "tip"
   | "warning"
   | "celebrate"
-  | "reminder";
+  | "reminder"
+  | "backup"
+  | "scan"
+  | "deposit"
+  | "move-out";
 
 export const artSrc = (art: EmptyArt) => `/img/art/${art}.webp`;
 

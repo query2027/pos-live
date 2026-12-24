@@ -95,16 +95,6 @@
   flex: none;
   color: var(--on-tint);
 }
-.avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  flex: none;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  color: var(--on-tint);
-}
 
 .pill {
   display: inline-flex;
@@ -426,10 +416,15 @@
   border-radius: var(--r-xl);
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
+}
+.hero :is(.amount, .v) {
+  --fit: calc(100cqi / (var(--chars, 1) * 0.56));
 }
 .hero .amount {
-  font-size: 40px;
+  font-size: min(40px, var(--fit));
   line-height: 46px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .meter {

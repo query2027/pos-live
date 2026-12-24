@@ -5,6 +5,7 @@ import { loadLedger, loadWorkspace, type LedgerRow, type Workspace } from "./dat
 import { syncVersion } from "./sync.ts";
 import { announce } from "./notifications.ts";
 import { monthOf, todayIST } from "../core/util.ts";
+import { logError } from "../core/log.ts";
 
 interface SlimInsightRow {
   id: number;
@@ -65,7 +66,7 @@ async function store(ownerId: string, day: string, version: number, data: Server
         set: { day, version, data, updatedAt: new Date() },
       });
   } catch (e) {
-    console.error("insight cache write failed", e);
+    logError("insight cache write failed", e);
   }
 }
 

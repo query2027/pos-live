@@ -76,7 +76,8 @@ export function Alert({
     window.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("keydown", onKey, true);
-      if (previous?.isConnected) previous.focus();
+      const active = document.activeElement;
+      if ((!active || active === document.body || el.contains(active)) && previous?.isConnected) previous.focus();
     };
   }, [mounted]);
 

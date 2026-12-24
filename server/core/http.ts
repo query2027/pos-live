@@ -4,6 +4,8 @@ import type { Actor, Env } from "./auth.ts";
 import { env, isPhotoKey, randomToken, signPath, base64url, safeEqual, detectImageMime } from "./util.ts";
 import { putPhoto, MAX_PHOTO_BYTES } from "./storage.ts";
 import type { Context } from "hono";
+import { logError } from "./log.ts";
+import { stripImageMetadata } from "./imageMeta.ts";
 
 let cachedSecret: string | null = null;
 export async function secret(): Promise<string> {
@@ -114,11 +116,11 @@ const PHOTO_TOO_LARGE = "That photo is too large (max 1.2 MB). Try a smaller pho
 
 export const isMultipart = (c: Context<Env>) => (c.req.header("content-type") ?? "").includes("multipart/form-data");
 
-export async function readUpload(c: Context<Env>, a: Actor): Promise<Upload | Response> {
+export async function readUpload(c: Context<Env>, a: Actor, limit = { key: `photos:${a.ownerId}`, perHour: 30 }): Promise<Upload | Response> {
   try {
-    if (!(await rateLimit(`photos:${a.ownerId}`, 30, 60 * 60_000))) return c.json({ error: "That's a lot of photos. Try again later." }, 429);
+    if (!(await rateLimit(limit.key, limit.perHour, 60 * 60_000))) return c.json({ error: "That's a lot of photos. Try again later." }, 429);
   } catch (e) {
-    console.error("photo rate limit unavailable", e);
+    logError("photo rate limit unavailable", e);
     return c.json({ error: "Uploads are temporarily unavailable." }, 503);
   }
   if (Number(c.req.header("content-length") ?? 0) > MAX_UPLOAD_BYTES) return c.json({ error: PHOTO_TOO_LARGE }, 413);
@@ -130,16 +132,19 @@ export async function readUpload(c: Context<Env>, a: Actor): Promise<Upload | Re
   const actual = detectImageMime(bytes);
   const declared = file.type === "image/png" ? "image/png" : file.type === "image/webp" ? "image/webp" : file.type === "image/jpeg" ? "image/jpeg" : null;
   if (!declared || actual !== declared) return c.json({ error: "Use a genuine JPG, PNG or WebP photo." }, 415);
+  const clean = stripImageMetadata(bytes, actual);
+  if (!clean) return c.json({ error: "This photo file looks damaged. Take it again or choose another one." }, 415);
   const ext = actual === "image/png" ? "png" : actual === "image/webp" ? "webp" : "jpg";
-  return { bytes, mime: actual, ext };
+  return { bytes: clean, mime: actual, ext };
 }
 
 export const privateJson = (c: Context, data: unknown) => c.json(data, 200, { "cache-control": "private, no-store" });
 
-const clientIp = (c: Context) =>
-  c.req.header("cf-connecting-ip") ?? c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+const clientIp = (h: Headers) => h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 
-export const rateIp = (c: Context) => ipRateKey(clientIp(c));
+export const rateIpOf = (h: Headers) => ipRateKey(clientIp(h));
+
+export const rateIp = (c: Context) => rateIpOf(c.req.raw.headers);
 
 export function ipRateKey(ip: string): string {
   const v = ip.trim().toLowerCase();

@@ -5,7 +5,7 @@ import { Row, Section, Sheet } from "./kit";
 
 const SEARCH = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘ K" : "Ctrl K";
 
-export function ShortcutHelp({ tabs }: { tabs: { label: string }[] }) {
+export function ShortcutHelp({ tabs, shareQr = true }: { tabs: { label: string }[]; shareQr?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -32,6 +32,8 @@ export function ShortcutHelp({ tabs }: { tabs: { label: string }[] }) {
       <Section title="Actions" footer="Shortcuts work when you're not typing in a field.">
         <div className="list">
           <Row title="Search everything" end={keys([SEARCH, "/"])} />
+          <Row title="Scan with AI" end={keys(["S"])} />
+          {shareQr && <Row title="Share payment QR" end={keys(["Q"])} />}
           <Row title="Add on this screen" sub="New tenant, request or expense" end={keys(["N"])} />
           <Row title="Collect rent" end={keys(["C"])} />
           <Row title="Close a sheet or go back" end={keys(["Esc"])} />

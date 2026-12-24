@@ -88,13 +88,58 @@ export interface BackupDoc {
     number: string;
     paymentId: number | null;
     batchId: number | null;
+    createdAt?: string;
+    tenancyId?: number | null;
   })[];
+  team?: { id: string; role: string; fullName: string; email: string; phone: string }[];
+  requestComments?: (Row & { requestId: number; authorName: string; body: string; photoPath: string | null; createdAt: string })[];
+  recurringExpenses?: (Row & { propertyId: number; category: string; amount: number; frequency: string; nextDate: string; note: string; active: boolean })[];
+  unitReceipts?: (Row & {
+    unitId: number;
+    tenancyId: number | null;
+    purpose: string;
+    amount: number;
+    method: string;
+    utr: string;
+    ref: string;
+    paidOn: string;
+    note: string;
+    status: string;
+    voidReason: string;
+  })[];
+  settlements?: (Row & {
+    tenancyId: number;
+    number: string;
+    status: string;
+    moveOutDate: string;
+    depositHeld: number;
+    outstandingRent: number;
+    pendingUtilities: number;
+    refundAmount: number;
+    refundStatus: string;
+    refundPaidOn: string | null;
+    refundRef: string;
+    note: string;
+  })[];
+  settlementDeductions?: (Row & { settlementId: number; kind: string; description: string; amount: number })[];
+  collectionNotes?: (Row & {
+    chargeId: number;
+    kind: string;
+    note: string;
+    promiseOn: string | null;
+    promiseAmount: number | null;
+    followUpOn: string | null;
+    createdAt: string;
+  })[];
+  paymentBatches?: (Row & { amount: number })[];
+  paymentProofs?: (Row & { paymentId: number; photoKey: string; details: Record<string, unknown>; createdAt: string })[];
+  peoplePhotos?: { profileId: string | null; tenantId: number | null; photoKey: string; updatedAt: string }[];
   [table: string]: unknown;
 }
 
 type Cell = string | number | boolean | null | undefined;
 
-function csvCell(v: Cell): string {
+export function csvCell(v: Cell): string {
   if (v == null) return "";
   if (typeof v === "boolean") return v ? "Yes" : "No";
   if (typeof v === "number") return Number.isFinite(v) ? String(v) : "";
@@ -103,7 +148,7 @@ function csvCell(v: Cell): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-function toCsv(head: string[], rows: Cell[][]): string {
+export function toCsv(head: string[], rows: Cell[][]): string {
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
@@ -111,7 +156,13 @@ const METHOD: Record<string, string> = {
   upi: "UPI",
   cash: "Cash",
   bank: "Bank transfer",
+  cheque: "Cheque",
 };
+
+const IST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
+const dayIST = (at: string | undefined) => (at ? IST.format(new Date(at)) : "");
+
+const words = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/_/g, " ");
 
 function index(b: BackupDoc) {
   const prop = new Map(b.properties.map((p) => [p.id, p]));
@@ -137,7 +188,23 @@ function index(b: BackupDoc) {
   return { prop, unit, tenant, tenancy, charge, where, ofTenancy };
 }
 
-export type ExportKind = "payments" | "ledger" | "expenses" | "tenants" | "leases" | "units" | "requests" | "meters";
+export type ExportKind =
+  | "payments"
+  | "ledger"
+  | "expenses"
+  | "tenants"
+  | "leases"
+  | "units"
+  | "requests"
+  | "meters"
+  | "proofs"
+  | "deposits"
+  | "settlements"
+  | "followups"
+  | "updates"
+  | "documents"
+  | "recurring"
+  | "team";
 
 export const EXPORTS: {
   kind: ExportKind;
@@ -192,6 +259,54 @@ export const EXPORTS: {
     title: "Meter readings",
     sub: "Readings, usage and bills",
     count: (b) => b.meterReadings.length,
+  },
+  {
+    kind: "proofs",
+    title: "Payment screenshots",
+    sub: "UTR, payer and app read from each screenshot",
+    count: (b) => b.paymentProofs?.length ?? 0,
+  },
+  {
+    kind: "deposits",
+    title: "Deposits & other receipts",
+    sub: "Deposits, maintenance and one-off payments",
+    count: (b) => b.unitReceipts?.length ?? 0,
+  },
+  {
+    kind: "settlements",
+    title: "Move-out settlements",
+    sub: "Deposit held, deductions and refund",
+    count: (b) => b.settlements?.length ?? 0,
+  },
+  {
+    kind: "followups",
+    title: "Promises & follow-ups",
+    sub: "Calls, visits and promised payments",
+    count: (b) => b.collectionNotes?.length ?? 0,
+  },
+  {
+    kind: "updates",
+    title: "Request updates",
+    sub: "Comments on each maintenance request",
+    count: (b) => b.requestComments?.length ?? 0,
+  },
+  {
+    kind: "documents",
+    title: "Document register",
+    sub: "Receipt and agreement numbers",
+    count: (b) => b.documents.length,
+  },
+  {
+    kind: "recurring",
+    title: "Recurring expenses",
+    sub: "Society dues, tax and regular bills",
+    count: (b) => b.recurringExpenses?.length ?? 0,
+  },
+  {
+    kind: "team",
+    title: "People with access",
+    sub: "Staff and tenants who joined the app",
+    count: (b) => b.team?.length ?? 0,
   },
 ];
 
@@ -343,12 +458,199 @@ export function buildCsv(b: BackupDoc, kind: ExportKind): { filename: string; cs
       .sort((x, y) => x.createdAt.localeCompare(y.createdAt))
       .map((r) => {
         const w = ix.where(r.unitId);
-        return [r.createdAt.slice(0, 10), w.unit, w.property, r.title, r.priority, r.status, r.raisedByName];
+        return [dayIST(r.createdAt), w.unit, w.property, r.title, r.priority, r.status, r.raisedByName];
       });
     return {
       filename: file("requests"),
       csv: toCsv(["Reported on", "Unit", "Property", "Problem", "Priority", "Status", "Reported by"], rows),
     };
+  }
+
+  if (kind === "proofs") {
+    const payment = new Map(b.payments.map((p) => [p.id, p]));
+    const batch = new Map((b.paymentBatches ?? []).map((x) => [x.id, x.amount]));
+    const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? v : "");
+    const rows = (b.paymentProofs ?? []).map((x) => {
+      const p = payment.get(x.paymentId);
+      const c = p ? ix.charge.get(p.chargeId) : undefined;
+      const t = c ? ix.ofTenancy(c.tenancyId) : { tenant: "", unit: "", property: "" };
+      const d = x.details ?? {};
+      return [
+        p?.paidOn,
+        t.tenant,
+        t.unit,
+        t.property,
+        (p?.batchId != null ? batch.get(p.batchId) : undefined) ?? p?.amount,
+        text(d.amount),
+        text(d.utr) || p?.utr,
+        text(d.payerName),
+        text(d.payerUpi),
+        text(d.app),
+        p?.status,
+        x.photoKey,
+      ];
+    });
+    return {
+      filename: file("payment-screenshots"),
+      csv: toCsv(
+        [
+          "Paid on",
+          "Tenant",
+          "Unit",
+          "Property",
+          "Recorded (Rs)",
+          "Read from picture (Rs)",
+          "UTR",
+          "Payer",
+          "Payer UPI ID",
+          "App",
+          "Payment status",
+          "Photo ID",
+        ],
+        rows,
+      ),
+    };
+  }
+
+  if (kind === "deposits") {
+    const rows = [...(b.unitReceipts ?? [])]
+      .sort((x, y) => x.paidOn.localeCompare(y.paidOn) || x.id - y.id)
+      .map((r) => {
+        const w = ix.where(r.unitId);
+        const tenant = r.tenancyId != null ? ix.ofTenancy(r.tenancyId).tenant : "";
+        return [
+          r.paidOn,
+          words(r.purpose),
+          tenant,
+          w.unit,
+          w.property,
+          r.amount,
+          METHOD[r.method] ?? r.method,
+          r.utr,
+          r.ref,
+          r.status,
+          [r.note, r.voidReason && `Voided: ${r.voidReason}`].filter(Boolean).join(" · "),
+        ];
+      });
+    return {
+      filename: file("deposits-other-receipts"),
+      csv: toCsv(["Paid on", "For", "Tenant", "Unit", "Property", "Amount (Rs)", "Method", "UTR", "Payment reference", "Status", "Note"], rows),
+    };
+  }
+
+  if (kind === "settlements") {
+    const cuts = new Map<number, { total: number; text: string[] }>();
+    for (const d of b.settlementDeductions ?? []) {
+      const c = cuts.get(d.settlementId) ?? { total: 0, text: [] };
+      c.total += d.amount;
+      c.text.push(`${d.description || words(d.kind)}: ${d.amount}`);
+      cuts.set(d.settlementId, c);
+    }
+    const rows = (b.settlements ?? []).map((s) => {
+      const t = ix.ofTenancy(s.tenancyId);
+      const c = cuts.get(s.id);
+      return [
+        s.number,
+        t.tenant,
+        t.unit,
+        t.property,
+        s.moveOutDate,
+        s.depositHeld,
+        s.outstandingRent,
+        s.pendingUtilities,
+        c?.total ?? 0,
+        c?.text.join(" · ") ?? "",
+        s.refundAmount,
+        s.refundStatus,
+        s.refundPaidOn,
+        s.refundRef,
+        s.status,
+        s.note,
+      ];
+    });
+    return {
+      filename: file("settlements"),
+      csv: toCsv(
+        [
+          "Number",
+          "Tenant",
+          "Unit",
+          "Property",
+          "Move-out",
+          "Deposit held (Rs)",
+          "Rent owed (Rs)",
+          "Utilities owed (Rs)",
+          "Deductions (Rs)",
+          "Deduction details",
+          "Refund (Rs)",
+          "Refund status",
+          "Refund paid on",
+          "Refund reference",
+          "Status",
+          "Note",
+        ],
+        rows,
+      ),
+    };
+  }
+
+  if (kind === "followups") {
+    const rows = (b.collectionNotes ?? []).map((n) => {
+      const c = ix.charge.get(n.chargeId);
+      const t = c ? ix.ofTenancy(c.tenancyId) : { tenant: "", unit: "", property: "" };
+      return [dayIST(n.createdAt), t.tenant, t.unit, t.property, c?.month, words(n.kind), n.promiseOn, n.promiseAmount, n.followUpOn, n.note];
+    });
+    return {
+      filename: file("follow-ups"),
+      csv: toCsv(["Logged on", "Tenant", "Unit", "Property", "For month", "Type", "Promised on", "Promised (Rs)", "Follow up on", "Note"], rows),
+    };
+  }
+
+  if (kind === "updates") {
+    const request = new Map(b.maintenanceRequests.map((r) => [r.id, r]));
+    const rows = (b.requestComments ?? []).map((c) => {
+      const r = request.get(c.requestId);
+      const w = ix.where(r?.unitId);
+      return [dayIST(c.createdAt), w.unit, w.property, r?.title, c.authorName, c.body, !!c.photoPath];
+    });
+    return {
+      filename: file("request-updates"),
+      csv: toCsv(["Date", "Unit", "Property", "Request", "By", "Update", "Has photo"], rows),
+    };
+  }
+
+  if (kind === "documents") {
+    const payment = new Map(b.payments.map((p) => [p.id, p]));
+    const rows = b.documents.map((d) => {
+      const paid = d.paymentId != null ? payment.get(d.paymentId) : undefined;
+      const t = ix.ofTenancy(d.tenancyId ?? (paid ? (ix.charge.get(paid.chargeId)?.tenancyId ?? 0) : 0));
+      return [d.number, words(d.kind), dayIST(d.createdAt), t.tenant, t.unit, t.property];
+    });
+    return {
+      filename: file("documents"),
+      csv: toCsv(["Number", "Type", "Issued on", "Tenant", "Unit", "Property"], rows),
+    };
+  }
+
+  if (kind === "recurring") {
+    const rows = (b.recurringExpenses ?? []).map((r) => [
+      ix.prop.get(r.propertyId)?.name,
+      r.category,
+      r.amount,
+      words(r.frequency),
+      r.nextDate,
+      r.active,
+      r.note,
+    ]);
+    return {
+      filename: file("recurring-expenses"),
+      csv: toCsv(["Property", "Category", "Amount (Rs)", "Repeats", "Next date", "Active", "Note"], rows),
+    };
+  }
+
+  if (kind === "team") {
+    const rows = (b.team ?? []).map((p) => [p.fullName, words(p.role), p.phone, p.email]);
+    return { filename: file("people"), csv: toCsv(["Name", "Role", "Phone", "Email"], rows) };
   }
 
   const rows = [...b.meterReadings]
@@ -363,26 +665,24 @@ export function buildCsv(b: BackupDoc, kind: ExportKind): { filename: string; cs
   };
 }
 
-export async function saveText(text: string, filename: string, type: string, share = false) {
-  const blob = new Blob([text], { type });
-  if (share) {
-    const f = new File([blob], filename, { type });
-    if (navigator.canShare?.({ files: [f] })) {
-      try {
-        await navigator.share({ files: [f], title: filename });
-        return "shared" as const;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return "cancelled" as const;
-      }
+export const saveText = (text: string, filename: string, type: string, share = false) => saveFile(new File([text], filename, { type }), share);
+
+export async function saveFile(file: File, share = false) {
+  if (share && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: file.name });
+      return "shared" as const;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return "cancelled" as const;
     }
   }
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return "downloaded" as const;
 }

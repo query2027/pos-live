@@ -55,6 +55,10 @@ export default function Expenses() {
   const { data, error, loading, reload } = useApi<ExpensesResponse>("/api/expenses");
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(params.get("new") === "1");
+  const wantsNew = params.get("new") === "1";
+  useEffect(() => {
+    if (wantsNew) setAdding(true);
+  }, [wantsNew]);
   const [open, setOpen] = useState<ExpenseRow | null>(null);
   const [askRemove, setAskRemove] = useState(false);
   const show = (r: ExpenseRow, remove = false) => {

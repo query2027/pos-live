@@ -1,12 +1,14 @@
 import { eq } from "drizzle-orm";
-import { db, documents, invites, properties, units } from "./db/index.ts";
+import { db, documents, invites } from "./db/index.ts";
 import { env } from "./core/util.ts";
 import { firstName, monthLong, rupees } from "../shared/format.ts";
-import { readCode } from "./core/http.ts";
+import { rateIpOf, rateLimit, readCode } from "./core/http.ts";
+import { supabaseUrl } from "./core/supabase.ts";
 import { ownerProfile } from "./domain/data.ts";
 import { receiptData } from "./domain/documents.ts";
 import { publicPayDetails, publicUnitPayDetails } from "./routes/payLinks.ts";
 import { PIN_LIMIT } from "./routes/invites.ts";
+import { logError } from "./core/log.ts";
 
 interface Preview {
   title: string;
@@ -15,16 +17,23 @@ interface Preview {
   imageAlt: string;
 }
 
-export const PAGE_HEADERS: Record<string, string> = {
+function supabaseOrigin(): string {
+  try {
+    return new URL(supabaseUrl() ?? "").origin;
+  } catch {
+    return "https://*.supabase.co";
+  }
+}
+
+const pageHeaders = (): Record<string, string> => ({
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(self), geolocation=(), microphone=(), payment=(), usb=()",
   "Cross-Origin-Opener-Policy": "same-origin",
-  "Content-Security-Policy":
-    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self' blob:",
-};
+  "Content-Security-Policy": `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ${supabaseOrigin()}; manifest-src 'self'; worker-src 'self' blob:`,
+});
 
 export const SHARE_IMAGES = {
   app: "/img/og.jpg",
@@ -80,18 +89,8 @@ async function invitePreview(token: string): Promise<Preview> {
       description: "Ask for a new invite link.",
     };
   const owner = await ownerProfile(inv.ownerId);
-  const ownerName = (owner?.fullName ?? "").trim();
-  let unitLabel = "";
-  let propertyName = "";
-  if (inv.unitId) {
-    const [u] = await db.select().from(units).where(eq(units.id, inv.unitId));
-    if (u) {
-      unitLabel = u.label;
-      const [p] = await db.select().from(properties).where(eq(properties.id, u.propertyId));
-      propertyName = p?.name ?? "";
-    }
-  }
-  const askOwner = `Ask ${firstName(ownerName) || "the owner"} to send a new invite link.`;
+  const ownerName = firstName(owner?.fullName ?? "");
+  const askOwner = `Ask ${ownerName || "the owner"} to send a new invite link.`;
   if (inv.claimedBy || inv.claimedAt)
     return {
       ...generic,
@@ -112,15 +111,14 @@ async function invitePreview(token: string): Promise<Preview> {
     };
 
   const who = ownerName || "Your landlord";
-  const place = [unitLabel, propertyName].filter(Boolean).join(", ");
   const what =
     inv.role === "staff"
-      ? `Staff invite${propertyName ? ` for ${propertyName}` : ""}. Handle maintenance requests and log expenses.`
-      : `Tenant invite${place ? ` for ${place}` : ""}. See your rent, pay by UPI and raise repair requests.`;
+      ? "Staff invite. Handle maintenance requests and log expenses."
+      : "Tenant invite. See your rent, pay by UPI and raise repair requests.";
   return {
     ...generic,
     title: `${who} invited you to pOS`,
-    description: `${what} Ask ${firstName(ownerName) || "them"} for your 6-digit PIN · link expires ${shortDate(inv.expiresAt)}.`,
+    description: `${what} Ask ${ownerName || "them"} for your 6-digit PIN · link expires ${shortDate(inv.expiresAt)}.`,
   };
 }
 
@@ -138,13 +136,7 @@ async function receiptPreview(code: string): Promise<Preview> {
   const r = await receiptData(d.ownerId, d.paymentId);
   if (!r) return generic;
   const span = r.monthTo && r.monthTo !== r.month ? `${monthLong(r.month)} – ${monthLong(r.monthTo)}` : monthLong(r.month);
-  const place = [r.unitLabel, r.propertyName].filter(Boolean).join(", ");
-  const parts = [
-    `Receipt ${r.number} for ${span}`,
-    place,
-    `Paid ${shortDate(r.paidOn)}${METHODS[r.method] ? ` by ${METHODS[r.method]}` : ""}`,
-    r.ownerName ? `Landlord ${r.ownerName.trim().slice(0, 80)}` : "",
-  ].filter(Boolean);
+  const parts = [`Receipt ${r.number} for ${span}`, `Paid ${shortDate(r.paidOn)}${METHODS[r.method] ? ` by ${METHODS[r.method]}` : ""}`];
   return {
     ...generic,
     title: r.voided ? `Voided rent receipt · ${rupees(r.amount)}` : `Genuine rent receipt · ${rupees(r.amount)}`,
@@ -165,9 +157,8 @@ async function payPreview(code: string): Promise<Preview> {
   const id = await readCode("pay", code);
   const d = id ? await publicPayDetails(id) : null;
   if (!d) return { ...PAY_PREVIEW, title: "This pOS pay link isn't valid", description: "Ask the owner to send a new one." };
-  const who = d.payee.name || "the owner";
-  const place = [d.unitLabel, d.propertyName].filter(Boolean).join(", ");
-  const what = `Rent for ${monthLong(d.month)}${place ? ` · ${place}` : ""}`;
+  const who = firstName(d.payee.name) || "the owner";
+  const what = `Rent for ${monthLong(d.month)}`;
   if (d.status === "paid") return { ...PAY_PREVIEW, title: `Rent for ${monthLong(d.month)} is paid`, description: `${what}. Nothing is due on this link.` };
   if (d.amount === 0)
     return { ...PAY_PREVIEW, title: `Payment to ${who} is awaiting confirmation`, description: `${what}. ${rupees(d.pending)} was reported as paid.` };
@@ -194,10 +185,8 @@ async function unitPayPreview(code: string): Promise<Preview> {
       title: "This pOS pay QR code isn't valid",
       description: "It may be damaged or no longer in use. Ask the owner for a new one.",
     };
-  const who = d.payee.name || "the owner";
-  const place = [d.unitLabel, d.propertyName].filter(Boolean).join(", ");
-  if (!d.occupied)
-    return { ...UNIT_PAY_PREVIEW, title: `Pay ${who}${place ? ` · ${place}` : ""}`, description: "Pay a deposit, maintenance or another amount by UPI." };
+  const who = firstName(d.payee.name) || "the owner";
+  if (!d.occupied) return { ...UNIT_PAY_PREVIEW, title: `Pay ${who} by UPI`, description: "Pay a deposit, maintenance or another amount by UPI." };
   if (d.due > 0) {
     const oldest = d.months[0];
     const what =
@@ -207,13 +196,12 @@ async function unitPayPreview(code: string): Promise<Preview> {
     return {
       ...UNIT_PAY_PREVIEW,
       title: `Pay ${rupees(d.due)} rent to ${who}`,
-      description: `${place ? `${place} · ` : ""}${what}. Pay in full, half or any amount by UPI.`,
+      description: `${what}. Pay in full, half or any amount by UPI.`,
     };
   }
   const status = d.paidThrough ? `Rent is paid through ${monthLong(d.paidThrough)}` : "Nothing is due right now";
   return {
     ...UNIT_PAY_PREVIEW,
-    title: place ? `Pay rent · ${place}` : UNIT_PAY_PREVIEW.title,
     description:
       d.pending > 0 ? `${status}. ${rupees(d.pending)} is waiting for ${who} to confirm.` : `${status}. Deposits and maintenance can be paid here too.`,
   };
@@ -225,7 +213,7 @@ export async function previewFor(pathname: string): Promise<Preview> {
     try {
       return await unitPayPreview(decodeURIComponent(unitPay[1]));
     } catch (e) {
-      if (!(e instanceof URIError)) console.error("link preview lookup failed", e);
+      if (!(e instanceof URIError)) logError("link preview lookup failed", e);
       return e instanceof URIError ? APP_PREVIEW : UNIT_PAY_PREVIEW;
     }
   }
@@ -243,7 +231,7 @@ export async function previewFor(pathname: string): Promise<Preview> {
     if (m[1] === "pay") return await payPreview(key);
     return UNIT_PREVIEW;
   } catch (e) {
-    console.error("link preview lookup failed", e);
+    logError("link preview lookup failed", e);
     return m[1] === "join"
       ? {
           ...APP_PREVIEW,
@@ -303,6 +291,18 @@ function publicOrigin(requestUrl: URL): string {
   return requestUrl.origin;
 }
 
+const PREVIEWS_PER_HOUR = 600;
+
+async function tooManyPreviews(request: Request, pathname: string): Promise<boolean> {
+  if (pathname === "/") return false;
+  try {
+    return !(await rateLimit(`preview:${rateIpOf(request.headers)}`, PREVIEWS_PER_HOUR, 60 * 60_000));
+  } catch (e) {
+    logError("link preview rate limit unavailable", e);
+    return false;
+  }
+}
+
 export async function servePreview(request: Request, shellHtml: string | null): Promise<Response> {
   if (!shellHtml) return new Response("Not found", { status: 404 });
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -311,16 +311,17 @@ export async function servePreview(request: Request, shellHtml: string | null): 
   let html = shellHtml;
   try {
     const origin = publicOrigin(url);
-    const preview = await previewFor(url.pathname);
+    const preview = (await tooManyPreviews(request, url.pathname)) ? APP_PREVIEW : await previewFor(url.pathname);
     html = applyPreview(html, preview, origin, new URL(url.pathname, origin).toString());
   } catch (e) {
-    console.error("link preview failed; serving the plain app shell", e);
+    logError("link preview failed; serving the plain app shell", e);
   }
 
   const headers = new Headers();
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("cache-control", "no-cache");
-  for (const [k, v] of Object.entries(PAGE_HEADERS)) headers.set(k, v);
+  for (const [k, v] of Object.entries(pageHeaders())) headers.set(k, v);
+  if (url.pathname !== "/") headers.set("X-Robots-Tag", "noindex, nofollow");
   return new Response(request.method === "HEAD" ? null : html, {
     status: 200,
     headers,

@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
-import { requireSupabase } from "../../lib/supabase";
+import { requireSupabase, supabaseSignOut } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { AUTH_COPY, FIELD_COPY, type AuthAction, type AuthCopy } from "../../lib/authCopy";
 import { Section, Spinner, useOnlineNow, useToast } from "../../components/kit";
@@ -73,6 +73,7 @@ export default function ResetPassword() {
         await api("/api/account/password", {
           body: { accessToken: fresh.session.access_token },
         });
+      void supabaseSignOut();
       toast("Password updated");
       clearRecovery();
       await signedIn();

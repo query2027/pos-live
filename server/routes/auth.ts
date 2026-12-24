@@ -1,12 +1,25 @@
 import { and, desc, eq, gt, like } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { db, invites, profiles, sessions, users } from "../db/index.ts";
-import { actorOf, currentSessionHash, endSession, requireClientHeader, roles, startSession, type Env } from "../core/auth.ts";
-import { env, cleanLine, cleanStr, randomToken } from "../core/util.ts";
+import {
+  actorOf,
+  currentSessionHash,
+  endSession,
+  rememberPassword,
+  requireClientHeader,
+  requirePassword,
+  roles,
+  startSession,
+  type Env,
+} from "../core/auth.ts";
+import { env, cleanLine, cleanStr, fromBase64url, randomToken } from "../core/util.ts";
 import { appOrigin, body, rateIp, rateLimit } from "../core/http.ts";
 import { adminConfigured, authConfigured, recoveryToken, supabaseAnonKey, supabaseUrl, supabaseUser, type SupabaseUser } from "../core/supabase.ts";
+import { announce } from "../domain/notifications.ts";
+import { logActivity } from "../domain/data.ts";
 import { MIN_PASSWORD } from "../../shared/validate.ts";
 import { PIN_LIMIT } from "./invites.ts";
+import { logError } from "../core/log.ts";
 
 const AUTH_SUPABASE = "supabase:";
 
@@ -18,7 +31,7 @@ async function limited(c: Context, key: string, limit: number, windowMs: number)
     if (await rateLimit(key, limit, windowMs)) return null;
     return c.json({ error: "Too many tries. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
   } catch (e) {
-    console.error("auth rate limit unavailable", e);
+    logError("auth rate limit unavailable", e);
     return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
   }
 }
@@ -27,17 +40,35 @@ const tokenOf = (b: Record<string, unknown>) => (typeof b.accessToken === "strin
 
 async function verified(c: Context, token: string): Promise<SupabaseUser | Response> {
   if (!authConfigured()) {
-    console.error("sign-in: Supabase Auth is not configured on this deployment");
+    logError("sign-in: Supabase Auth is not configured on this deployment");
     return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
   }
   if (!token) return c.json({ error: "Please sign in." }, 401);
   try {
     const u = await supabaseUser(token);
     if (!u) return c.json({ error: "Your session has expired. Please sign in again." }, 401);
+    if (!u.emailConfirmed)
+      return c.json({ error: "Your email isn't confirmed yet. Open the link we sent you, then sign in.", code: "email_not_confirmed" }, 403);
     return u;
   } catch (e) {
-    console.error("supabase auth check failed", e);
+    logError("supabase auth check failed", e);
     return c.json({ error: "Sign-in isn't available right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
+  }
+}
+
+const PASSWORD_FRESH_S = 5 * 60;
+
+export function passwordJustTyped(token: string, now = Date.now()): boolean {
+  try {
+    const claims = JSON.parse(new TextDecoder().decode(fromBase64url(token.split(".")[1] ?? ""))) as { amr?: unknown };
+    if (!Array.isArray(claims.amr)) return false;
+    return claims.amr.some((m: { method?: unknown; timestamp?: unknown } | null) => {
+      if (m?.method !== "password" || typeof m.timestamp !== "number") return false;
+      const age = now / 1000 - m.timestamp;
+      return age > -60 && age < PASSWORD_FRESH_S;
+    });
+  } catch {
+    return false;
   }
 }
 
@@ -96,9 +127,9 @@ export function registerAuthRoutes(api: Hono<Env>) {
   });
 
   api.post("/auth/session", async (c) => {
-    const b = await body(c);
     const stop = await limited(c, `session-ip:${rateIp(c)}`, 60, 15 * 60_000);
     if (stop) return stop;
+    const b = await body(c);
     const sb = await verified(c, tokenOf(b));
     if (sb instanceof Response) return sb;
     const allowNew = env("SIGNUPS") !== "closed" || (await openInvite(cleanStr(b.invite, 64)));
@@ -126,6 +157,20 @@ export function registerAccountRoutes(api: Hono<Env>) {
     if (!u || u.authId !== `${AUTH_SUPABASE}${sb.id}`) return c.json({ error: "Sign in again, then try once more." }, 403);
     await db.batch([db.update(users).set({ passwordChangedAt: new Date() }).where(eq(users.id, u.id)), db.delete(sessions).where(eq(sessions.userId, u.id))]);
     await startSession(c, u.id);
+    return c.json({ ok: true });
+  });
+
+  api.post("/account/confirm", async (c) => {
+    const user = c.get("user");
+    const stop = await limited(c, `confirm:${user.id}`, 20, 15 * 60_000);
+    if (stop) return stop;
+    const token = tokenOf(await body(c));
+    const sb = await verified(c, token);
+    if (sb instanceof Response) return sb;
+    const [u] = await db.select({ authId: users.authId }).from(users).where(eq(users.id, user.id)).limit(1);
+    if (!u || u.authId !== `${AUTH_SUPABASE}${sb.id}` || !passwordJustTyped(token))
+      return c.json({ error: "Enter your password again.", code: "invalid_credentials" }, 403);
+    await rememberPassword(c);
     return c.json({ ok: true });
   });
 
@@ -173,15 +218,15 @@ export function registerAccountRoutes(api: Hono<Env>) {
     return c.json({ ok: true });
   });
 
-  api.post("/members/:id/reset-link", roles("owner"), async (c) => {
+  api.post("/members/:id/reset-link", roles("owner"), requirePassword, async (c) => {
     const a = actorOf(c);
     const id = c.req.param("id");
     const [p] = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
-    if (!p || p.ownerId !== a.ownerId || p.id === a.id) return c.json({ error: "Person not found." }, 404);
+    if (!p || p.ownerId !== a.ownerId || p.id === a.id || p.deletedAt) return c.json({ error: "Person not found." }, 404);
     const stop = await limited(c, `reset-link:${a.ownerId}`, 20, 60 * 60_000);
     if (stop) return stop;
     if (!adminConfigured()) {
-      console.error("reset links: the Supabase service role key is not set on this deployment");
+      logError("reset links: the Supabase service role key is not set on this deployment");
       return c.json({ error: "Reset links aren't available on this deployment yet.", code: "reset_links_unavailable" }, 501);
     }
     const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, p.id)).limit(1);
@@ -189,10 +234,24 @@ export function registerAccountRoutes(api: Hono<Env>) {
     try {
       token = u ? await recoveryToken(u.email) : null;
     } catch (e) {
-      console.error("reset links: Supabase generate_link failed", e);
+      logError("reset links: Supabase generate_link failed", e);
       return c.json({ error: "Couldn't make a reset link right now. Try again in a few minutes.", code: "auth_unavailable" }, 503);
     }
     if (!token) return c.json({ error: "This person doesn't have a sign-in account yet." }, 404);
+    await logActivity(a.id, "create", "reset_link", p.id);
+    await announce([
+      {
+        ownerId: a.ownerId,
+        recipientId: p.id,
+        kind: "reset_link",
+        title: `${a.name} made a password reset link for you`,
+        body: "Whoever opens it can sign in as you, once, within the hour. If you didn't ask for it, talk to them.",
+        url: "/settings",
+        entity: "profile",
+        entityId: p.id,
+        dedupe: `reset_link:${Date.now()}`,
+      },
+    ]);
     return c.json({
       url: `${appOrigin(c)}/?reset=${encodeURIComponent(token)}`,
       name: p.fullName,

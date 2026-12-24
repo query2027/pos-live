@@ -41,6 +41,9 @@
     display: grid;
     margin: -6px auto 0;
   }
+  .ha-lg + :is(.banner, .summary-card) {
+    margin-top: 10px;
+  }
   .ha-lg .ha-img {
     width: 176px;
     height: 132px;

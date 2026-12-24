@@ -13,6 +13,7 @@ import { UpiPay } from "../../components/UpiPay";
 import { I } from "../../components/icons";
 import "../../styles/tenant.css";
 import { useT } from "../../lib/i18n";
+import { fitText } from "../../lib/ui/fit";
 
 const UPI_KEY = "pos.upiOpened";
 const UPI_WINDOW_MS = 30 * 60_000;
@@ -91,7 +92,7 @@ export function PaySheet({
   }, [charge, opened]);
 
   const c = charge;
-  const ownerFirst = payee.name ? firstName(payee.name) : "the owner";
+  const ownerFirst = payee.name ? firstName(payee.name) : t("the owner");
   const note = c ? rentUpiNote(c.month, c.unitLabel) : "";
   const ref = c ? payRef("R", c.id) : "";
   const payNow = c ? Math.min(c.balance, Math.max(0, choice.kind === "full" ? c.balance : choice.amount)) : 0;
@@ -203,7 +204,9 @@ export function PaySheet({
                   </span>
                   <StatusPill status={c.status} />
                 </div>
-                <div className="amount mt8 money">{rupees(c.balance)}</div>
+                <div className="amount mt8 money" style={fitText(rupees(c.balance))}>
+                  {rupees(c.balance)}
+                </div>
               </div>
             </Section>
 
@@ -322,7 +325,7 @@ export function PaySheet({
                         <div className="grow">
                           <b>
                             {t("Pay {value} directly", {
-                              value: payee.name || "your owner",
+                              value: payee.name || t("your owner"),
                             })}
                           </b>
                           <span>{t("Your owner hasn't added a UPI ID yet. Pay by cash, bank transfer or UPI as usual, then let them know here.")}</span>

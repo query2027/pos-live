@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import {
   accountDeletions,
   activityLog,
@@ -45,6 +45,8 @@ import { isUniqueConflict } from "../core/util.ts";
 import { clip } from "../../shared/validate.ts";
 import { announce } from "./notifications.ts";
 import { logActivity } from "./data.ts";
+import { dropPhotoFile, forgetProfilePhoto, profilePhotoData } from "./people.ts";
+import { errorSummary, logError } from "../core/log.ts";
 
 const DAY = 24 * 60 * 60_000;
 export const OWNER_GRACE_DAYS = 14;
@@ -227,17 +229,44 @@ export async function approveDeletionRequest(owner: Actor, id: number) {
   const row = await pendingRequest(owner, id);
   const role = row.role === "staff" ? "staff" : "tenant";
   const now = new Date();
-  await transaction(async () => {
+  const photo = await transaction(async () => {
     const claimed = await db
       .update(deletionRequests)
       .set({ status: "approved", decidedAt: now, decidedBy: owner.id, completedAt: now })
       .where(and(eq(deletionRequests.id, row.id), eq(deletionRequests.status, "pending")))
       .returning({ id: deletionRequests.id });
     if (!claimed.length) throw new DataRightsError("This request has already been answered.", 409, "deletion_answered");
+    const photoKey = await forgetProfilePhoto(row.requesterId);
     await closeMemberAccount(row.requesterId, role, now);
+    return photoKey;
   });
+  if (photo) await dropPhotoFile(photo);
   await logActivity(owner.id, "approve", "account_deletion", row.id);
-  await processAccountDeletions(Date.now(), [row.requesterId]).catch((e) => console.error("account deletion: sign-in removal deferred", e));
+  await processAccountDeletions(Date.now(), [row.requesterId]).catch((e) => logError("account deletion: sign-in removal deferred", e));
+  return { ok: true };
+}
+
+export async function removeMember(owner: Actor, memberId: string) {
+  const now = new Date();
+  const photo = await transaction(async () => {
+    const [p] = await db.select().from(profiles).where(eq(profiles.id, memberId)).for("update");
+    if (!p || p.ownerId !== owner.ownerId || p.id === owner.id || p.role === "owner" || p.deletedAt)
+      throw new DataRightsError("Person not found.", 404, "member_not_found");
+    await db
+      .update(deletionRequests)
+      .set({ status: "approved", decidedAt: now, decidedBy: owner.id, completedAt: now })
+      .where(and(eq(deletionRequests.requesterId, p.id), eq(deletionRequests.status, "pending")));
+    await db
+      .update(maintenanceRequests)
+      .set({ assignedTo: null })
+      .where(and(eq(maintenanceRequests.assignedTo, p.id), ne(maintenanceRequests.status, "done")));
+    const photoKey = await forgetProfilePhoto(p.id);
+    await closeMemberAccount(p.id, p.role === "staff" ? "staff" : "tenant", now);
+    return photoKey;
+  });
+  if (photo) await dropPhotoFile(photo);
+  await logActivity(owner.id, "remove", "member", memberId);
+  await processAccountDeletions(Date.now(), [memberId]).catch((e) => logError("member removal: sign-in removal deferred", e));
   return { ok: true };
 }
 
@@ -376,7 +405,7 @@ export async function processAccountDeletions(now = Date.now(), only?: string[])
       const [p] = await db.select({ role: profiles.role, ownerId: profiles.ownerId }).from(profiles).where(eq(profiles.id, row.userId)).limit(1);
       if (p?.role === "owner" && p.ownerId === row.userId) {
         const photos = await eraseWorkspace(row.userId);
-        await deletePhotos(photos).catch((e) => console.error("account deletion: photos not removed", (e as Error)?.message));
+        await deletePhotos(photos).catch((e) => logError("account deletion: photos not removed", e));
         console.log("account deletion: workspace erased", photos.length, "photos");
       }
       if (row.authId) await deleteAuthUser(row.authId);
@@ -384,11 +413,10 @@ export async function processAccountDeletions(now = Date.now(), only?: string[])
       done++;
     } catch (e) {
       failed++;
-      const message = clip(String((e as Error)?.message ?? e), 200);
-      console.error("account deletion failed, will retry", message);
+      logError("account deletion failed, will retry", e);
       await db
         .update(accountDeletions)
-        .set({ attempts: sql`${accountDeletions.attempts} + 1`, lastError: message })
+        .set({ attempts: sql`${accountDeletions.attempts} + 1`, lastError: clip(errorSummary(e), 200) })
         .where(eq(accountDeletions.userId, row.userId))
         .catch(() => undefined);
     }
@@ -466,6 +494,7 @@ export async function personalData(a: Actor) {
     role: a.role,
     account: account ?? null,
     profile: profile ?? null,
+    profilePhoto: await profilePhotoData(a.id),
     devices,
     pushDevices,
     notifications: inbox,

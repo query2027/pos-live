@@ -30,6 +30,7 @@ import { FLOWS, flow, loadFlows, logRun, recentRuns, saveFlow, type FlowKey } fr
 import { parseReading, READING_INVALID, readingDateProblem } from "../../shared/validate.ts";
 import { meterUsage } from "../domain/billing.ts";
 import { ownerIds, reminderQueue, runDailyCycle, runDailyForOwner } from "../domain/daily.ts";
+import { logError } from "../core/log.ts";
 
 const doc = (c: Context, data: unknown) => c.json(data, 200, { "cache-control": "private, no-store" });
 
@@ -266,7 +267,7 @@ export function registerToolRoutes(api: Hono<Env>) {
     try {
       allowed = await rateLimit(`meter-scan:${a.ownerId}`, 60, 24 * 60 * 60_000);
     } catch (e) {
-      console.error("meter scan rate limit unavailable", e);
+      logError("meter scan rate limit unavailable", e);
     }
     if (!allowed)
       return c.json({
@@ -283,7 +284,7 @@ export function registerToolRoutes(api: Hono<Env>) {
         saving,
         readMeterPhoto(bytes, mime, kind, emit).catch((e) => {
           if (isAiBusy(e)) return { reading: null, confidence: 0, busy: true, note: "The photo reader is busy right now. Type the number from the meter." };
-          console.error("meter scan failed", e);
+          logError("meter scan failed", e);
           return {
             reading: null,
             confidence: 0,
@@ -309,7 +310,7 @@ export function registerToolRoutes(api: Hono<Env>) {
     try {
       allowed = await rateLimit(`bill-scan:${a.ownerId}`, 60, 24 * 60 * 60_000);
     } catch (e) {
-      console.error("bill scan rate limit unavailable", e);
+      logError("bill scan rate limit unavailable", e);
     }
     if (!allowed)
       return c.json({
@@ -324,7 +325,7 @@ export function registerToolRoutes(api: Hono<Env>) {
         };
       } catch (e) {
         if (isAiBusy(e)) return { body: { ...EMPTY_BILL, ai: false, busy: true, note: "The bill reader is busy right now. Fill in the details yourself." } };
-        console.error("bill scan failed", e);
+        logError("bill scan failed", e);
         return {
           body: {
             ...EMPTY_BILL,

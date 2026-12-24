@@ -10,6 +10,7 @@ import { isAiBusy } from "../core/ai.ts";
 import { ensureCharges, loadLedger, loadWorkspace, ownerProfile } from "../domain/data.ts";
 import { attachProof, cleanDetails, matchTenancies, proofAiEnabled, proofWarnings, readPaymentProof, type ProofGuess } from "../domain/proofs.ts";
 import { syncVersion } from "../domain/sync.ts";
+import { logError } from "../core/log.ts";
 
 const mimeOf = (key: string) => (key.endsWith(".png") ? "image/png" : key.endsWith(".webp") ? "image/webp" : "image/jpeg");
 
@@ -63,7 +64,7 @@ export function registerProofRoutes(api: Hono<Env>) {
             429,
           );
       } catch (e) {
-        console.error("proof scan rate limit unavailable", e);
+        logError("proof scan rate limit unavailable", e);
         return c.json({ error: "Screenshot reading is temporarily unavailable." }, 503);
       }
     }
@@ -83,7 +84,7 @@ export function registerProofRoutes(api: Hono<Env>) {
           return { guess, note: guess.note };
         } catch (e) {
           if (isAiBusy(e)) return { guess: null, note: "The screenshot reader is busy right now. Fill in the details yourself." };
-          console.error("proof scan failed", e);
+          logError("proof scan failed", e);
           return {
             guess: null,
             note: "Couldn't read the picture right now. Fill in the details yourself.",
@@ -159,6 +160,6 @@ export async function attachProofFromBody(a: Actor, paymentId: number | null | u
     if (!(await validPhotoKey(a, b.proofKey))) return;
     await attachProof(a.ownerId, paymentId, b.proofKey, a.id, cleanDetails(b.proofDetails));
   } catch (e) {
-    console.error("attaching payment proof failed", e);
+    logError("attaching payment proof failed", e);
   }
 }

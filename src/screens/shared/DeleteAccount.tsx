@@ -40,8 +40,8 @@ function DownloadFirst({ owner }: { owner: boolean }) {
       className="set-card"
       footer={
         owner
-          ? "A JSON file with your account and the full workspace backup: properties, tenants, rent, payments and requests."
-          : "A JSON file with your profile, devices, notifications and the rent and repair records linked to you."
+          ? "A ZIP with your account, the full workspace backup and your photos: properties, tenants, rent, payments and requests."
+          : "A ZIP with your profile, devices, notifications, photos and the rent and repair records linked to you."
       }
     >
       <div className="list icons">
@@ -129,9 +129,8 @@ function OwnerDeletion({ state }: { state: DeletionState }) {
             tone: "destructive",
             busy: schedule.busy,
             run: async () => {
-              const ok = await schedule.run();
               setAsking(false);
-              if (ok) {
+              if (await schedule.run()) {
                 setTyped("");
                 toast("Deletion scheduled");
               }

@@ -119,11 +119,6 @@
   font-size: 14px;
   line-height: 18px;
 }
-.list.dense .avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 14px;
-}
 .list.dense .row .end .stack {
   gap: 2px;
 }

@@ -507,7 +507,7 @@ function PlanBody({
                     <div className="grow">
                       <b>
                         {t("Pay {value} directly", {
-                          value: payee?.name || "your owner",
+                          value: payee?.name || t("your owner"),
                         })}
                       </b>
                       <span>{t("Pay by cash, bank transfer or UPI as usual, then let them know here.")}</span>

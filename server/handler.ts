@@ -13,10 +13,19 @@ type Cf = { city?: string; region?: string; country?: string } | undefined;
 
 const isApiPath = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
 
+const API_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
+  "x-frame-options": "DENY",
+  "content-security-policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+  "cross-origin-resource-policy": "same-origin",
+  "x-robots-tag": "noindex, nofollow",
+};
+
 function secure(res: Response): Response {
   const out = new Response(res.body, res);
-  out.headers.set("x-content-type-options", "nosniff");
-  out.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  for (const [k, v] of Object.entries(API_HEADERS)) out.headers.set(k, v);
   if (!out.headers.has("cache-control")) out.headers.set("cache-control", "no-store");
   return out;
 }

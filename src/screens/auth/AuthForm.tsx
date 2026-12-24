@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../lib/auth";
-import { authConfig, requireSupabase, returnUrl, sendNewLink, startSession, type AuthConfig, type LinkKind } from "../../lib/supabase";
+import { authConfig, requireSupabase, returnUrl, sendNewLink, startSession, supabaseSignOut, type AuthConfig, type LinkKind } from "../../lib/supabase";
 import { AUTH_COPY, countdownLabel, FIELD_COPY, tidyEmail, type AuthAction, type AuthCopy } from "../../lib/authCopy";
 import { Field, Segmented, Spinner, useOnlineNow, useToast } from "../../components/kit";
 import { useT } from "../../lib/i18n";
@@ -131,6 +131,7 @@ function SupabaseSignIn({
         }
         await startSession(data.session, { name: name.trim() });
       }
+      void supabaseSignOut();
       await signedIn();
     } catch (err) {
       fail(err, mode);

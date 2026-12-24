@@ -22,6 +22,7 @@ import {
   useUnsavedChanges,
 } from "../../components/kit";
 import { I } from "../../components/icons";
+import { HeroArt } from "../../components/HeroArt";
 import { Alert } from "../../components/Alert";
 import { refreshRent } from "./ChargeSheet";
 import { tr, useT } from "../../lib/i18n";
@@ -164,6 +165,7 @@ function SettlementView({ data, tenancyId, tenantId, cacheKey }: { data: Settlem
   return (
     <Page title="Move-out" eyebrow={`${tn.tenantName} · ${tn.unitLabel}`} back tabs={false} grouped>
       <Section>
+        <HeroArt art={s ? "deposit" : "move-out"} size="lg" />
         <div className={`banner ${final ? "blue" : "purple"}`}>
           <I.wallet />
           <div className="grow">

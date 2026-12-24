@@ -3,10 +3,13 @@ import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { db, documents, maintenanceRequests, meterReadings, profiles, tenants } from "../db/index.ts";
 import { actorOf, roles, type Env, type Actor } from "../core/auth.ts";
 import { body, readCode, signedCode, rateLimit, rateIp } from "../core/http.ts";
-import { cleanStr, todayIST, idParam } from "../core/util.ts";
+import { todayIST, idParam } from "../core/util.ts";
 import { activeTenancyByUnit, ensureCharges, loadLedger, loadWorkspace, ownerProfile } from "../domain/data.ts";
 import { buildStatement, fysOf, periodRange, type StatementPeriod } from "../domain/statements.ts";
 import { receiptData } from "../domain/documents.ts";
+import { readableRequests } from "../domain/requestAccess.ts";
+import { maskName } from "../../shared/mask.ts";
+import { logError } from "../core/log.ts";
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
@@ -154,7 +157,13 @@ export function registerDocumentRoutes(api: Hono<Env>) {
               priority: maintenanceRequests.priority,
             })
             .from(maintenanceRequests)
-            .where(and(eq(maintenanceRequests.unitId, u.id), or(eq(maintenanceRequests.status, "open"), eq(maintenanceRequests.status, "in_progress"))))
+            .where(
+              and(
+                eq(maintenanceRequests.unitId, u.id),
+                or(eq(maintenanceRequests.status, "open"), eq(maintenanceRequests.status, "in_progress")),
+                readableRequests(a, ws),
+              ),
+            )
             .orderBy(desc(maintenanceRequests.updatedAt))
             .limit(10)
         : [];
@@ -177,7 +186,7 @@ export function registerDocumentRoutes(api: Hono<Env>) {
         label: u.label,
         type: u.type,
         propertyName: p?.name ?? "",
-        address: p?.address ?? "",
+        address: team || mine ? (p?.address ?? "") : "",
       },
       tenancy:
         tn && (team || mine)
@@ -202,7 +211,7 @@ export function registerPublicDocumentRoutes(api: Hono<Env>) {
     try {
       if (!(await rateLimit(`verify:${ip}`, 60, 60 * 60_000))) return c.json({ error: "Too many checks. Try again in a while." }, 429);
     } catch (e) {
-      console.error("verify rate limit unavailable", e);
+      logError("verify rate limit unavailable", e);
     }
     const id = await readCode("receipt", c.req.param("code"));
     const [d] = id
@@ -226,10 +235,8 @@ export function registerPublicDocumentRoutes(api: Hono<Env>) {
         issuedOn: data.issuedOn,
         method: data.method,
         months: data.lines?.length || 1,
-        tenant: data.tenantName,
-        unit: data.unitLabel,
-        property: data.propertyName,
-        landlord: cleanStr(data.ownerName, 80),
+        tenant: maskName(data.tenantName),
+        landlord: maskName(data.ownerName),
         checkedAt: new Date().toISOString(),
       },
       200,

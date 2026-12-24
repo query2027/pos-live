@@ -10,8 +10,22 @@
     color: var(--label-2);
   }
   .due-hero .amount {
-    font-size: 48px;
+    font-size: min(48px, var(--fit));
     line-height: 54px;
+  }
+  .due-when {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 21px;
+    font-weight: 600;
+  }
+  .due-when svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
   }
   .pay-btn {
     height: 56px;
@@ -190,6 +204,7 @@
     margin-top: 14px;
   }
   .due-facts > div {
+    container-type: inline-size;
     padding: 10px 12px;
     border-radius: var(--r-sm);
     background: var(--fill-3);
@@ -202,7 +217,7 @@
     letter-spacing: 0.02em;
   }
   .due-facts .v {
-    font-size: 16px;
+    font-size: min(16px, var(--fit));
     font-weight: 600;
     margin-top: 2px;
   }

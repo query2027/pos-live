@@ -30,6 +30,7 @@ import { IconTile, type TileIcon } from "../../components/ClayIcon";
 import { Alert } from "../../components/Alert";
 import { scanUpload } from "../../lib/photo";
 import { tr, useT } from "../../lib/i18n";
+import { fitText } from "../../lib/ui/fit";
 import { sendOrQueue } from "../../lib/sync/outbox";
 import { OutboxNote } from "../../components/OutboxButton";
 import { refreshRent } from "../owner/ChargeSheet";
@@ -92,7 +93,9 @@ export default function Meters() {
                   </span>
                 )}
               </div>
-              <div className="amount mt8 money">{rupees(billed)}</div>
+              <div className="amount mt8 money" style={fitText(rupees(billed))}>
+                {rupees(billed)}
+              </div>
               <div className="wallet-facts">
                 <div>
                   <div className="k">{t("Read this month")}</div>
@@ -218,10 +221,10 @@ function ReadingRow({ r, onOpen }: { r: MeterReading; onOpen: () => void }) {
       {r.photo ? <img className="thumb-sm" src={r.photo} alt="" loading="lazy" /> : <IconTile icon={KIND[r.kind].icon} bg={KIND[r.kind].bg} />}
       <span className="grow">
         <span className="title" style={{ display: "block" }}>
-          {r.unitLabel} · {KIND[r.kind].label}
+          {r.unitLabel} · {t(KIND[r.kind].label)}
         </span>
         <span className="sub" style={{ display: "block" }}>
-          {fmt(r.reading)} {KIND[r.kind].unit} · {r.usage ? t("{value} used", { value: fmt(r.usage) }) : t("First reading")} · {dateLabel(r.readOn)}
+          {fmt(r.reading)} {t(KIND[r.kind].unit)} · {r.usage ? t("{value} used", { value: fmt(r.usage) }) : t("First reading")} · {dateLabel(r.readOn)}
         </span>
       </span>
       <span className="end">
@@ -552,7 +555,7 @@ function ScanSheet({
                 label="Add bill to rent"
                 sub={t("{amount} is added to {value}'s rent for this month.", {
                   amount: rupees(bill),
-                  value: unit.tenantName || "the tenant",
+                  value: unit.tenantName || t("the tenant"),
                 })}
                 checked={addToRent}
                 onChange={setAddToRent}
@@ -577,7 +580,8 @@ function ScanSheet({
   );
 }
 
-const rateLine = (r: MeterRates) => `Electricity ${perUnit(r.electricity)} · Water ${r.water ? perUnit(r.water) : "not billed"}`;
+const rateLine = (r: MeterRates) =>
+  tr("Electricity {electricity} · Water {water}", { electricity: perUnit(r.electricity), water: r.water ? perUnit(r.water) : tr("not billed") });
 const rupeeInput = (paise: number) => String(paise / 100);
 
 function RatesSheet({ target, defaults, onClose }: { target: "default" | MeterProperty | null; defaults: MeterRates; onClose: () => void }) {
@@ -678,7 +682,7 @@ function ReadingSheet({ r, isOwner, onClose }: { r: MeterReading | null; isOwner
   }
 
   return (
-    <Sheet open={!!r} onClose={onClose} title={x ? `${x.unitLabel} · ${KIND[x.kind].label}` : t("Reading")}>
+    <Sheet open={!!r} onClose={onClose} title={x ? `${x.unitLabel} · ${t(KIND[x.kind].label)}` : t("Reading")}>
       {x && (
         <>
           {x.photo && (
@@ -695,13 +699,13 @@ function ReadingSheet({ r, isOwner, onClose }: { r: MeterReading | null; isOwner
                 title="Reading"
                 value={
                   <span className="num">
-                    {fmt(x.reading)} {KIND[x.kind].unit}
+                    {fmt(x.reading)} {t(KIND[x.kind].unit)}
                   </span>
                 }
               />
               <Row title="Previous" value={<span className="num">{fmt(x.previous)}</span>} />
               <Row title="Units used" value={<span className="num">{x.usage ? fmt(x.usage) : "—"}</span>} />
-              <Row title="Rate" value={x.rate ? `${perUnit(x.rate)} per unit` : "Not billed"} />
+              <Row title="Rate" value={x.rate ? t("{rate} per unit", { rate: perUnit(x.rate) }) : "Not billed"} />
               <Row
                 title={<span className="w6">{t("Bill")}</span>}
                 value={
@@ -785,7 +789,9 @@ function ReadingSheet({ r, isOwner, onClose }: { r: MeterReading | null; isOwner
                   <button
                     className="btn"
                     disabled={!!busy}
-                    onClick={() => run("apply", () => api(`/api/meters/${x.id}/apply`, { method: "POST" }), `${rupees(x.amount)} added to rent`)}
+                    onClick={() =>
+                      run("apply", () => api(`/api/meters/${x.id}/apply`, { method: "POST" }), tr("{amount} added to rent", { amount: rupees(x.amount) }))
+                    }
                   >
                     {busy === "apply" ? (
                       <Spinner />

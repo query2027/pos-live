@@ -204,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 const KEY = "pos.invite";
+const INVITE_KEPT_MS = 2 * 3600_000;
 interface PendingInvite {
   token: string;
   pin: string;
@@ -218,11 +219,11 @@ export function savePendingInvite(token: string, pin: string) {
 export function readPendingInvite(): PendingInvite | null {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as PendingInvite | null;
-    if (!v?.token || Date.now() - v.at > 2 * 3600_000) return null;
-    return v;
-  } catch {
-    return null;
-  }
+    if (!v) return null;
+    if (v.token && Date.now() - v.at <= INVITE_KEPT_MS) return v;
+  } catch {}
+  clearPendingInvite();
+  return null;
 }
 export function clearPendingInvite() {
   try {

@@ -167,6 +167,7 @@ export default function Recurring() {
 }
 
 function RuleRow({ r, onClick }: { r: RecurringExpense; onClick: () => void }) {
+  const t = useT();
   const c = catOf(r.category);
   const title = r.note || r.category;
   return (
@@ -178,14 +179,14 @@ function RuleRow({ r, onClick }: { r: RecurringExpense; onClick: () => void }) {
       sub={[
         title !== r.category ? r.category : "",
         r.propertyName,
-        r.active ? `next ${dateLabel(r.nextDate, true)}` : "paused",
-        r.generated ? `${r.generated} logged` : "",
+        r.active ? t("next {date}", { date: dateLabel(r.nextDate, true) }) : t("paused"),
+        r.generated ? t("{n} logged", { n: r.generated }) : "",
       ]
         .filter(Boolean)
         .join(" · ")}
       value={
         <span className="num">
-          {rupees(r.amount)} <span className="c2">{FREQ_SHORT[r.frequency]}</span>
+          {rupees(r.amount)} <span className="c2">{t(FREQ_SHORT[r.frequency])}</span>
         </span>
       }
       chevron

@@ -9,11 +9,6 @@
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent-fill) 10%, transparent), transparent 60%), var(--bg-elevated);
   box-shadow: var(--e1);
 }
-.set-hero .avatar.lg {
-  width: 64px;
-  height: 64px;
-  font-size: 24px;
-}
 .set-hero-text {
   min-width: 0;
 }

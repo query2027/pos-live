@@ -11,6 +11,7 @@ const enc = new TextEncoder();
 export function todayIST(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
+export const startOfDayIST = (day: string) => new Date(`${day}T00:00:00+05:30`);
 export function monthOf(d: string): string {
   return d.slice(0, 7);
 }
@@ -103,6 +104,9 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
   }
   return k;
 }
+export async function hmacText(secret: string, text: string): Promise<string> {
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(text))));
+}
 export async function signPath(secret: string, key: string): Promise<string> {
   const exp = Math.ceil((Date.now() / 1000 + 3600) / 3600) * 3600;
   const mac = await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(`${key}.${exp}`));
@@ -147,6 +151,8 @@ export function oneOf<T extends string>(v: unknown, opts: readonly T[]): T | nul
 
 const MAX_ITERATIONS = 100_000;
 const PIN_ITERATIONS = 1_000;
+const PIN_TAG = "p2";
+const OLD_PIN_TAG = "p1";
 
 export function base64url(b: Uint8Array): string {
   let bin = "";
@@ -164,17 +170,21 @@ async function derive(secret: string, salt: Uint8Array, iterations: number): Pro
   return new Uint8Array(bits);
 }
 
-export async function hashPin(pin: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  return `p1$${PIN_ITERATIONS}$${base64url(salt)}$${base64url(await derive(pin, salt, PIN_ITERATIONS))}`;
+function pepperedPin(pin: string, secret: string): Promise<string> {
+  return hmacText(secret, `pos-pin:${pin.normalize("NFKC")}`);
 }
 
-export async function verifyPin(pin: string, stored: string): Promise<boolean> {
+export async function hashPin(pin: string, secret: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `${PIN_TAG}$${PIN_ITERATIONS}$${base64url(salt)}$${base64url(await derive(await pepperedPin(pin, secret), salt, PIN_ITERATIONS))}`;
+}
+
+export async function verifyPin(pin: string, stored: string, secret: string): Promise<boolean> {
   const [tag, iter, salt, hash] = stored.split("$");
   const n = Number(iter);
-  if (tag !== "p1" || !salt || !hash || !Number.isInteger(n) || n < 1 || n > MAX_ITERATIONS) return false;
+  if ((tag !== PIN_TAG && tag !== OLD_PIN_TAG) || !salt || !hash || !Number.isInteger(n) || n < 1 || n > MAX_ITERATIONS) return false;
   const expected = fromBase64url(hash);
-  const actual = await derive(pin, fromBase64url(salt), n);
+  const actual = await derive(tag === PIN_TAG ? await pepperedPin(pin, secret) : pin, fromBase64url(salt), n);
   if (actual.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
@@ -270,6 +280,15 @@ export class NotConfiguredError extends Error {
   constructor(what: string) {
     super(`${what} is not configured`);
     this.name = "NotConfiguredError";
+  }
+}
+
+export class UpstreamError extends Error {
+  readonly status: number;
+  constructor(what: string, status: number) {
+    super(`${what} answered ${status}`);
+    this.name = "UpstreamError";
+    this.status = status;
   }
 }
 

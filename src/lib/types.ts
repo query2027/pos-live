@@ -842,8 +842,6 @@ export interface VerifyResponse {
   method?: string;
   months?: number;
   tenant?: string;
-  unit?: string;
-  property?: string;
   landlord?: string;
   checkedAt?: string;
 }
@@ -851,6 +849,7 @@ export interface VerifyResponse {
 export interface BackupStatus {
   lastBackupAt: string | null;
   canRestore: boolean;
+  photosWaiting?: number;
 }
 
 const BACKUP_REMINDER_DAYS = 30;

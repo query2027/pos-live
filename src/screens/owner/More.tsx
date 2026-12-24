@@ -7,6 +7,7 @@ import { features, type FeatureKey } from "../../lib/features";
 import { relTime } from "../../lib/format";
 import { Empty, Page, Row, Section, StateNote } from "../../components/kit";
 import { I, type IconName } from "../../components/icons";
+import { QuickDuo } from "../../components/QuickActions";
 import { IconTile } from "../../components/ClayIcon";
 import { haptic } from "../../lib/ui/perf";
 import "../../styles/owner.css";
@@ -123,12 +124,12 @@ export default function More() {
     },
     {
       to: "/more/backup",
-      title: "Backup & restore",
-      sub: "Full backup download and CSV exports",
-      short: backupStale ? t("Back up now") : backup.data?.lastBackupAt ? relTime(backup.data.lastBackupAt) : t("Download and restore"),
+      title: "Export & backup",
+      sub: "Photos, spreadsheets and full backup in one ZIP",
+      short: backupStale ? t("Back up now") : backup.data?.lastBackupAt ? relTime(backup.data.lastBackupAt) : t("Photos, sheets, backup"),
       icon: "restore",
       bg: "var(--teal)",
-      words: "export csv backup download json data restore recover import undo",
+      words: "export photos zip excel csv backup download json data restore recover import undo",
       badge: backupStale ? "!" : undefined,
     },
   ];
@@ -318,6 +319,10 @@ export default function More() {
               </StateNote>
             </section>
           )}
+
+          <Section>
+            <QuickDuo role="owner" />
+          </Section>
 
           <section className="section tiles-wrap" aria-label={t("Shortcuts")}>
             <div className="tiles">

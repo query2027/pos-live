@@ -20,6 +20,7 @@
 @import "./base/accent.css" layer(components);
 @import "./system/tokens.css" layer(components);
 @import "./system/components.css" layer(components);
+@import "./system/avatar.css" layer(components);
 @import "./system/motion.css" layer(components);
 @import "./system/settings.css" layer(components);
 @import "./clay.css" layer(components);

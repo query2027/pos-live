@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { sql } from "drizzle-orm";
 import { db } from "./db/index.ts";
 import { requireUser, type Env } from "./core/auth.ts";
-import { BodyTooLargeError, secret } from "./core/http.ts";
+import { BodyTooLargeError, rateLimit, secret } from "./core/http.ts";
 import { getPhoto } from "./core/storage.ts";
 import { cronDaily, registerToolRoutes } from "./routes/tools.ts";
 import { registerAccountRoutes, registerAuthRoutes } from "./routes/auth.ts";
@@ -28,6 +28,8 @@ import { registerPayLinkRoutes, registerPublicPayRoutes } from "./routes/payLink
 import { registerUnitReceiptRoutes } from "./routes/unitReceipts.ts";
 import { registerPublicTrustRoutes, registerTrustRoutes } from "./routes/trust.ts";
 import { registerDataRightsRoutes } from "./routes/dataRights.ts";
+import { registerPeopleRoutes } from "./routes/people.ts";
+import { logError, logWarn, routeLabel } from "./core/log.ts";
 
 const api = new Hono<Env>().basePath("/api");
 
@@ -36,8 +38,7 @@ api.get("/health", async (c) => {
     await db.run(sql`select 1`);
     return c.json({ ok: true, db: true, version: APP_VERSION });
   } catch (e) {
-    const cause = (e as { cause?: unknown }).cause;
-    console.error("health: database check failed", String(cause), (cause as { code?: string } | undefined)?.code);
+    logError("health: database check failed", e);
     return c.json({ ok: false, db: false, version: APP_VERSION }, 503);
   }
 });
@@ -69,7 +70,22 @@ registerPublicTrustRoutes(api);
 
 api.use("/*", requireUser);
 
-const NO_SYNC = /^\/api\/(photos|payments\/scan|meters\/scan|expenses\/scan|push|notifications|account|auth|session|feedback)(\/|$)/;
+const CHANGES_PER_WINDOW = 300;
+const CHANGE_WINDOW_MS = 5 * 60_000;
+const OWN_LIMIT = /^\/api\/restore\/photos\//;
+api.use("/*", async (c, next) => {
+  if (c.req.method !== "GET" && c.req.method !== "HEAD" && !OWN_LIMIT.test(c.req.path)) {
+    try {
+      if (!(await rateLimit(`changes:${c.get("user").id}`, CHANGES_PER_WINDOW, CHANGE_WINDOW_MS)))
+        return c.json({ error: "That's a lot of changes at once. Wait a few minutes and try again.", code: "over_request_rate_limit" }, 429);
+    } catch (e) {
+      logError("change rate limit unavailable", e);
+    }
+  }
+  await next();
+});
+
+const NO_SYNC = /^\/api\/(photos|restore\/photos|payments\/scan|meters\/scan|expenses\/scan|push|notifications|account|auth|session|feedback)(\/|$)/;
 api.use("/*", async (c, next) => {
   await next();
   if (c.req.method === "GET" || c.req.method === "HEAD" || c.res.status >= 400 || NO_SYNC.test(c.req.path)) return;
@@ -99,6 +115,7 @@ registerProofRoutes(api);
 registerUnitReceiptRoutes(api);
 registerTrustRoutes(api);
 registerDataRightsRoutes(api);
+registerPeopleRoutes(api);
 
 api.notFound((c) => c.json({ error: "Not found" }, 404));
 
@@ -106,16 +123,16 @@ const BAD_INPUT_CODES = new Set(["22P02", "22003", "22021", "22P05", "22007", "2
 
 api.onError((err, c) => {
   if (err instanceof NotConfiguredError) {
-    console.error(err.message);
+    logError(err.message);
     return c.json({ error: "pOS isn't connected to its server yet.", code: "backend_unavailable" }, 503);
   }
   if (err instanceof BodyTooLargeError) return c.json({ error: "That's too much to send at once.", code: "too_large" }, 413);
   const code = pgErrorOf(err)?.code;
   if (code && BAD_INPUT_CODES.has(code)) {
-    console.warn("refused a value the database can't store", code);
+    logWarn("refused a value the database can't store", err);
     return c.json({ error: "Something in this entry isn't valid. Check it and try again." }, 400);
   }
-  console.error(err);
+  logError(`request failed: ${routeLabel(c.req.method, c.req.path)}`, err);
   return c.json({ error: "Something went wrong on our side. Please try again." }, 500);
 });
 

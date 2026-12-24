@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, invalidateAll } from "../../lib/api";
 import { firstName } from "../../lib/format";
 import { whatsappLink } from "../../lib/links";
-import { copyText, FormError, Row, Section, Sheet, Spinner, useToast } from "../../components/kit";
+import { copyText, FormError, Row, Section, Sheet, Spinner, useSubmit, useToast } from "../../components/kit";
+import { Alert } from "../../components/Alert";
 import { I } from "../../components/icons";
 import "../../styles/ops.css";
 import { useT } from "../../lib/i18n";
@@ -21,12 +22,18 @@ export function ResetLinkSheet({ person, onClose }: { person: Person | null; onC
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const remove = useSubmit(async (id: string) => {
+    await api(`/api/members/${encodeURIComponent(id)}`, { method: "DELETE" });
+    invalidateAll();
+  }, "Couldn't remove them. Try again.");
 
   useEffect(() => {
     if (person) {
       setShown(person);
       setUrl("");
       setErr("");
+      remove.setError("");
     }
   }, [person]);
 
@@ -57,7 +64,7 @@ export function ResetLinkSheet({ person, onClose }: { person: Person | null; onC
   }
 
   return (
-    <Sheet open={!!person} onClose={onClose} title={url ? t("Reset link ready") : t("Password help")}>
+    <Sheet open={!!person} onClose={onClose} title={url ? t("Reset link ready") : t("Manage access")}>
       <Section>
         <div className="list">
           <Row avatar={name} title={name} sub={[shown?.role === "staff" ? "Staff" : "Tenant", shown?.email].filter(Boolean).join(" · ")} />
@@ -93,7 +100,7 @@ export function ResetLinkSheet({ person, onClose }: { person: Person | null; onC
       ) : (
         <Section footer={t("If {who} forgot their password, make a one-time link that lets them choose a new one.", { who })}>
           <FormError text={err} />
-          <button className="btn" onClick={make} disabled={busy}>
+          <button className="btn" onClick={make} disabled={busy || remove.busy}>
             {busy ? (
               <Spinner />
             ) : (
@@ -104,6 +111,46 @@ export function ResetLinkSheet({ person, onClose }: { person: Person | null; onC
           </button>
         </Section>
       )}
+      {!url && (
+        <Section footer="Ends their login straight away. Rent, repair and other records stay with you.">
+          <FormError text={remove.error} />
+          <button
+            type="button"
+            className="btn danger mt12"
+            onClick={() => setRemoving(true)}
+            disabled={busy || remove.busy}
+            aria-busy={remove.busy || undefined}
+          >
+            {remove.busy ? (
+              <Spinner />
+            ) : (
+              <>
+                <I.trash /> {t("Remove from workspace")}
+              </>
+            )}
+          </button>
+        </Section>
+      )}
+      <Alert
+        open={removing}
+        title={t("Remove {name}?", { name })}
+        message="They're signed out on every device, and their login and profile are deleted now. This can't be undone. To come back, they need a new invite."
+        onClose={() => setRemoving(false)}
+        actions={[
+          { label: "Cancel", tone: "cancel", run: () => setRemoving(false) },
+          {
+            label: "Remove",
+            tone: "destructive",
+            run: async () => {
+              setRemoving(false);
+              if (shown && (await remove.run(shown.id))) {
+                toast(t("{name} was removed", { name }));
+                onClose();
+              }
+            },
+          },
+        ]}
+      />
     </Sheet>
   );
 }

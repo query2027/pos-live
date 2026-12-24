@@ -10,9 +10,11 @@ import { generateRecurringExpenses } from "./recurring.ts";
 import { sendPendingPushes } from "./notifications.ts";
 import { runInsightAlerts } from "./insights.ts";
 import { pruneRateLimits } from "../core/http.ts";
+import { bucketState, storageConfigured } from "../core/supabase.ts";
 import { pruneTrustData, type TrustPruneCounts } from "./trust.ts";
 import { processAccountDeletions } from "./dataRights.ts";
 import { todayIST, env } from "../core/util.ts";
+import { logError } from "../core/log.ts";
 
 export async function reminderQueue(ownerId: string) {
   const f = await flow(ownerId, "rent_reminders");
@@ -61,7 +63,7 @@ export async function runDailyForOwner(ownerId: string) {
   try {
     insights = await runInsightAlerts(ownerId);
   } catch (e) {
-    console.error("daily step insights failed", e);
+    logError("daily step insights failed", e);
   }
   return { ...r, insights };
 }
@@ -79,7 +81,7 @@ async function dailyCycle(ownerId: string) {
     try {
       return await run();
     } catch (e) {
-      console.error(`daily step ${name} failed`, e);
+      logError(`daily step ${name} failed`, e);
       return 0;
     }
   };
@@ -105,13 +107,13 @@ export async function pruneExpired(now = Date.now()) {
     await db.delete(sessions).where(lt(sessions.expiresAt, new Date(now)));
     await db.delete(passwordResets).where(lt(passwordResets.expiresAt, new Date(now - 86_400_000)));
   } catch (e) {
-    console.error("pruning failed", e);
+    logError("pruning failed", e);
   }
   let trust: TrustPruneCounts = { clientErrors: 0, feedback: 0, deletionRequests: 0 };
   try {
     trust = await pruneTrustData(now);
   } catch (e) {
-    console.error("trust data pruning failed", e);
+    logError("trust data pruning failed", e);
   }
   return { pruned, trust };
 }
@@ -120,12 +122,25 @@ export async function runAccountDeletions(now = Date.now()) {
   try {
     return await processAccountDeletions(now);
   } catch (e) {
-    console.error("account deletion queue failed", e);
+    logError("account deletion queue failed", e);
     return { done: 0, failed: 0 };
   }
 }
 
+async function checkPhotoBucket() {
+  if (!storageConfigured()) return "off" as const;
+  try {
+    const state = await bucketState();
+    if (state === "public") logError("SECURITY: the photo bucket is public; make it private in Supabase Storage");
+    return state;
+  } catch (e) {
+    logError("photo bucket check failed", e);
+    return "unknown" as const;
+  }
+}
+
 export async function runDailyCycle() {
+  const photoBucket = await checkPhotoBucket();
   const deletions = await runAccountDeletions();
   const owners = await ownerIds();
   let created = 0;
@@ -143,7 +158,7 @@ export async function runDailyCycle() {
         endedTotal += r.ended;
       } catch (e) {
         failedOwners++;
-        console.error("daily cycle failed for a workspace", e);
+        logError("daily cycle failed for a workspace", e);
       }
     }
   };
@@ -158,5 +173,6 @@ export async function runDailyCycle() {
     pruned,
     trust,
     deletions,
+    photoBucket,
   };
 }

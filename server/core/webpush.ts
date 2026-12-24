@@ -162,6 +162,7 @@ export async function sendPush(target: PushTarget, message: unknown, subject: st
         urgency: "normal",
       },
       body: body as BodyInit,
+      redirect: "manual",
       signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     });
     await res.body?.cancel().catch(() => {});
