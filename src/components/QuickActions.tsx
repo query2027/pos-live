@@ -223,7 +223,7 @@ function QrBody({ role, payee, due }: { role: "owner" | "tenant"; payee: Payee; 
                       setPickedId(r.id);
                     }}
                   >
-                    {role === "owner" && <Avatar name={r.tenantName} />}
+                    {role === "owner" && <Avatar name={r.tenantName} tenantId={r.tenantId} />}
                     <span className="grow">
                       <span className="title block">{role === "owner" ? r.tenantName : monthLabel(r.month, true)}</span>
                       <span className="sub block">{role === "owner" ? `${monthLabel(r.month)} · ${r.unitLabel}` : r.unitLabel}</span>

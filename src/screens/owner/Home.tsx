@@ -364,6 +364,7 @@ export default function OwnerHome() {
                             <Row
                               key={c.id}
                               avatar={c.tenantName}
+                              tenantId={c.tenantId}
                               title={c.tenantName}
                               sub={tx("{unitLabel} · says paid {amount}", {
                                 unitLabel: c.unitLabel,
@@ -391,7 +392,7 @@ export default function OwnerHome() {
                         return (
                           <div className="row inbox-row" key={c.id}>
                             <button type="button" className="row" onClick={() => setCharge({ id: c.id })}>
-                              <Avatar name={c.tenantName} />
+                              <Avatar name={c.tenantName} tenantId={c.tenantId} />
                               <span className="grow">
                                 <span className="title" style={{ display: "block" }}>
                                   {c.tenantName}
@@ -790,7 +791,7 @@ function CollectSheet({
           <div className="list dense">
             {rows.map((r) => (
               <button type="button" key={r.id} className="row" onClick={() => onPick(r)}>
-                <Avatar name={r.tenantName} />
+                <Avatar name={r.tenantName} tenantId={r.tenantId} />
                 <span className="grow">
                   <span className="title" style={{ display: "block" }}>
                     {r.tenantName}

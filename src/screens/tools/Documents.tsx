@@ -156,6 +156,7 @@ export default function Documents() {
               <Row
                 key={a.tenancyId}
                 avatar={a.tenantName}
+                tenantId={a.tenantId}
                 title={a.tenantName}
                 sub={`${a.unitLabel} · ${a.propertyName}`}
                 end={a.document ? <span className="pill green">{a.document.number}</span> : <span className="pill gray">{t("Not created")}</span>}
@@ -341,7 +342,7 @@ function AgreementActions({ a }: { a: AgreementItem }) {
     <>
       <div className="center-text" style={{ padding: "4px 20px 16px" }}>
         <div style={{ display: "inline-block" }}>
-          <Avatar name={a.tenantName} />
+          <Avatar name={a.tenantName} tenantId={a.tenantId} />
         </div>
         <div className="t-headline mt8">{a.tenantName}</div>
         <div className="t-sub c2">

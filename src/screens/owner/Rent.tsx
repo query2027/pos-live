@@ -765,7 +765,7 @@ function LedgerButton({
           {selected && <I.check />}
         </span>
       )}
-      <Avatar name={r.tenantName} />
+      <Avatar name={r.tenantName} tenantId={r.tenantId} />
       <span className="grow">
         <span className="title" style={{ display: "block" }}>
           {r.tenantName}
@@ -823,7 +823,7 @@ function RemindAllSheet({ open, rows, title = "Remind overdue tenants", onClose 
                   markReminded([r.id]);
                 }}
               >
-                <Avatar name={r.tenantName} />
+                <Avatar name={r.tenantName} tenantId={r.tenantId} />
                 <span className="grow">
                   <span className="title" style={{ display: "block" }}>
                     {r.tenantName}

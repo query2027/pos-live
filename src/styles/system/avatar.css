@@ -157,6 +157,68 @@
   line-height: var(--lh-foot);
   text-align: center;
 }
+.avatar-note {
+  margin: 0;
+  color: var(--label-2);
+  font-size: var(--fs-foot);
+  line-height: var(--lh-foot);
+}
+
+.crop-stage {
+  position: relative;
+  width: min(100%, 320px, 52dvh);
+  aspect-ratio: 1;
+  margin: 4px auto 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--bg-tertiary);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.crop-stage:active {
+  cursor: grabbing;
+}
+.crop-stage:focus-visible {
+  border-radius: var(--r-lg);
+}
+.crop-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.crop-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 200px rgba(10, 14, 40, 0.5),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+.crop-hint {
+  margin: 10px 0 0;
+  color: var(--label-2);
+  font-size: var(--fs-foot);
+  line-height: var(--lh-foot);
+  text-align: center;
+}
+.crop-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 320px);
+  margin: 8px auto 0;
+}
+.crop-tools input {
+  flex: 1;
+  min-width: 0;
+  height: var(--target-min);
+  margin: 0;
+  accent-color: var(--accent-fill);
+}
 @media (hover: hover) and (pointer: fine) {
   .avatar-edit:hover .avatar-badge {
     transform: scale(1.1);

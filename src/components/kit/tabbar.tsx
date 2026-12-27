@@ -24,7 +24,7 @@ export function TabBar({ tabs, onIntent }: { tabs: Tab[]; onIntent?: (to: string
   const { me } = useAuth();
   const who = me?.profile?.fullName || me?.user.email || tl("You");
   const role = me?.profile?.role;
-  const photo = useMyPhoto();
+  const photo = useMyPhoto().url;
   const active = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));
   const lens = useRef({ at: active, moves: 0, dir: 1 });
   if (lens.current.at !== active) {

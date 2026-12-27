@@ -5,20 +5,20 @@ import { actorOf, roles, type Actor, type Env } from "../core/auth.ts";
 import { readUpload, savePhoto, secret } from "../core/http.ts";
 import { signPath } from "../core/util.ts";
 import { logActivity } from "../domain/data.ts";
-import { dropPhotoFile, listPhotos, NO_PHOTOS } from "../domain/people.ts";
+import { dropPhotoFile, listPhotos, setPhoto, type PhotoTarget } from "../domain/people.ts";
 import { logError } from "../core/log.ts";
 
-type Target = { id: string; profileId: string | null; tenantId: number | null };
+const PHOTOS_PER_HOUR = 20;
 
-async function targetOf(a: Actor, tenant: string | undefined): Promise<Target | null> {
-  if (tenant === undefined) return { id: `u:${a.id}`, profileId: a.id, tenantId: null };
+async function targetOf(a: Actor, tenant: string | undefined): Promise<PhotoTarget | null> {
+  if (tenant === undefined) return { id: `u:${a.id}`, ownerId: a.ownerId, profileId: a.id, tenantId: null };
   const tenantId = Number(tenant);
   if (a.role !== "owner" || !Number.isInteger(tenantId) || tenantId <= 0) return null;
   const [row] = await db
     .select({ id: tenants.id })
     .from(tenants)
     .where(and(eq(tenants.id, tenantId), eq(tenants.ownerId, a.ownerId)));
-  return row ? { id: `t:${row.id}`, profileId: null, tenantId: row.id } : null;
+  return row ? { id: `t:${row.id}`, ownerId: a.ownerId, profileId: null, tenantId: row.id } : null;
 }
 
 export function registerPeopleRoutes(api: Hono<Env>) {
@@ -29,7 +29,7 @@ export function registerPeopleRoutes(api: Hono<Env>) {
       return c.json(await listPhotos(actorOf(c)));
     } catch (e) {
       logError("profile photos unavailable", e);
-      return c.json(NO_PHOTOS);
+      return c.json({ error: "Profile photos are unavailable right now." }, 503);
     }
   });
 
@@ -37,15 +37,17 @@ export function registerPeopleRoutes(api: Hono<Env>) {
     const a = actorOf(c);
     const target = await targetOf(a, c.req.query("tenant"));
     if (!target) return c.json({ error: "Tenant not found." }, 404);
-    const up = await readUpload(c, a);
+    const up = await readUpload(c, a, { key: `profile-photos:${a.id}`, perHour: PHOTOS_PER_HOUR });
     if (up instanceof Response) return up;
-    const [before] = await db.select({ key: peoplePhotos.photoKey }).from(peoplePhotos).where(eq(peoplePhotos.id, target.id));
     const key = await savePhoto(a, up.bytes, up.ext);
-    await db
-      .insert(peoplePhotos)
-      .values({ ...target, ownerId: a.ownerId, photoKey: key })
-      .onConflictDoUpdate({ target: peoplePhotos.id, set: { photoKey: key, updatedAt: new Date() } });
-    if (before) await dropPhotoFile(before.key);
+    let before: string | null;
+    try {
+      before = await setPhoto(target, key);
+    } catch (e) {
+      await dropPhotoFile(key);
+      throw e;
+    }
+    if (before) await dropPhotoFile(before);
     await logActivity(a.id, "update", "profile_photo", target.id);
     return c.json({ url: await signPath(await secret(), key) });
   });

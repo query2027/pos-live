@@ -305,7 +305,7 @@ function CalRow({ r, sub, promise, onOpen }: { r: LedgerRow; sub: string; promis
   const t = useT();
   return (
     <button type="button" className="row" onClick={onOpen}>
-      <Avatar name={r.tenantName} />
+      <Avatar name={r.tenantName} tenantId={r.tenantId} />
       <span className="grow">
         <span className="title" style={{ display: "block" }}>
           {r.tenantName}

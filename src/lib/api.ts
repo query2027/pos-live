@@ -254,6 +254,10 @@ export function invalidate(...prefixes: string[]) {
     }
   }
 }
+export async function refresh(key: string): Promise<void> {
+  await cache.get(key)?.inflight;
+  await load(key);
+}
 export function invalidateAll() {
   invalidate("/");
 }

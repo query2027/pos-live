@@ -171,7 +171,7 @@ export function AwaitingCard({
             {selected && <I.check />}
           </button>
         ) : (
-          <Avatar name={row.tenantName} />
+          <Avatar name={row.tenantName} tenantId={row.tenantId} />
         )}
         <button type="button" className="await-who" onClick={onOpen}>
           <span className="title">{row.tenantName}</span>

@@ -16,6 +16,8 @@ import {
   maintenanceRequests,
   notifications,
   payments,
+  photoData,
+  photoUploads,
   profiles,
   properties,
   tenancies,
@@ -44,8 +46,13 @@ class Browser {
   async send(method: string, path: string, body?: unknown): Promise<Reply> {
     const headers: Record<string, string> = { "x-pos-client": "1" };
     if (this.cookies.size) headers.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
-    if (body !== undefined) headers["content-type"] = "application/json";
-    const res = await api.request(`https://pos.test/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const form = body instanceof FormData;
+    if (body !== undefined && !form) headers["content-type"] = "application/json";
+    const res = await api.request(`https://pos.test/api${path}`, {
+      method,
+      headers,
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
+    });
     for (const line of res.headers.getSetCookie()) {
       const [pair, ...attributes] = line.split("; ");
       const at = pair.indexOf("=");
@@ -196,6 +203,56 @@ test("a public receipt check gives away no full name, unit or address", async ()
   assert.equal(r.data.tenant, "R••• K•••");
   assert.equal(r.data.landlord, "A••• V•••");
   assert.doesNotMatch(JSON.stringify(r.data), /Ravi|Kumar|Asha|Verma|A-101|Lake/);
+});
+
+const facePhoto = (shade: number) => {
+  const form = new FormData();
+  form.append("file", new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0, 3, 9, shade, 0xff, 0xd9])], "profile.jpg", { type: "image/jpeg" }));
+  return form;
+};
+const fileOf = (url: string | null) => url?.split("?")[0] ?? null;
+const setFace = async (who: Browser, path: string, shade: number) => {
+  const r = await who.send("POST", path, facePhoto(shade));
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  return fileOf(r.data.url);
+};
+const faces = async (who: Browser) => (await who.send("GET", "/people/photos")).data;
+
+test("a tenant sees the photo their owner set until they add their own", async () => {
+  const byOwner = await setFace(owner, `/people/photo?tenant=${tenantId}`, 1);
+  let mine = await faces(tenant);
+  assert.equal(fileOf(mine.me), byOwner);
+  assert.equal(mine.meOwn, false);
+
+  const byTenant = await setFace(tenant, "/people/photo", 2);
+  mine = await faces(tenant);
+  assert.equal(fileOf(mine.me), byTenant);
+  assert.equal(mine.meOwn, true);
+  const seen = (await faces(owner)).people.find((p: { tenantId: number }) => p.tenantId === tenantId);
+  assert.equal(fileOf(seen.url), byTenant);
+  assert.equal(seen.own, true);
+
+  assert.equal((await tenant.send("DELETE", "/people/photo")).status, 200);
+  assert.equal(fileOf((await faces(tenant)).me), byOwner);
+  assert.equal((await tenant.send("POST", `/people/photo?tenant=${tenantId}`, facePhoto(3))).status, 404);
+});
+
+test("replacing a profile photo deletes the old file", async () => {
+  await setFace(owner, "/people/photo", 4);
+  const before = [(await db.select().from(photoData)).length, (await db.select().from(photoUploads)).length];
+  await setFace(owner, "/people/photo", 5);
+  assert.deepEqual([(await db.select().from(photoData)).length, (await db.select().from(photoUploads)).length], before);
+});
+
+test("two people with the same name never get each other's photo", async () => {
+  const [other] = await db.insert(tenants).values({ ownerId, fullName: "ravi  kumar" }).returning();
+  const photo = await setFace(owner, `/people/photo?tenant=${other.id}`, 6);
+  const people: { tenantId: number | null; names: string[]; url: string }[] = (await faces(owner)).people;
+  assert.equal(fileOf(people.find((p) => p.tenantId === other.id)?.url ?? null), photo);
+  assert.ok(people.filter((p) => p.tenantId !== null).every((p) => !p.names.includes("ravi kumar")));
+
+  const forTenant: { tenantId: number | null; names: string[] }[] = (await faces(tenant)).people;
+  assert.ok(forTenant.every((p) => p.tenantId !== other.id && !p.names.includes("ravi kumar")));
 });
 
 test("removing a tenant ends their login, keeps the records and allows a new invite", async () => {

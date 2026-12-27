@@ -9,7 +9,6 @@ import { markReminded, smartReminder } from "../../lib/followups";
 import type { TenantDetailResponse } from "../../lib/types";
 import { onTimeStreak } from "../../lib/streak";
 import {
-  Avatar,
   Disclosure,
   Empty,
   ErrorState,
@@ -29,7 +28,7 @@ import {
   useUnsavedChanges,
 } from "../../components/kit";
 import { I, Icon } from "../../components/icons";
-import { AvatarEditor } from "../../components/AvatarEditor";
+import { AvatarEditor, AvatarView } from "../../components/AvatarEditor";
 import { useTenantPhoto } from "../../lib/people";
 import { PullDownMenu, type MenuItem } from "../../components/PullDownMenu";
 import { PaymentPattern } from "../../components/PaymentPattern";
@@ -128,11 +127,9 @@ export default function TenantDetail() {
     <Page title={t.fullName} back tabs={false} hideLarge grouped>
       <div className="center-text" style={{ padding: "4px 20px 18px" }}>
         {isOwner && !photo.own ? (
-          <AvatarEditor name={t.fullName} photo={photo.url} tenantId={t.id} />
+          <AvatarEditor name={t.fullName} photo={photo.url} removable={!!photo.url} tenantId={t.id} />
         ) : (
-          <div style={{ display: "inline-block" }}>
-            <Avatar name={t.fullName} size="lg" photo={photo.url} />
-          </div>
+          <AvatarView name={t.fullName} photo={photo.url} note={isOwner ? tx("{name} added this photo", { name: firstName(t.fullName) }) : undefined} />
         )}
         <div className="t-title1 mt12">{t.fullName}</div>
         <div className="t-sub c2" style={{ marginTop: 2 }}>

@@ -73,7 +73,7 @@ export default function Properties() {
             <div className="list">
               {p.units.map((u) => (
                 <button type="button" key={u.id} className="row" onClick={() => setEdit({ kind: "unit", propertyId: p.id, u })}>
-                  {u.tenancy ? <Avatar name={u.tenancy.tenantName} /> : <IconTile icon="key" className="is-disc" />}
+                  {u.tenancy ? <Avatar name={u.tenancy.tenantName} tenantId={u.tenancy.tenantId} /> : <IconTile icon="key" className="is-disc" />}
                   <span className="grow">
                     <span className="title" style={{ display: "block" }}>
                       {u.label}
@@ -297,7 +297,7 @@ function UnitForm({
         <Section>
           <div className="list">
             <button type="button" className="row" onClick={() => onTenant(u.tenancy!.tenantId)}>
-              <Avatar name={u.tenancy.tenantName} />
+              <Avatar name={u.tenancy.tenantName} tenantId={u.tenancy.tenantId} />
               <span className="grow">
                 <span className="title" style={{ display: "block" }}>
                   {u.tenancy.tenantName}

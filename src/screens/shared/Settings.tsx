@@ -101,7 +101,7 @@ export default function Settings() {
   return (
     <Page title="Settings" back tabs={false} grouped>
       <section className="set-hero" aria-label={t("Your profile")}>
-        <AvatarEditor name={name} photo={photo} />
+        <AvatarEditor name={name} photo={photo.url} removable={photo.own} />
         <div className="set-hero-text">
           <h2 className="set-hero-name">{name}</h2>
           {email && <p className="set-hero-sub">{email}</p>}

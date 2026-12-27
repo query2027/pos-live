@@ -40,6 +40,7 @@ export function Row({
   iconBg,
   iconMuted,
   avatar,
+  tenantId,
   title,
   sub,
   value,
@@ -55,6 +56,7 @@ export function Row({
   iconBg?: string;
   iconMuted?: boolean;
   avatar?: string;
+  tenantId?: number;
   title: ReactNode;
   sub?: ReactNode;
   value?: ReactNode;
@@ -71,7 +73,7 @@ export function Row({
   const inner = (
     <>
       {icon && <IconTile icon={icon} bg={iconBg} muted={iconMuted} />}
-      {avatar !== undefined && <Avatar name={avatar} />}
+      {avatar !== undefined && <Avatar name={avatar} tenantId={tenantId} />}
       <span className="grow">
         <span className="title" style={{ display: "block" }}>
           {trNode(title, l)}

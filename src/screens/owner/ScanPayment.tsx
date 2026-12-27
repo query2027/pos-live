@@ -380,7 +380,7 @@ export default function ScanPayment() {
                       if (!read.amount && m.due) setAmount(String(m.due));
                     }}
                   >
-                    <Avatar name={m.tenantName} />
+                    <Avatar name={m.tenantName} tenantId={m.tenantId} />
                     <span className="grow">
                       <span className="title" style={{ display: "block" }}>
                         {m.tenantName}

@@ -82,7 +82,7 @@ export default function Units() {
                   const t = u.tenancy;
                   const main = (
                     <>
-                      {t ? <Avatar name={t.tenantName} /> : <IconTile icon="key" className="is-disc" />}
+                      {t ? <Avatar name={t.tenantName} tenantId={t.tenantId} /> : <IconTile icon="key" className="is-disc" />}
                       <span className="grow">
                         <span className="title" style={{ display: "block" }}>
                           {u.label}

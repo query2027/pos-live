@@ -27,7 +27,7 @@ type Item = {
   to: string;
   keywords?: string;
   tel?: string;
-  face?: boolean;
+  face?: number;
   status?: string;
   flag?: { text: string; tone: "red" | "purple" | "gray" };
   run?: () => void;
@@ -199,7 +199,7 @@ function useItems(open: boolean) {
         group: "Tenants",
         title: t.fullName,
         sub: where || phoneLabel(t.phone),
-        face: true,
+        face: t.id,
         flag,
         icon: "person",
         tint: t.overdue ? "var(--red)" : t.awaiting ? "var(--purple)" : "var(--accent)",
@@ -645,7 +645,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                         onClick={() => choose(r)}
                       >
                         {r.face ? (
-                          <Avatar name={r.title} />
+                          <Avatar name={r.title} tenantId={r.face} />
                         ) : (
                           <span className="qs-ic" style={{ background: r.tint }}>
                             <Icon name={r.icon} />
