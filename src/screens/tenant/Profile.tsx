@@ -37,6 +37,7 @@ export default function Profile() {
         <div className="list">
           <Row
             avatar={name}
+            tenantId={t?.id}
             title={<span>{name}</span>}
             sub={[data.unit?.label, data.property?.name].filter(Boolean).join(" · ") || tx("Tenant")}
             chevron

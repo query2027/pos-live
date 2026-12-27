@@ -69,6 +69,7 @@ export default function ScanUnit() {
             (tenancy ? (
               <Row
                 avatar={tenancy.tenantName}
+                tenantId={tenancy.tenantId}
                 title={tenancy.tenantName}
                 sub={
                   tenancy.endDate

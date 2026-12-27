@@ -139,7 +139,7 @@ export function errorText(e: unknown, fallback: string): string {
     const kind = errorKind(err);
     if (kind === "offline") return "You're offline. Your changes are still here; try again when you're back online.";
     if (kind === "network") return "Couldn't reach pOS. Check your connection and try again.";
-    if (kind === "server") return "pOS is having trouble right now. Try again in a moment.";
+    if (kind === "server" && err.status !== 429) return "pOS is having trouble right now. Try again in a moment.";
     if (err.status !== undefined && err.message) return err.message;
   }
   return fallback;

@@ -32,7 +32,10 @@
 - Deleting a reading, unit or property leaves its photo files in storage. Restoring a `.json` backup into the same account relies on them.
 - Migration folders are dated 2027-01-01 onwards. Name new ones so they sort last.
 - `src/lib/ui/shareQr.ts` holds the QR sheet's open state so search can open it without a circular import.
-- Cloudflare Pages is the only host.
+- Cloudflare Pages is the only host for the API.
+- Pass `tenantId` to `Avatar` and `Row` whenever the data has one. Matching by name is the fallback, and it gives no photo when two people share a name.
+- Profile photos are cropped in the browser (`PhotoCropSheet`, geometry in `shared/crop.ts`) and saved as a JPEG of up to 512 px. A person's own photo (`u:<id>`) wins over the one their owner set (`t:<id>`); `meOwn` tells the client which one `me` is.
+- `Avatar` asks for new links when a photo fails to load, because signed links expire. `renewPhotoLinks` limits that to once a minute.
 - A payment covering several months keeps its screenshot on the first payment row; exports label it with the batch amount.
 - `shareUpiRequest` opens a WhatsApp chat and needs a phone number. Without one, use `shareQrCard`, which shares the picture.
 - Sensitive routes call `requirePassword` (`server/core/auth.ts`), which answers 403 `password_needed` without a recent password. `api()` then opens `PasswordPrompt`, `POST /api/account/confirm` sets the five-minute cookie, and the request is sent again. Screens need no code for it, but must close any `Alert` first: alerts sit above sheets and would cover the prompt.

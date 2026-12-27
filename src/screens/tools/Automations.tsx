@@ -467,6 +467,7 @@ function ReminderQueue({ q }: { q: ReturnType<typeof useApi<RemindersResponse>> 
             <Row
               key={r.id}
               avatar={r.tenantName}
+              tenantId={r.tenantId}
               title={r.tenantName}
               sub={`${r.unitLabel} · ${monthLabel(r.month)} · ${rupees(r.balance)}`}
               end={

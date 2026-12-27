@@ -329,7 +329,7 @@ export default function Round() {
         <Section>
           <div className="round-card" key={current.id}>
             <div className="who">
-              <Avatar name={current.tenantName} />
+              <Avatar name={current.tenantName} tenantId={current.tenantId} />
               <span className="grow">
                 <b>{current.tenantName}</b>
                 <span>
@@ -561,7 +561,7 @@ export default function Round() {
                     });
                   }}
                 >
-                  <Avatar name={r.tenantName} />
+                  <Avatar name={r.tenantName} tenantId={r.tenantId} />
                   <span className="grow">
                     <span className="title" style={{ display: "block" }}>
                       {r.tenantName}
@@ -594,7 +594,7 @@ export default function Round() {
               .filter((r) => (!prop || r.propertyId === prop) && (!ids.includes(r.id) || finished))
               .map((r) => (
                 <button key={r.id} type="button" className="row" onClick={() => setInspecting(r.id)}>
-                  <Avatar name={r.tenantName} />
+                  <Avatar name={r.tenantName} tenantId={r.tenantId} />
                   <span className="grow">
                     <span className="title" style={{ display: "block" }}>
                       {r.tenantName}

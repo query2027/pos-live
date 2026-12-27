@@ -1,16 +1,24 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { I } from "../icons";
 import { avatarTone, initials } from "../../lib/format";
-import { usePersonPhoto } from "../../lib/people";
+import { renewPhotoLinks, seenPhotos, usePersonPhoto } from "../../lib/people";
 
 type AvatarSize = "sm" | "lg";
 
-export function Avatar({ name, size, photo }: { name: string; size?: AvatarSize; photo?: string | null }) {
-  const found = usePersonPhoto(name);
-  const src = photo === undefined ? found : photo;
+const fileOf = (url: string) => url.split("?", 1)[0];
+
+export function Avatar({ name, size, photo, tenantId }: { name: string; size?: AvatarSize; photo?: string | null; tenantId?: number }) {
+  const found = usePersonPhoto(name, tenantId);
+  const link = photo === undefined ? found : photo;
   const [broken, setBroken] = useState("");
   const [loaded, setLoaded] = useState("");
-  useEffect(() => setBroken(""), [src]);
+  const src = link && loaded && fileOf(loaded) === fileOf(link) ? loaded : link;
+  useEffect(() => {
+    if (!broken) return;
+    const retry = () => setBroken("");
+    addEventListener("online", retry);
+    return () => removeEventListener("online", retry);
+  }, [broken]);
   const letters = initials(name);
   const [from, to] = avatarTone(name);
   return (
@@ -21,11 +29,18 @@ export function Avatar({ name, size, photo }: { name: string; size?: AvatarSize;
           className="av-photo"
           src={src}
           alt=""
+          loading="lazy"
           decoding="async"
           draggable={false}
-          data-on={loaded === src ? "" : undefined}
-          onLoad={() => setLoaded(src)}
-          onError={() => setBroken(src)}
+          data-on={loaded === src || seenPhotos.has(src) ? "" : undefined}
+          onLoad={() => {
+            seenPhotos.add(src);
+            setLoaded(src);
+          }}
+          onError={() => {
+            setBroken(src);
+            renewPhotoLinks();
+          }}
         />
       )}
     </span>

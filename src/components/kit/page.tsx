@@ -195,7 +195,7 @@ export function AccountButton() {
   const nav = useNavigate();
   const { me } = useAuth();
   const who = me?.profile?.fullName || me?.user.email || t("You");
-  const photo = useMyPhoto();
+  const photo = useMyPhoto().url;
   return (
     <button
       type="button"

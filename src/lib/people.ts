@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { api, invalidate, useApi } from "./api";
+import { api, ApiError, invalidate, refresh, useApi } from "./api";
 import { useAuth } from "./auth";
+import { frameOf, type Crop } from "../../shared/crop";
 import { personKey, type PeoplePhotos } from "../../shared/people";
 
 const KEY = "/api/people/photos";
@@ -29,9 +30,13 @@ function usePhotos() {
   return useApi<PeoplePhotos>(status === "ready" ? KEY : null).data;
 }
 
-export function usePersonPhoto(name: string): string | null {
+export function usePersonPhoto(name: string, tenantId?: number): string | null {
   const data = usePhotos();
-  return useMemo(() => (data ? (directoryOf(data).byName.get(personKey(name)) ?? null) : null), [data, name]);
+  return useMemo(() => {
+    if (!data) return null;
+    const d = directoryOf(data);
+    return (tenantId === undefined ? d.byName.get(personKey(name)) : d.byTenant.get(tenantId)?.url) ?? null;
+  }, [data, name, tenantId]);
 }
 
 export function useTenantPhoto(tenantId: number): { url: string | null; own: boolean } {
@@ -39,45 +44,116 @@ export function useTenantPhoto(tenantId: number): { url: string | null; own: boo
   return (data && directoryOf(data).byTenant.get(tenantId)) || { url: null, own: false };
 }
 
-export function useMyPhoto(): string | null {
-  return usePhotos()?.me ?? null;
+export function useMyPhoto(): { url: string | null; own: boolean } {
+  const data = usePhotos();
+  return { url: data?.me ?? null, own: data?.meOwn ?? false };
 }
 
-const SIDE = 384;
+export const seenPhotos = new Set<string>();
 
-export async function squarePhoto(file: File): Promise<Blob> {
-  let bmp: ImageBitmap;
+const RENEW_MS = 60_000;
+let renewedAt = 0;
+export function renewPhotoLinks() {
+  if (navigator.onLine === false || Date.now() - renewedAt < RENEW_MS) return;
+  renewedAt = Date.now();
+  invalidate(KEY);
+}
+
+const OPEN_MAX = 2048;
+const SAVE_SIDE = 512;
+const SAVE_QUALITY = 0.84;
+
+async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
   try {
-    bmp = await createImageBitmap(file);
+    return await createImageBitmap(file);
   } catch {
-    return file;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
-  const edge = Math.min(bmp.width, bmp.height);
-  const side = Math.min(SIDE, edge);
+}
+
+function blank(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
-  canvas.width = side;
-  canvas.height = side;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return file;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, side, side);
+  if (!ctx) throw new Error("canvas unavailable");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bmp, (bmp.width - edge) / 2, (bmp.height - edge) / 2, edge, edge, 0, 0, side, side);
-  bmp.close();
-  return (await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.86))) ?? file;
+  return [canvas, ctx];
+}
+
+export async function openPhoto(file: File): Promise<HTMLCanvasElement> {
+  try {
+    const picture = await decode(file);
+    const w = "naturalWidth" in picture ? picture.naturalWidth : picture.width;
+    const h = "naturalHeight" in picture ? picture.naturalHeight : picture.height;
+    if (!w || !h) throw new Error("empty picture");
+    const scale = Math.min(1, OPEN_MAX / Math.max(w, h));
+    const [canvas, ctx] = blank(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    if ("close" in picture) picture.close();
+    return canvas;
+  } catch {
+    throw new ApiError("This photo can't be opened here. Choose a JPG, PNG or WebP photo.", 415);
+  }
+}
+
+export function turnPhoto(photo: HTMLCanvasElement): HTMLCanvasElement {
+  const [canvas, ctx] = blank(photo.height, photo.width);
+  ctx.translate(photo.height, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(photo, 0, 0);
+  return canvas;
+}
+
+export function drawCrop(ctx: CanvasRenderingContext2D, photo: HTMLCanvasElement, crop: Crop, side: number) {
+  const f = frameOf(photo, crop);
+  ctx.drawImage(photo, f.left, f.top, f.side, f.side, 0, 0, side, side);
+}
+
+async function cropToFile(photo: HTMLCanvasElement, crop: Crop): Promise<File> {
+  const side = Math.max(1, Math.min(SAVE_SIDE, Math.round(frameOf(photo, crop).side)));
+  const [canvas, ctx] = blank(side, side);
+  drawCrop(ctx, photo, crop, side);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", SAVE_QUALITY));
+  if (!blob) throw new Error("photo could not be encoded");
+  return new File([blob], "profile.jpg", { type: "image/jpeg" });
+}
+
+const PRELOAD_MS = 6_000;
+async function preload(url: string) {
+  const img = new Image();
+  img.src = url;
+  const ready = await Promise.race([
+    img.decode().then(
+      () => true,
+      () => false,
+    ),
+    new Promise<boolean>((done) => setTimeout(() => done(false), PRELOAD_MS)),
+  ]);
+  if (ready) seenPhotos.add(url);
 }
 
 const pathFor = (tenantId?: number) => `/api/people/photo${tenantId === undefined ? "" : `?tenant=${tenantId}`}`;
 
-export async function savePersonPhoto(file: File, tenantId?: number): Promise<void> {
-  const blob = await squarePhoto(file);
+export async function savePersonPhoto(photo: HTMLCanvasElement, crop: Crop, tenantId?: number): Promise<void> {
   const form = new FormData();
-  form.append("file", blob instanceof File ? blob : new File([blob], "profile.jpg", { type: "image/jpeg" }));
-  await api(pathFor(tenantId), { form, timeoutMs: 60_000 });
-  invalidate(KEY);
+  form.append("file", await cropToFile(photo, crop));
+  const { url } = await api<{ url: string }>(pathFor(tenantId), { form, timeoutMs: 60_000 });
+  await preload(url);
+  await refresh(KEY);
 }
 
 export async function removePersonPhoto(tenantId?: number): Promise<void> {
   await api(pathFor(tenantId), { method: "DELETE" });
-  invalidate(KEY);
+  await refresh(KEY);
 }

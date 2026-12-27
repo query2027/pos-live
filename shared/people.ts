@@ -7,6 +7,7 @@ export interface PersonPhoto {
 
 export interface PeoplePhotos {
   me: string | null;
+  meOwn: boolean;
   people: PersonPhoto[];
 }
 

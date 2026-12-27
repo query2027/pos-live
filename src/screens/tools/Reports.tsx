@@ -284,6 +284,7 @@ function ReportBody({ r }: { r: ReportResponse }) {
                   key={p.tenantId}
                   className="wrap-text"
                   avatar={p.tenantName}
+                  tenantId={p.tenantId}
                   title={p.tenantName}
                   sub={tx("Late {n} of {n2} {value} · about {n3} {value2} late", {
                     n: p.lateMonths,
@@ -347,6 +348,7 @@ function TaxSections({ r }: { r: ReportResponse }) {
                 key={b.tenantId}
                 className="wrap-text"
                 avatar={b.tenantName}
+                tenantId={b.tenantId}
                 title={b.tenantName}
                 sub={
                   b.units
@@ -389,6 +391,7 @@ function TaxSections({ r }: { r: ReportResponse }) {
               <Row
                 key={tn.tenancyId}
                 avatar={tn.tenantName}
+                tenantId={tn.tenantId}
                 title={tn.tenantName}
                 sub={tx("{value} · deduct in {value2} · Form 26QC by {date}", {
                   value: tn.unitLabel,
