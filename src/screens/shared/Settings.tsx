@@ -14,7 +14,7 @@ import { useInstall } from "../../lib/ui/install";
 import { getPerfPref, setPerfPref, type PerfPref } from "../../lib/ui/perf";
 import { getDisplay, setDisplay, type DisplayPrefs, getImmersivePref, immersiveSupported, setImmersivePref, type ImmersivePref } from "../../lib/ui/chrome";
 import { getGestures, setGestures, useGestures, type GesturePrefs } from "../../lib/ui/gestures";
-import { getSound, play, setSound, type SoundPrefs, type SoundVolume } from "../../lib/ui/sound";
+import { getSound, play, setSound, type SoundPrefs, type SoundStyle, type SoundVolume } from "../../lib/ui/sound";
 import { getLocale, LOCALES, setLocale, tr, useLocale, useT, type Locale } from "../../lib/i18n";
 import {
   Disclosure,
@@ -958,6 +958,21 @@ function SoundSection() {
       </div>
       {p.on && (
         <>
+          <div className="display-group">
+            <span className="display-label">{t("Sound style")}</span>
+            <Segmented<SoundStyle>
+              label="Sound style"
+              value={p.style}
+              onChange={(style) => {
+                set({ style });
+                setTimeout(() => play("success"), 90);
+              }}
+              options={[
+                { value: "modern", label: "Modern" },
+                { value: "classic", label: "Classic" },
+              ]}
+            />
+          </div>
           <div className="display-group">
             <span className="display-label">{t("Volume")}</span>
             <Segmented<SoundVolume>
